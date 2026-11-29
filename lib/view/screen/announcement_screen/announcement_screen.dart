@@ -262,10 +262,17 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
 class _HelpSheet extends StatelessWidget {
   final AnnouncementController controller;
 
-  // `super.key` even though this widget is private and built in one place:
-  // `use_key_in_widget_constructors` is in the `flutter_lints` set this project
-  // includes, and an analyzer warning in a new file is how a gate gets ignored.
-  const _HelpSheet({super.key, required this.controller});
+  // NO `super.key`, AND THAT IS THE FIX RATHER THAN A REGRESSION. This
+  // constructor was written `({super.key, required this.controller})` to
+  // satisfy `use_key_in_widget_constructors`, which is in the `flutter_lints`
+  // set this project includes. MEASURED: that lint does not apply here, because
+  // it exempts PRIVATE widget classes -- and the key was never passed. The one
+  // call site is `_HelpSheet(controller: controller)` in `_openHelpSheet`
+  // above, so the parameter was dead API that nothing could reach, which
+  // `unused_element_parameter` reported as a warning. Removing it clears the
+  // warning WITHOUT introducing the lint the key was added for; both halves of
+  // that were confirmed by running the analyzer, not assumed.
+  const _HelpSheet({required this.controller});
 
   @override
   Widget build(BuildContext context) {
