@@ -26,9 +26,9 @@
 // So treat the right-hand column as what it is -- a measurement taken on one
 // day, reproducible with this file's own `_declaredKeys` / `_usedKeys` helpers
 // against `lib/`, and stale the moment copy is added. The invariants that are
-// actually enforced are the three tests below, not this table. The two
-// one-sided keys are still `add_delivery_men` and `price_label`, and that one
-// IS asserted, by `knownOneSidedKeys`.
+// actually enforced are the three tests below, not this table. There are now
+// NO one-sided keys -- `knownOneSidedKeys` is empty, see its own note for how
+// the last two were closed -- and that IS asserted.
 //
 // 2026-11-02, P1-SEC-46 client half: the untranslated baseline FELL BY ONE
 // AGAIN, and this time CI found it rather than a reading. `cost_price` was
@@ -115,10 +115,33 @@ const Set<String> knownUntranslatedKeys = <String>{
 
 /// Keys defined in one translation map but not the other.
 /// This list may only ever shrink.
-const Set<String> knownOneSidedKeys = <String>{
-    'add_delivery_men',
-    'price_label',
-};
+///
+/// 2026-11-29: EMPTY, and it is the first execution evidence on this tree that
+/// emptied it. Both entries were dead: neither `add_delivery_men` nor
+/// `price_label` had a single `.tr` call site anywhere in `lib/` or `test/`, so
+/// neither could reach a merchant in either language.
+///
+/// They were removed from `ar.dart` rather than supplied in `en.dart`, because
+/// supplying them was the worse of the two fixes. The comment above is explicit
+/// that real copy "is the owner's to approve, not something to invent", and
+/// `add_delivery_men` was not a missing translation at all -- it was a TYPO. The
+/// two maps are positionally parallel, and that key sat in `ar.dart` at exactly
+/// the slot `en.dart` fills with `"add_delivery_man": "Add Delivery Man"`,
+/// between `no_delivery_man_name` and `edit_delivery_man`. The correctly
+/// spelled `add_delivery_man` is present in BOTH maps already (ar.dart:706),
+/// so writing an English value for the plural would have enshrined the typo in
+/// both languages permanently instead of closing the gap. `price_label`
+/// ("السعر:") was an unused colon variant of `price` and `price_col`, both of
+/// which are already in both maps.
+///
+/// NOT INTRODUCED BY THE SUPPORT-002 MERGE. Measured on all three sides: both
+/// keys were in `ar` and absent from `en` at the merge base cbf6283 and at both
+/// parents, so the union merge neither created nor widened this gap.
+///
+/// Now that the set is empty, ANY one-sided key fails `no NEW key is defined in
+/// only one language`. Do not add entries here to make that test pass -- that
+/// is what the test's own reason string tells you not to do.
+const Set<String> knownOneSidedKeys = <String>{};
 
 Set<String> _declaredKeys(String path) {
   final source = File('${packageRoot().path}/$path').readAsStringSync();
