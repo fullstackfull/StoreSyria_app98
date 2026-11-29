@@ -50,10 +50,23 @@ void main() {
   test('PREMISE: the screen exists and the comment strip removed something', () {
     expect(raw, isNotEmpty);
     expect(raw.length, greaterThan(1000));
-    expect(code.length, lessThan(raw.length),
-        reason: 'the comment strip removed nothing, so every assertion below '
-            'is reading prose as if it were code');
-    // And the strip really removed THE comment that would break this census.
+
+    // NO LENGTH ASSERTION HERE, AND IT MUST NOT BE REINSTATED.
+    //
+    // This test used to assert `code.length < raw.length`, and it could never
+    // pass for ANY input: `commentsStripped` is LENGTH-PRESERVING BY DESIGN. It
+    // BLANKS a comment rather than deleting it, writing one space per comment
+    // character so that every offset after the comment still lines up with the
+    // raw source. Its own docblock says "comments blanked out". So the two
+    // lengths are always exactly equal, and the assertion failed against
+    // perfectly correct code -- measured, 14309 vs 14309, which is how it was
+    // found.
+    //
+    // The PREMISE ITSELF IS STILL ENFORCED, by the pair below rather than by a
+    // length: `fromLTRB` is present in the raw source and absent from the
+    // stripped source. That is a direct measurement of the strip doing its job
+    // on the one comment that would otherwise satisfy this file's census with
+    // prose, which is strictly more than a length delta ever proved.
     expect(raw, contains('fromLTRB'),
         reason: 'this premise is pinned to a real comment in the screen that '
             'names the physical form while explaining it is not used; if that '
