@@ -819,6 +819,86 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   /// one fact; repo A's own card says so for the same reason. A PERMISSION refusal is deliberately
   /// NOT guessed at here -- this client holds no permission list, so the merchant presses the
   /// control and the server answers 403 with its own sentence, which `failureMessage` preserves.
+  /// The picked and packed stamps, as zero, one or two rows.
+  ///
+  /// RETURNS A LIST so the caller can spread it: a tile for an order with nothing recorded gains
+  /// no rows AND no spacing, which is what an order that was never picked should look like.
+  ///
+  /// THE PARSE IS GUARDED, AND THAT GUARD IS THE WHOLE REASON THIS IS A METHOD. `helper.dart`'s
+  /// `parseDateTime` is `DateTime.parse`, which THROWS on an empty or malformed string, and these
+  /// two keys are nullable database timestamps -- `fulfilment_stage: "not_started"` arrives with
+  /// two explicit nulls, which is every order that was never picked. The shape this screen uses
+  /// for `note.createdAt` a few hundred lines below, `dateFormatted(date: x ?? '')`, would
+  /// therefore throw out of `build` and take the merchant's WHOLE order detail down rather than
+  /// omit a line. `order_fulfilment_stamp_test.dart` drives the null and a non-date value for
+  /// exactly that reason.
+  List<Widget> _fulfilmentStamps({
+    required OrderDetailData detail,
+    required Color primaryText,
+    required Color secondaryText,
+  }) {
+    final List<Widget> rows = <Widget>[];
+
+    void addRow(String labelKey, String? raw) {
+      final String? when = _formattedStamp(raw);
+
+      if (when == null) return;
+
+      rows.add(
+        Padding(
+          padding: EdgeInsets.only(top: 6.h),
+          child: Row(
+            children: [
+              Text(
+                '${labelKey.tr}: ',
+                style: TextStyle(fontSize: 11.sp, color: secondaryText),
+              ),
+              Expanded(
+                child: Text(
+                  when,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w600,
+                    color: primaryText,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    addRow('picked', detail.fulfilmentPickedAt);
+    addRow('packed', detail.fulfilmentPackedAt);
+
+    return rows;
+  }
+
+  /// [raw] formatted in the merchant's language, or NULL when there is nothing to show.
+  ///
+  /// NULL FOR UNPARSEABLE AS WELL AS FOR ABSENT, deliberately: the two are the same thing to a
+  /// merchant -- no stamp was recorded that this screen can state -- and the alternative is an
+  /// exception out of `build`. The admin API serialises both keys through `?->toISOString()`, so
+  /// a non-date is not a case that occurs; it is one line of defence away from the null that
+  /// does.
+  String? _formattedStamp(String? raw) {
+    final String value = (raw ?? '').trim();
+
+    if (value.isEmpty) return null;
+
+    try {
+      return dateFormatted(
+        date: value,
+        formatType: formatForDateTime(FormatType.dateTime),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   Widget _buildFulfilmentStageTile({
     required OrderDetailData detail,
     required Color borderColor,
@@ -893,6 +973,24 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ),
               ),
             ],
+          ),
+
+          /// ORD-008, READ LIMB -- WHEN, not only WHETHER.
+          ///
+          /// `fulfilment_picked_at` and `fulfilment_packed_at` arrived with the first half of
+          /// this slice and were parsed into fields nothing read, so a merchant could see that a
+          /// parcel was packed and not when. The web panel prints both, each behind its own
+          /// `! empty()` (`order/partials/fulfilment-stage.blade.php`), and spends `__('Picked')`
+          /// and `__('Packed')` on the two labels -- which this app already holds in both maps
+          /// from the same slice, so no new key is introduced and the maps stay symmetric.
+          ///
+          /// EACH ROW IS BEHIND ITS OWN STAMP, not behind the stage. A picked-but-not-packed
+          /// parcel has one of the two, and reading the stage to decide which rows to draw would
+          /// print an empty value for the other.
+          ..._fulfilmentStamps(
+            detail: detail,
+            primaryText: primaryText,
+            secondaryText: secondaryText,
           ),
 
           SizedBox(height: 10.h),
