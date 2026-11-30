@@ -178,6 +178,17 @@ const Map<String, String> en = {
   'mark_as_packed': 'Mark as packed',
   'undo_picking': 'Undo picking',
   'reopen_the_parcel': 'Reopen the parcel',
+
+  // P02-K8 / parity gap G8. WHICH PATH CREATED THE ORDER. The three values
+  // `App\Models\Order::SOURCES` declares, named with the server's own three
+  // English phrases byte for byte, so the web panel and the app share one
+  // vocabulary. THERE IS NO FOURTH KEY ON PURPOSE: an order with no recorded
+  // source predates the column, and `OrderSource.labelFor` answers null for it
+  // so the caller can render the absence as an absence -- the same rule the
+  // web's own list card applies.
+  'order_source_pos': 'Point of sale',
+  'order_source_manual': 'Entered manually',
+  'order_source_storefront': 'Storefront',
   "search": "Search",
   "new_order": "New Order",
   "filter_by_date": "Filter by date",

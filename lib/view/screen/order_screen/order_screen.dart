@@ -609,6 +609,10 @@ class _OrderScreenState extends State<OrderScreen>
                                     .trim(),
                             secondaryBadgeLabel: "${order.paymentStatus}",
                             primaryBadgeLabel: order.deliveredStatus,
+                            // P02-K8 / G8. The raw column, straight from the list response --
+                            // `OrderList` serialises whole `Order` models, so it is already
+                            // here. The card decides whether it names anything.
+                            orderSource: order.orderSource,
                             onTap: () => Get.to(
                               () => OrderDetailScreen(
                                 orderId: order.id.toString(),
