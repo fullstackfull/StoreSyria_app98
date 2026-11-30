@@ -79,6 +79,7 @@
     "updateCurrencyRateUrl": "/update-currency-rate",
     "updateCustomerUrl": "/update-customer",
     "updateDeliveryBoyUrl": "/deliveryboysUpdate",
+    "updateFulfilmentStageUrl": "/orders/fulfilment-stage",
     "updateOrderStatusUrl": "/orders/update-status",
     "updatePassDeliveryBoyUrl": "/deliveryboysReset-password",
     "updatePasswordUrl": "/updatepassword",

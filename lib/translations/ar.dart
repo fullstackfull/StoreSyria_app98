@@ -146,6 +146,23 @@ const Map<String, String> ar = {
   'order_desc_partially_paid': 'تم دفع جزء من المبلغ',
   'order_desc_pre_order': 'طلب مُقدَّم قبل توفّر المنتج',
   'order_desc_unrecognised': 'هذه الحالة غير معروفة للتطبيق',
+
+  // ORD-008. مرحلة التجهيز والتغليف -- بُعد مستقل عن `orders.delivered_status`
+  // وليست قيمتين إضافيتين فيه. النصوص العربية منقولة حرفيًا من
+  // `resources/lang/ar.json` في مستودع الخادم، فيرى التاجر المفردات نفسها في
+  // لوحة الويب وفي التطبيق.
+  'fulfilment_stage': 'مرحلة التجهيز',
+  'not_started': 'لم يبدأ',
+  'picked': 'تم التجهيز',
+  'packed': 'تم التغليف',
+  'fulfilment_stage_unrecognised': 'مرحلة التجهيز هذه غير معروفة.',
+  'fulfilment_stage_closed': 'هذا الطلب مُغلق، لذا لا يمكن تغيير مرحلة تجهيزه.',
+  'fulfilment_stage_updated': 'تم تحديث مرحلة التجهيز.',
+  'failed_to_update_fulfilment_stage': 'تعذّر تحديث مرحلة التجهيز',
+  'mark_as_picked': 'تحديد كمُجهَّز',
+  'mark_as_packed': 'تحديد كمُغلَّف',
+  'undo_picking': 'التراجع عن التجهيز',
+  'reopen_the_parcel': 'إعادة فتح الطرد',
   "search": "بحث",
   "new_order": "طلب جديد",
   'top_orders': 'أهم الطلبات',

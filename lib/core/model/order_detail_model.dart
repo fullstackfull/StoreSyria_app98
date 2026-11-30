@@ -59,6 +59,22 @@ class OrderDetailData {
   String? finalPrice;
   List<Note>? notes;
 
+  /// ORD-008 -- THE FULFILMENT STAGE, A SEPARATE DIMENSION FROM [orderStatus].
+  ///
+  /// Four additive keys the server sends on `api/admin/vieworder` and on the stage-write endpoint.
+  /// [fulfilmentStage] is the STABLE key (`not_started`, `picked`, `packed`) and is what the screen
+  /// branches on; [fulfilmentStageLabel] is the server's rendered string and is kept here for
+  /// completeness only -- the admin API does not run `SetLocate`, so it arrives in the APPLICATION
+  /// default language rather than the merchant's, which is the same reason this screen translates
+  /// `order_status` client-side instead of printing `order_status_text`.
+  ///
+  /// NONE OF THESE DISPLACES ANYTHING. `orderStatus` reports exactly what it always did for a
+  /// picked or packed order, because the server never writes `orders` for a stage change.
+  String? fulfilmentStage;
+  String? fulfilmentStageLabel;
+  String? fulfilmentPickedAt;
+  String? fulfilmentPackedAt;
+
   OrderDetailData(
       {this.id,
       this.isGuest,
@@ -88,6 +104,10 @@ class OrderDetailData {
       this.couponInfo,
       this.tax,
       this.subTotal,
+      this.fulfilmentStage,
+      this.fulfilmentStageLabel,
+      this.fulfilmentPickedAt,
+      this.fulfilmentPackedAt,
       this.finalPrice});
 
   OrderDetailData.fromJson(Map<String, dynamic> json) {
@@ -160,6 +180,15 @@ class OrderDetailData {
     taxPrice = json ['tax_price'] ?? "";
     subTotal = json['sub_total'];
     finalPrice = json['final_price'];
+    // ORD-008. `?.toString()` rather than a cast: `fulfilment_picked_at` is a database timestamp
+    // the server passes through verbatim, so it can arrive as a string from MySQL and -- on a
+    // driver that hands back a DateTime, or from a re-decoded payload -- as something else. The
+    // four reads are null-safe by construction, because an order with no stage recorded has
+    // `fulfilment_stage: "not_started"` and two explicit nulls.
+    fulfilmentStage = json['fulfilment_stage']?.toString();
+    fulfilmentStageLabel = json['fulfilment_stage_label']?.toString();
+    fulfilmentPickedAt = json['fulfilment_picked_at']?.toString();
+    fulfilmentPackedAt = json['fulfilment_packed_at']?.toString();
     if (json['notes'] != null && json['notes'] is List) {
       notes = <Note>[];
       json['notes'].forEach((v) {
@@ -209,6 +238,14 @@ class OrderDetailData {
     data['sub_total'] = this.subTotal;
     data['tax_price'] = this.taxPrice;
     data['final_price'] = this.finalPrice;
+    // WITHOUT `this.`, UNLIKE EVERY LINE ABOVE, AND THAT IS NOT AN INCONSISTENCY TO TIDY UP.
+    // `unnecessary_this` fires on all 75 of them, and CI ratchets the informational-issue count at
+    // a ceiling that may fall and never rise -- so writing these four in the surrounding style
+    // would have pushed the build from 248 to 252 and failed it. Measured, both ways.
+    data['fulfilment_stage'] = fulfilmentStage;
+    data['fulfilment_stage_label'] = fulfilmentStageLabel;
+    data['fulfilment_picked_at'] = fulfilmentPickedAt;
+    data['fulfilment_packed_at'] = fulfilmentPackedAt;
     if (this.notes != null) {
       data['notes'] = this.notes!.map((v) => v.toJson()).toList();
     }

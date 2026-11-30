@@ -133,6 +133,11 @@ void main() {
     'updateCurrencyRateUrl': '/update-currency-rate',
     'updateCustomerUrl': '/update-customer',
     'updateDeliveryBoyUrl': '/deliveryboysUpdate',
+    // ORD-008, 2026-11-30. The fulfilment-stage write, added on BOTH sides in the same change:
+    // repo A declares `POST api/admin/orders/fulfilment-stage` inside its
+    // `Route::prefix('admin')` group with `custom.auth` + `AdminApiLog`, and its generated
+    // manifest was regenerated from this file in the same pass (94 -> 95 endpoints).
+    'updateFulfilmentStageUrl': '/orders/fulfilment-stage',
     'updateOrderStatusUrl': '/orders/update-status',
     'updatePassDeliveryBoyUrl': '/deliveryboysReset-password',
     'updatePasswordUrl': '/updatepassword',
@@ -247,6 +252,7 @@ void main() {
     'updateCurrencyRateUrl': API.updateCurrencyRateUrl,
     'updateCustomerUrl': API.updateCustomerUrl,
     'updateDeliveryBoyUrl': API.updateDeliveryBoyUrl,
+    'updateFulfilmentStageUrl': API.updateFulfilmentStageUrl,
     'updateOrderStatusUrl': API.updateOrderStatusUrl,
     'updatePassDeliveryBoyUrl': API.updatePassDeliveryBoyUrl,
     'updatePasswordUrl': API.updatePasswordUrl,
@@ -657,9 +663,25 @@ void main() {
       // since CTRL-003 and api/admin was left untouched, so a merchant who
       // only uses this app was told nothing at all when the platform
       // announced maintenance. These are that surface.
-      expect(expectedEndpoints.length, 86);
+      //
+      // 86 -> 87 endpoints on 2026-11-30 [ORD-008], fragments unchanged at 18,
+      // and the same regeneration question asked and answered: repo A declares
+      // the route in the same change and its manifest was regenerated from
+      // this file (flutter-endpoints.json 94 -> 95 entries, with its pinned
+      // field-to-path hash and server-api-routes.json moving in step).
+      //
+      // THE DELTA:
+      //   updateFulfilmentStageUrl  /orders/fulfilment-stage   POST, api/admin
+      //
+      // The picked/packed fulfilment stage. A SEPARATE endpoint from
+      // `/orders/update-status` because it writes a separate table and never
+      // touches `orders` -- which is what keeps a staged order reporting a
+      // `delivered_status` every installed copy of this app already
+      // understands. The server could already REPORT the stage on `vieworder`
+      // and had no token-authenticated way to MOVE one.
+      expect(expectedEndpoints.length, 87);
       expect(expectedFragments.length, 18);
-      expect((published['endpoints'] as Map).length, 86);
+      expect((published['endpoints'] as Map).length, 87);
       expect((published['fragments'] as Map).length, 18);
     });
   });

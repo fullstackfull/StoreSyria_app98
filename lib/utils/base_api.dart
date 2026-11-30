@@ -144,6 +144,25 @@ class API {
   static String createOrderNoteUrl = '/orders/notes/create';
   static String deleteOrderNoteUrl = '/orders/notes/delete';
 
+  // ORD-008 -- the picked/packed fulfilment stage write.
+  //
+  // A SEPARATE ENDPOINT FROM `updateOrderStatusUrl`, and not a new field on it,
+  // because the two write different things: that one writes
+  // `orders.delivered_status` and stamps dates, restocks a cancellation and
+  // reverses a wallet entitlement, while this one writes a separate table and
+  // never touches `orders` at all. That is the whole reason a staged order
+  // still reports the status every installed copy of this app understands --
+  // `getOrderLabel`'s `default:` renders 'status_unrecognised' for anything
+  // outside 0..8, which is why the stages are NOT two new values of that
+  // column and why `statusIds` in payment_status_bottom_sheet.dart is
+  // deliberately left at [0..6].
+  //
+  // DECLARED HERE AND NOT AS A LITERAL IN THE REPOSITORY -- the lesson the
+  // three order endpoints above record: a path written inline is outside repo
+  // A's generated manifest, so a server-side rename passes CI and 404s on
+  // every installed phone.
+  static String updateFulfilmentStageUrl = '/orders/fulfilment-stage';
+
   // SUPPORT-002 -- contextual help and platform announcements.
   //
   // Both are GETs under /api/admin, carrying `custom.auth` and `AdminApiLog`

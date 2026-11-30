@@ -154,6 +154,30 @@ const Map<String, String> en = {
   'order_desc_partially_paid': 'Part of the amount has been paid',
   'order_desc_pre_order': 'Placed in advance of availability',
   'order_desc_unrecognised': 'This status is not one the app recognises',
+
+  // ORD-008. THE PICKED/PACKED FULFILMENT STAGE -- a SEPARATE dimension from
+  // `orders.delivered_status`, not two more values of it, so these keys sit
+  // beside the status block rather than inside it and `statusIds` in
+  // `payment_status_bottom_sheet.dart` is deliberately not extended.
+  //
+  // EVERY ENGLISH VALUE HERE IS BYTE-IDENTICAL TO THE SERVER'S OWN, and the
+  // Arabic is lifted from repo A's `resources/lang/ar.json` rather than
+  // invented -- the rule `converted_labels_render_arabic_test.dart` records.
+  // The server resolves its copy under the same phrases, so a merchant reading
+  // the web panel and the app sees one vocabulary.
+  'fulfilment_stage': 'Fulfilment stage',
+  'not_started': 'Not started',
+  'picked': 'Picked',
+  'packed': 'Packed',
+  'fulfilment_stage_unrecognised': 'That fulfilment stage is not recognised.',
+  'fulfilment_stage_closed':
+      'This order is closed, so its fulfilment stage cannot be changed.',
+  'fulfilment_stage_updated': 'Fulfilment stage updated.',
+  'failed_to_update_fulfilment_stage': 'Could not update the fulfilment stage',
+  'mark_as_picked': 'Mark as picked',
+  'mark_as_packed': 'Mark as packed',
+  'undo_picking': 'Undo picking',
+  'reopen_the_parcel': 'Reopen the parcel',
   "search": "Search",
   "new_order": "New Order",
   "filter_by_date": "Filter by date",

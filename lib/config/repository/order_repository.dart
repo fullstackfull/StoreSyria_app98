@@ -100,6 +100,38 @@ class OrderRepository {
     return response;
   }
 
+  /// ORD-008 -- move one order to a picked or packed fulfilment stage.
+  ///
+  /// NO `store_id` IN THE BODY, and that is the endpoint's own design rather than an omission here:
+  /// the server derives the store from the ORDER row after `OrderPolicy::updateStatus` has
+  /// authorised the caller, because a tenant predicate built from caller-supplied input only
+  /// compares the caller's own two values. Sending one would be ignored at best and misleading at
+  /// worst. `order_id` is the numeric `orders.id` the detail payload carries as `id` -- not the
+  /// human `product_order_id` that `updateOrderStatus` above sends.
+  updateFulfilmentStage({
+    required int orderId,
+    required String stage,
+    String? warehouseId,
+  }) async {
+    String endPoint = API.updateFulfilmentStageUrl;
+
+    var body = {
+      'order_id': orderId,
+      'stage': stage,
+      // ABSENT, EMPTY AND A NUMBER ARE THREE DIFFERENT INSTRUCTIONS to the server
+      // (`OrderFulfilment::warehouseFor`): absent keeps whatever warehouse is recorded, an empty
+      // string clears it, a number names one. So a null is left OUT of the body rather than sent
+      // as an empty value, which would silently erase an attribution the merchant made earlier.
+      if (warehouseId != null) 'warehouse_id': warehouseId,
+    };
+
+    AppLog.d("updateFulfilmentStage body==========>$body");
+
+    var response = await NetworkHttps.postRequest(endPoint, body);
+    AppLog.d("updateFulfilmentStage response==========>$response");
+    return response;
+  }
+
   createNote({
     required int orderId,
     required String noteType,

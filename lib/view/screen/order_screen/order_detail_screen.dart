@@ -5,11 +5,13 @@ import 'package:get/get.dart';
 import 'package:store_go_app/core/controller/order_controller/order_controller.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/helper.dart';
+import 'package:store_go_app/utils/store_syria_brand.dart';
 import 'package:store_go_app/utils/text_style.dart';
 import 'package:store_go_app/view/screen/order_screen/invoice_pdf_view.dart';
 import 'package:store_go_app/view/widget/common_appbar_widget.dart';
 import 'package:store_go_app/view/widget/common_space_divider_widget.dart';
 import '../../../core/controller/delivery_boy/delivery_boy_controller.dart';
+import '../../../core/model/fulfilment_stage.dart';
 import '../../../core/model/order_detail_model.dart';
 import '../../new_widgets/customer_contact.dart';
 import '../../new_widgets/delivery_boy_bottom_sheet.dart';
@@ -161,6 +163,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     primaryText: primaryText,
                     secondaryText: secondaryText,
                     accentColor: accentColor,
+                    isDark: isDark,
                   ),
 
                   verticalSpace(14.h),
@@ -317,7 +320,32 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     required Color primaryText,
     required Color secondaryText,
     required Color accentColor,
+    required bool isDark,
   }) {
+    /// ORD-008, FOUND BY MEASURING RATHER THAN BY READING -- and the measurement is in
+    /// `test/a11y/fulfilment_stage_tile_contrast_test.dart`, which rasterises this header.
+    ///
+    /// The header's four tile titles are 12sp regular in `secondaryText`, which in LIGHT mode is
+    /// `#7B8190`. On the tinted tile fill that composites to `#F4FBFD`, and the pair measures
+    /// **3.73:1** -- under SC 1.4.3's 4.5:1 for text this size. On the white card behind the
+    /// `order_id` and summary labels it is **3.90:1**, which fails too. So the fulfilment-stage
+    /// tile could not have been given a legible title without either differing from its three
+    /// siblings or repairing them, and a mismatched grey beside an unreadable one is the worse of
+    /// the two.
+    ///
+    /// `#5B6273` is the same hue family one step darker: **5.83:1** on the tile fill and
+    /// **6.11:1** on the card. DARK MODE IS UNTOUCHED -- `Colors.grey.shade400` on the dark card
+    /// already measures clear, and darkening a label on a dark surface would make it worse, which
+    /// is the mistake `status_pill_contrast_test.dart` records a draft making with fills.
+    ///
+    /// SCOPED TO THIS HEADER ON PURPOSE. `secondaryText` is used by the products card, the payment
+    /// summary, the address cards and the notes section too; changing it in `build` would repaint
+    /// the whole screen inside a fulfilment-stage commit. Those are named, not fixed, and so is the
+    /// `accentColor`-on-its-own-tint "assign" chip below -- see the contrast test's negative
+    /// control for its number.
+    final Color headerLabel =
+        isDark ? secondaryText : const Color(0xFF5B6273);
+
     final serverId = (detail.deliveryBoyId ?? detail.deliveryId)?.toString().trim();    final hasServerId =
         serverId != null && serverId.isNotEmpty && serverId != '0';
     final deliveryId = pickedDeliveryId.value ?? (hasServerId ? serverId : null);
@@ -391,7 +419,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w500,
-                        color: secondaryText,
+                        color: headerLabel,
                       ),
                     ),
 
@@ -506,7 +534,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         "delivery_status".tr,
                         style: TextStyle(
                           fontSize: 12.sp,
-                          color: secondaryText,
+                          color: headerLabel,
                         ),
                       ),
                       SizedBox(height: 2.h),
@@ -567,6 +595,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
           SizedBox(height: 16.h),
 
+          // ─────────────────────────────
+          // FULFILMENT STAGE (ORD-008)
+          // ─────────────────────────────
+          _buildFulfilmentStageTile(
+            detail: detail,
+            borderColor: borderColor,
+            primaryText: primaryText,
+            secondaryText: headerLabel,
+            accentColor: accentColor,
+            isDark: isDark,
+          ),
+
+          SizedBox(height: 16.h),
+
           Container(
             width: double.infinity,
             padding: EdgeInsets.symmetric(
@@ -607,7 +649,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         "delivery_boy".tr,
                         style: TextStyle(
                           fontSize: 12.sp,
-                          color: secondaryText,
+                          color: headerLabel,
                         ),
                       ),
                       SizedBox(height: 2.h),
@@ -706,7 +748,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   label: "order_items".tr,
                   value: "${detail.product?.length ?? 0}",
                   color: accentColor,
-                  secondaryText: secondaryText,
+                  secondaryText: headerLabel,
                   primaryText: primaryText,
                 ),
               ),
@@ -728,7 +770,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   // first-party mapper and resolves to `paid`/`unpaid`.
                   value: StatusBadgeHelper.getPaymentLabel(detail.paymentStatus),
                   color: accentColor,
-                  secondaryText: secondaryText,
+                  secondaryText: headerLabel,
                   primaryText: primaryText,
                 ),
               ),
@@ -737,6 +779,243 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         ],
       ),
     );
+  }
+
+// ═══════════════════════════════════════════
+// FULFILMENT STAGE (ORD-008)
+// ═══════════════════════════════════════════
+
+  /// The picked/packed stage, and the controls that move it.
+  ///
+  /// ─────────────────────────────────────────────────────────────────────────────────────────────
+  /// A SEPARATE TILE BESIDE THE DELIVERY STATUS, NOT A VALUE INSIDE IT
+  /// ─────────────────────────────────────────────────────────────────────────────────────────────
+  ///
+  /// `orders.delivered_status` and the fulfilment stage are different dimensions, and the server
+  /// never writes the former for a stage change -- so a picked order still reports `Confirmed` to
+  /// every installed copy of this app, which is what it renders today for an order being prepared.
+  /// Folding the stage into the status tile would make the two look like one reading, which is the
+  /// confusion the whole additive design exists to avoid. The stage sheet is NOT the status sheet
+  /// either: `statusIds` in `payment_status_bottom_sheet.dart` writes `delivered_status`, and these
+  /// are not values of that column.
+  ///
+  /// ─────────────────────────────────────────────────────────────────────────────────────────────
+  /// EVERYTHING DISPLAYED IS TRANSLATED FROM THE KEY, NEVER FROM THE SERVER'S STRING
+  /// ─────────────────────────────────────────────────────────────────────────────────────────────
+  ///
+  /// `fulfilment_stage_label` arrives in the APPLICATION default language, because the admin API
+  /// does not run `SetLocate` -- the same measured reason the status line above translates the
+  /// integer through `getOrderLabel` instead of printing `order_status_text`. So the stable key is
+  /// what `FulfilmentStage.labelFor` branches on. A REFUSAL is the one string taken verbatim from
+  /// the server, in the controller: those four sentences say which rule refused, and inventing a
+  /// client-side version of them would be a second copy of the state machine.
+  ///
+  /// ─────────────────────────────────────────────────────────────────────────────────────────────
+  /// WHEN THERE ARE NO CONTROLS, THE REASON IS NAMED
+  /// ─────────────────────────────────────────────────────────────────────────────────────────────
+  ///
+  /// A settled order (delivered, cancelled, returned) genuinely has nowhere to go, and an
+  /// unrecognised stored stage is a record nobody can read. A blank tile would make those look like
+  /// one fact; repo A's own card says so for the same reason. A PERMISSION refusal is deliberately
+  /// NOT guessed at here -- this client holds no permission list, so the merchant presses the
+  /// control and the server answers 403 with its own sentence, which `failureMessage` preserves.
+  Widget _buildFulfilmentStageTile({
+    required OrderDetailData detail,
+    required Color borderColor,
+    required Color primaryText,
+    required Color secondaryText,
+    required Color accentColor,
+    required bool isDark,
+  }) {
+    final String stage = FulfilmentStage.stageOf(detail.fulfilmentStage);
+    final List<String> targets =
+        FulfilmentStage.targetsFrom(stage, detail.orderStatus);
+
+    /* Read inside the enclosing `Obx` (the screen body), so a press repaints the row without a
+       nested observer. */
+    final bool isBusy = orderController.isUpdatingFulfilmentStage.value;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+      decoration: BoxDecoration(
+        color: accentColor.withValues(alpha: .045),
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: accentColor.withValues(alpha: .09)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30.w,
+                height: 30.w,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: .09),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.inventory_2_outlined,
+                  size: 16.sp,
+                  color: accentColor,
+                ),
+              ),
+
+              SizedBox(width: 9.w),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "fulfilment_stage".tr,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        /* `secondaryText` here IS the header's `headerLabel`: the tile is a
+                           separate method and receives it under this parameter name. The contrast
+                           measurement that chose the value is in `_buildOrderHeader`. */
+                        color: secondaryText,
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      FulfilmentStage.labelFor(stage),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w700,
+                        color: primaryText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          SizedBox(height: 10.h),
+
+          if (targets.isEmpty)
+            Text(
+              FulfilmentStage.noTargetsReasonFor(stage, detail.orderStatus),
+              style: TextStyle(fontSize: 11.sp, color: secondaryText),
+            )
+          else
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 8.h,
+              children: [
+                for (final target in targets)
+                  _fulfilmentStageControl(
+                    detail: detail,
+                    from: stage,
+                    target: target,
+                    isPrimary: target == targets.first,
+                    borderColor: borderColor,
+                    primaryText: primaryText,
+                    isDark: isDark,
+                    isBusy: isBusy,
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// One control, for one legitimate step.
+  ///
+  /// THE COLOURS ARE THE MEASURED BRAND PAIR, NOT THE SURROUNDING ACCENT. `AppColor.cGreenFont` is
+  /// the brand CYAN (`StoreSyriaBrand.cyan`), whose own docstring records **2.63:1 on white -- an
+  /// accent and a dark-surface brand, never light-mode text**, so painting a label in it on a
+  /// near-white chip (which is what the "assign" control beside this one does) fails SC 1.4.3. The
+  /// filled control therefore uses `StoreSyriaBrand.blue` in light and `cyanOnDark` in dark -- the
+  /// two values the theme's own primary resolves to -- with its ink chosen by
+  /// `AppButton.labelFor()`, the rule this repository already measured for exactly this problem
+  /// (white 6.42:1 on the blue, `#14161B` 8.65:1 on the cyan). The secondary control is outlined,
+  /// so its label is the card's own body ink.
+  ///
+  /// 44dp MINIMUM HEIGHT: WCAG 2.2 2.5.8's enhanced level and Apple's HIG floor.
+  /// `kMinInteractiveDimension` is 48 and is what `tap_target_size_test.dart` holds the SHARED
+  /// buttons to; these are two chips inside a header tile, so 44 is the honest target and is
+  /// asserted rather than assumed.
+  Widget _fulfilmentStageControl({
+    required OrderDetailData detail,
+    required String from,
+    required String target,
+    required bool isPrimary,
+    required Color borderColor,
+    required Color primaryText,
+    required bool isDark,
+    required bool isBusy,
+  }) {
+    final Color fill =
+        isDark ? StoreSyriaBrand.cyanOnDark : StoreSyriaBrand.blue;
+    final Color label = isPrimary ? AppButton.labelFor(fill) : primaryText;
+    final String text = FulfilmentStage.controlLabelFor(from, target);
+
+    return Semantics(
+      button: true,
+      enabled: !isBusy,
+      label: text,
+      child: Opacity(
+        /* The DISABLED fade band this app already uses while a write is in flight
+           (`disabled_button_affordance_test.dart` pins 0.38-0.5). It is applied to the control and
+           not to the tile, so the stage text beside it keeps its own contrast. */
+        opacity: isBusy ? 0.5 : 1,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20.r),
+            onTap: isBusy ? null : () => _moveFulfilmentStage(detail, target),
+            child: Container(
+              constraints: BoxConstraints(minHeight: 44.h),
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: isPrimary ? fill : Colors.transparent,
+                borderRadius: BorderRadius.circular(20.r),
+                border: Border.all(
+                  color: isPrimary ? fill : borderColor,
+                ),
+              ),
+              child: Text(
+                text,
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w700,
+                  color: label,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Ask the server to move this order to [target].
+  ///
+  /// THE ORDER'S NUMERIC ID, NOT `order_id`. `detail.orderId` is the human `product_order_id`
+  /// (`SY-10427`) that the status endpoint keys on; the stage endpoint keys on `orders.id`, which
+  /// this payload carries as `id`. A null `id` means the payload never parsed, and posting 0 would
+  /// ask the server about an order that cannot exist -- so the control does nothing rather than
+  /// spending a request to be told "Order not found!".
+  Future<void> _moveFulfilmentStage(OrderDetailData detail, String target) async {
+    final int? orderId = detail.id;
+
+    if (orderId == null || orderId <= 0) return;
+
+    final bool ok = await orderController.updateFulfilmentStage(
+      orderId: orderId,
+      stage: target,
+    );
+
+    if (ok && mounted) {
+      setState(() {});
+    }
   }
 
   Widget _headerInfoItem({

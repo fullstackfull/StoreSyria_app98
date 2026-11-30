@@ -71,6 +71,11 @@ class OrderController extends GetxController implements StoreAware {
   RxBool isSearchingOrders = false.obs;
   RxBool isLoadingOrderDetails = false.obs;
   RxBool isUpdatingOrderStatus = false.obs;
+  /// ORD-008. A FLAG OF ITS OWN, not a reuse of `isUpdatingOrderStatus`: the two write
+  /// different things (that one `orders.delivered_status`, this one a separate stage table),
+  /// and sharing a flag would disable the status sheet's confirm button while a pick was in
+  /// flight and vice versa.
+  RxBool isUpdatingFulfilmentStage = false.obs;
   RxBool isCreatingOrderNote = false.obs;
   RxBool isDeletingOrderNote = false.obs;
   RxBool isDeletingOrder = false.obs;
@@ -769,6 +774,102 @@ class OrderController extends GetxController implements StoreAware {
       AppLog.d('❌ updateOrderStatus Error: $e');
     } finally {
       isUpdatingOrderStatus.value = false;
+    }
+
+    return success;
+  }
+
+  // ==================== Fulfilment Stage (ORD-008) ====================
+
+  /// Move one order to [stage], which must be one of `FulfilmentStage.sequence`.
+  ///
+  /// THE SERVER IS THE AUTHORITY AND ITS REFUSAL IS SHOWN VERBATIM. `api/admin/orders/
+  /// fulfilment-stage` answers HTTP 200 with `status: 0` and one of four sentences saying WHICH
+  /// rule refused -- an unrecognised stage, a skipped step, a stage the order is already in, or a
+  /// closed order. So a refusal lands in `onSuccess`, exactly as `updateOrderStatus` above
+  /// documents, and `apiRefused` is what tells it from a success. Without that check the merchant
+  /// would get a green toast AND the local state below would be mutated as though the write had
+  /// happened.
+  ///
+  /// THE LOCAL STATE IS UPDATED FROM THE SERVER'S OWN ANSWER, not from the requested stage. The
+  /// response carries `fulfilment_stage` and the two timestamps as the store of record holds them
+  /// after the write, so reading them back is what keeps the screen honest if the server ever
+  /// lands somewhere other than where it was asked to.
+  ///
+  /// `order_status` IS DELIBERATELY NOT TOUCHED. The endpoint never writes `orders`, and it says so
+  /// on the wire; re-reading `orderStatus` from the response would be the one place this workflow
+  /// could accidentally start claiming the order status had moved.
+  Future<bool> updateFulfilmentStage({
+    required int orderId,
+    required String stage,
+    String? warehouseId,
+  }) async {
+    isUpdatingFulfilmentStage.value = true;
+    bool success = false;
+
+    try {
+      final result = await orderRepository.updateFulfilmentStage(
+        orderId: orderId,
+        stage: stage,
+        warehouseId: warehouseId,
+      );
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            success = false;
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(
+                data,
+                fallback: 'failed_to_update_fulfilment_stage'.tr,
+              ),
+            );
+            return;
+          }
+
+          success = true;
+
+          if (orderDetail != null) {
+            orderDetail!.fulfilmentStage =
+                apiValueAt(data, ['data', 'fulfilment_stage'])?.toString() ?? stage;
+            orderDetail!.fulfilmentStageLabel =
+                apiValueAt(data, ['data', 'fulfilment_stage_label'])?.toString();
+            orderDetail!.fulfilmentPickedAt =
+                apiValueAt(data, ['data', 'fulfilment_picked_at'])?.toString();
+            orderDetail!.fulfilmentPackedAt =
+                apiValueAt(data, ['data', 'fulfilment_packed_at'])?.toString();
+          }
+
+          commonToast(
+            type: AppSnackBarType.success,
+            apiMessage(data, fallback: 'fulfilment_stage_updated'.tr),
+          );
+        },
+        onFailure: (reason, message, validationErrors) {
+          success = false;
+          // `failureMessage` keeps the SERVER's wording for an `unauthorized` reason, which is
+          // what a 403 from `OrderPolicy` is -- a staff member without `Manage Order` is told they
+          // lack the right rather than that the update "failed".
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(
+              reason,
+              message,
+              'failed_to_update_fulfilment_stage'.tr,
+            ),
+          );
+        },
+      );
+    } catch (e) {
+      success = false;
+      commonToast(
+        type: AppSnackBarType.error,
+        'failed_to_update_fulfilment_stage'.tr,
+      );
+      AppLog.d('❌ updateFulfilmentStage Error: $e');
+    } finally {
+      isUpdatingFulfilmentStage.value = false;
     }
 
     return success;
