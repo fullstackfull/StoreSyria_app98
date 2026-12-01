@@ -304,6 +304,7 @@ const Map<String, String> en = {
   "enter_coupon_name": "Enter coupon name",
   "coupon_name_required": "Coupon name is required",
   "coupon_code": "Coupon Code",
+  "generate_coupon_code": "Generate coupon code",
   "enter_coupon_code": "Enter coupon code",
   "coupon_code_required": "Coupon code is required",
   "enter_discount_amount": "Enter discount amount",

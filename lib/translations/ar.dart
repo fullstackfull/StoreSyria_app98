@@ -287,6 +287,7 @@ const Map<String, String> ar = {
   "enter_coupon_name": "أدخل اسم الكوبون",
   "coupon_name_required": "اسم الكوبون مطلوب",
   "coupon_code": "رمز الكوبون",
+  "generate_coupon_code": "توليد رمز الكوبون",
   "enter_coupon_code": "أدخل رمز الكوبون",
   "coupon_code_required": "رمز الكوبون مطلوب",
   "enter_discount_amount": "أدخل قيمة الخصم",

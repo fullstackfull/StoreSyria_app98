@@ -243,8 +243,17 @@ class _ProductsScreenState extends State<ProductsScreen> with AutomaticKeepAlive
                                 vertical: 6.h,
                               ),
                               minimumSize: Size.zero,
+                              /// P2.5-A11Y. `shrinkWrap` here measured the Reset control at
+                              /// 51.4x**31.0** in English and 90.1x**31.0** in Arabic -- below
+                              /// Material's 48 and Apple HIG's 44, on the only way to clear a
+                              /// category filter. `padded` is Material's own version of the
+                              /// decision `SmallCommonIconButton` documents: the TAP TARGET grows
+                              /// to 48 and the painted button does not, because `minimumSize` is
+                              /// still `Size.zero` and the padding above is unchanged. Found by
+                              /// `androidTapTargetGuideline` against the opened sheet; no widget
+                              /// test could see it, because `tester.tap` hits 31dp perfectly.
                               tapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
+                              MaterialTapTargetSize.padded,
                             ),
                             child: Text(
                               'reset'.tr,
