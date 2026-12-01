@@ -90,7 +90,6 @@ void main() {
     'deleteOrderNoteUrl': '/orders/notes/delete',
     'deleteOrderUrl': '/deleteorder',
     'deleteProductListUrl': '/deleteproduct',
-    'deleteProductUrl': '/deleteproduct',
     'deleteReviewUrl': '/deletereview/',
     'deleteShippingUrl': '/deleteshipping',
     'deleteStoreUrl': '/deletestore',
@@ -209,7 +208,6 @@ void main() {
     'deleteOrderNoteUrl': API.deleteOrderNoteUrl,
     'deleteOrderUrl': API.deleteOrderUrl,
     'deleteProductListUrl': API.deleteProductListUrl,
-    'deleteProductUrl': API.deleteProductUrl,
     'deleteReviewUrl': API.deleteReviewUrl,
     'deleteShippingUrl': API.deleteShippingUrl,
     'deleteStoreUrl': API.deleteStoreUrl,
@@ -679,9 +677,9 @@ void main() {
       // `delivered_status` every installed copy of this app already
       // understands. The server could already REPORT the stage on `vieworder`
       // and had no token-authenticated way to MOVE one.
-      expect(expectedEndpoints.length, 87);
+      expect(expectedEndpoints.length, 86);
       expect(expectedFragments.length, 18);
-      expect((published['endpoints'] as Map).length, 87);
+      expect((published['endpoints'] as Map).length, 86);
       expect((published['fragments'] as Map).length, 18);
     });
   });

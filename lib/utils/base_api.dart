@@ -53,7 +53,6 @@ class API {
   static String deleteTaxUrl = '/deletetax';
   static String taxIdUrl = '&tax_id=';
   static String searchDataUrl = '/searchdata';
-  static String deleteProductUrl = '/deleteproduct';
   static String addProductUrl = '/addproduct';
 
   static String pageUrl = '?page=';
