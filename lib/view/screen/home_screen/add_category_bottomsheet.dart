@@ -190,20 +190,29 @@ class _AddNewCategoriesWidgetState extends State<AddNewCategoriesWidget>
   Widget _buildHeader() {
     return Row(
       children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: navyBlue.withValues(alpha:
-              isDark ? 0.25 : 0.08,
-            ),
-            borderRadius: BorderRadius.circular(12),
+        /// P2.5-A11Y -- 42dp target, under Material's 48. The BUTTON IS THE OUTER BOX and the
+        /// decorated plate is its child: putting `constraints` on an `IconButton` whose
+        /// decorated 42dp `Container` is still its PARENT changes nothing, because the parent
+        /// clamps -- measured once on the coupon sheet and not repeated here.
+        IconButton(
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(
+            minWidth: kMinInteractiveDimension,
+            minHeight: kMinInteractiveDimension,
           ),
-          child: IconButton(
-            // Accessible name: this control has no visible text.
-            tooltip: 'close'.tr,
-            onPressed: _close,
-            icon: const Icon(
+          // Accessible name: this control has no visible text.
+          tooltip: 'close'.tr,
+          onPressed: _close,
+          icon: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: navyBlue.withValues(alpha:
+                isDark ? 0.25 : 0.08,
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
               Icons.close_rounded,
               color: navyBlue,
               size: 22,
@@ -321,7 +330,17 @@ class _AddNewCategoriesWidgetState extends State<AddNewCategoriesWidget>
             ),
           ),
 
-          CupertinoSwitch(
+          /// P2.5-A11Y -- a toggle with no label announces its STATE and never its subject, so
+          /// TalkBack said "on" without saying what was on. The `Text` beside it is a sibling,
+          /// not a name. The 48dp box carries the TARGET; the switch keeps its own 39dp, which
+          /// is the size somebody chose.
+          MergeSemantics(
+            child: SizedBox(
+            height: kMinInteractiveDimension,
+            child: Center(
+            child: Semantics(
+            label: 'trending'.tr,
+            child: CupertinoSwitch(
             value: isTrending,
             onChanged: (value) {
               categoryController.isTrending.value =
@@ -349,6 +368,10 @@ class _AddNewCategoriesWidgetState extends State<AddNewCategoriesWidget>
             trackColor: isDark
                 ? Colors.white24
                 : const Color(0xFFD6DAE0),
+          ),
+          ),
+          ),
+          ),
           ),
         ],
       ),
@@ -429,7 +452,17 @@ class _AddNewCategoriesWidgetState extends State<AddNewCategoriesWidget>
             ),
           ),
 
-          CupertinoSwitch(
+          /// P2.5-A11Y -- a toggle with no label announces its STATE and never its subject, so
+          /// TalkBack said "on" without saying what was on. The `Text` beside it is a sibling,
+          /// not a name. The 48dp box carries the TARGET; the switch keeps its own 39dp, which
+          /// is the size somebody chose.
+          MergeSemantics(
+            child: SizedBox(
+            height: kMinInteractiveDimension,
+            child: Center(
+            child: Semantics(
+            label: 'status'.tr,
+            child: CupertinoSwitch(
             value: isActive,
             onChanged: (value) {
               categoryController.isActive.value =
@@ -454,6 +487,10 @@ class _AddNewCategoriesWidgetState extends State<AddNewCategoriesWidget>
             trackColor: isDark
                 ? Colors.white24
                 : const Color(0xFFD6DAE0),
+          ),
+          ),
+          ),
+          ),
           ),
         ],
       ),

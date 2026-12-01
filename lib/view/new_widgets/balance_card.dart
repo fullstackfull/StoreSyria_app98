@@ -176,11 +176,18 @@ Widget cardButton({
   required bool filled,
   required VoidCallback onTap,
 }) {
+  /// P2.5-A11Y -- WITHDRAW AND ADD FUNDS WERE 46dp TALL, two short of Material's 48 and two
+  /// short of Apple HIG's 44 in the other direction. Measured by `androidTapTargetGuideline`
+  /// against the wallet screen, in both languages. The painted button keeps its 46 -- the
+  /// contrast work recorded below chose that box -- and only the hit area grows.
   return Material(
     color: Colors.transparent,
     child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14.r),
+      child: SizedBox(
+        height: kMinInteractiveDimension,
+        child: Center(
       child: Container(
         height: 46.h,
         alignment: Alignment.center,
@@ -215,6 +222,8 @@ Widget cardButton({
               ),
             ),
           ],
+        ),
+      ),
         ),
       ),
     ),

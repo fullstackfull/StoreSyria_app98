@@ -202,7 +202,10 @@ class _AddNewDeliveryBoyWidgetState extends State<AddNewDeliveryBoyWidget>
               ],
             ),
           ),
-          Switch.adaptive(
+          /// P2.5-A11Y -- the toggle announced its state and never its subject.
+          Semantics(
+            label: 'status'.tr,
+            child: Switch.adaptive(
             value: isActive,
             // DARK MODE GETS THE CYAN, NOT THE NAVY.
             //
@@ -226,6 +229,7 @@ class _AddNewDeliveryBoyWidgetState extends State<AddNewDeliveryBoyWidget>
                 _isCommissionEnabled = value;
               });
             },
+          ),
           ),
         ],
       ),
@@ -264,7 +268,16 @@ class _AddNewDeliveryBoyWidgetState extends State<AddNewDeliveryBoyWidget>
           ),
         ),
         const SizedBox(width: 12),
-        InkWell(
+        /// P2.5-A11Y -- NO ACCESSIBLE NAME and a 42dp target. The plate stays 42; `Semantics`
+        /// names it and the box carries the target. `close` already exists in both maps.
+        Semantics(
+          button: true,
+          label: 'close'.tr,
+          child: SizedBox(
+            width: kMinInteractiveDimension,
+            height: kMinInteractiveDimension,
+            child: Center(
+        child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: _isLoading ? null : _close,
           child: Container(
@@ -276,6 +289,9 @@ class _AddNewDeliveryBoyWidgetState extends State<AddNewDeliveryBoyWidget>
               border: Border.all(color: borderColor),
             ),
             child: Icon(Icons.close_rounded, color: textColor, size: 22),
+          ),
+        ),
+            ),
           ),
         ),
       ],

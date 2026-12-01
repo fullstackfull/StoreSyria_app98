@@ -331,7 +331,19 @@ class _TaxItemWidget extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                GestureDetector(
+                /// P2.5-A11Y -- NEITHER ROW CONTROL HAD A NAME, and both were 33dp. They edit
+                /// and DELETE a tax rate, so the destructive one announced nothing at all under
+                /// TalkBack. `edit` and `delete` already exist in both maps. The 33dp plate is
+                /// unchanged; the box carries the target.
+                Semantics(
+                  button: true,
+                  label: 'edit'.tr,
+                  child: SizedBox(
+                    width: kMinInteractiveDimension,
+                    height: kMinInteractiveDimension,
+                    child: Center(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: onEdit,
                   child: Container(
                     height: 33.w,
@@ -344,8 +356,19 @@ class _TaxItemWidget extends StatelessWidget {
                     child: Icon(Icons.edit, color: AppColor.cWhite, size: 16.sp),
                   ),
                 ),
+                    ),
+                  ),
+                ),
                 SizedBox(width: 8.w),
-                GestureDetector(
+                Semantics(
+                  button: true,
+                  label: 'delete'.tr,
+                  child: SizedBox(
+                    width: kMinInteractiveDimension,
+                    height: kMinInteractiveDimension,
+                    child: Center(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: onDelete,
                   child: Container(
                     height: 33.w,
@@ -359,6 +382,9 @@ class _TaxItemWidget extends StatelessWidget {
                       image: DefaultImages.deleteIcn,
                       width: 18.w,
                       height: 18.w,
+                    ),
+                  ),
+                ),
                     ),
                   ),
                 ),

@@ -200,12 +200,22 @@ class _WalletScreenState extends State<WalletScreen> {
 
     final bool hasActiveFilters = controller.hasActiveFilters;
 
-    return Material(
+    /// P2.5-A11Y -- THE TRANSACTION FILTER HAD NO ACCESSIBLE NAME and a 46dp target. It is an
+    /// icon-only control, so there was nothing for a screen reader to read at all.
+    /// `filter_transactions` already exists in both maps.
+    return Semantics(
+      button: true,
+      label: 'filter_transactions'.tr,
+      child: Material(
       color: hasActiveFilters ? AppColor.themeNavyBlueColor : surfaceColor,
       borderRadius: BorderRadius.circular(14.r),
       child: InkWell(
         borderRadius: BorderRadius.circular(14.r),
         onTap: () => _openFilterSheet(isDark: isDark),
+        child: SizedBox(
+          width: kMinInteractiveDimension,
+          height: kMinInteractiveDimension,
+          child: Center(
         child: Container(
           width: 46.w,
           height: 46.h,
@@ -240,6 +250,9 @@ class _WalletScreenState extends State<WalletScreen> {
             ],
           ),
         ),
+          ),
+        ),
+      ),
       ),
     );
   }
