@@ -100,3 +100,58 @@ Both are backward compatible by construction: a shipped client that does not kno
 Neither was made here. Until they are, the register's "Next action" for `P02-K8` should read that
 G8's **list** limb is closed and asserted, and that the remaining two limbs are **blocked on an
 owner decision**, not open engineering.
+
+---
+
+# APPENDIX — 2026-12-01: G8 RE-MEASURED at Laravel dev `4189b2cb2`. It is FOUR surfaces, not two.
+
+Re-measured rather than inherited, because this document's own §1 was written against an earlier
+commit and because two standing records about this gap have already gone stale this week. The
+Laravel checkout was read, not edited.
+
+## The G8 list half is CLOSED and shipped — four checks, all from source
+
+| | |
+|---|---|
+| the model reads it | `OrderData.fromJson` — `orderSource = json['order_source']?.toString()` |
+| the screen passes it | `order_screen.dart` — `orderSource: order.orderSource` at its one card call site |
+| the card draws it | `top_orders.dart` — `if (OrderSource.labelFor(orderSource) != null)` → `orderSourceChip` |
+| tests assert it | `order_list_source_chip_test` (the real list, 4 combinations), `order_source_chip_test`, `order_source_test`, `order_source_chip_contrast_test` |
+
+Rendered evidence exists too: `docs/evidence/route-1-slice-surfaces/orders-screen-source-chip.*.png`,
+three rows and two chips, with the sourceless row drawing nothing.
+
+**And the server premise it rests on still holds**: `DashboardController::OrderList` is
+`Order::where('store_id', …)->paginate(10)` — whole models, no `select()` — so the raw column is on
+the wire. `order_source_label` is still deliberately out of `Order::$appends`.
+
+## The other three surfaces, and the blocker is ONE key for two of them
+
+| surface | endpoint | does the client RECEIVE `order_source`? | why |
+|---|---|---|---|
+| orders list | `orderlist` | **YES** | whole `Order` models, no `select()` |
+| order detail | `vieworder` | **NO** | `Order::order_detail()` carries zero `order_source`, and the handler's enrichment sets nine keys — `message`, `notes`, `product`, `currency_code`, `currency_symbol` and ORD-008's four `fulfilment_*` — none of them this one |
+| customer order history | `customer/orders` | **NO** | its rows are **also** built from `Order::order_detail($order->id)` plus explicit enrichment, so it is blocked on the *same* key |
+| dashboard top-orders | `toporder` | **NO** | an explicit `select('id', 'product_order_id', 'customer_id', 'order_date', 'final_price', 'payment_status', 'delivered_status')` that omits the column |
+
+**So one additive key on `Order::order_detail()`'s consumers closes TWO of the three**, not one as
+this document previously implied, and the fourth needs a column added to one `select()`. All of it
+is a public API contract change and remains the owner's. Nothing was added.
+
+## The thing this measurement actually exposed, and it IS actionable here
+
+The shipped chip survives **only** because `OrderList` has no `select()`. Its sibling `Top_orders`,
+in the same controller, is the same kind of list and **does** have one — omitting exactly this
+column. So the refactor that would silently blank the chip has already been written once, next
+door, by somebody with no reason to know the app reads the field.
+
+If it happened, **every test in both repositories would stay green**: this app's tests stub the
+response, so they would keep sending the key, and the server's tests do not know the app reads it.
+What would change is a merchant's screen, in production, with nothing failing.
+
+That half **is** fixable from this repository, and is:
+`test/contract/client-endpoints.json` now publishes a `response_keys_read` block — the seven
+response keys whose absence would blank a shipped tile (`order_source`, the four `fulfilment_*`,
+and `ledger` on both customer endpoints) — and `test/contract/response_keys_read_test.dart` parses
+a fixture through each real model, so the published list cannot become one more derived record that
+nothing checks. Deleting the `order_source` reader turns it red; so does deleting the ledger reader.
