@@ -120,6 +120,14 @@ Map<String, Object?> orderRow({
   required String total,
   required int status,
   required String statusText,
+
+  /// P02-K8 / parity gap G8 — `orders.order_source`, the path that created the order.
+  ///
+  /// OMITTED MEANS THE KEY IS ABSENT FROM THE ROW, not present and null, and the difference is
+  /// the whole point of the default. An order older than the column carries no such key at all,
+  /// and `OrderData.fromJson` has to turn that absence back into null so the card draws nothing.
+  /// Every existing caller omits it, so every existing fixture row is byte-identical to before.
+  String? orderSource,
 }) =>
     <String, Object?>{
       'id': id,
@@ -142,6 +150,7 @@ Map<String, Object?> orderRow({
       'is_guest': 0,
       'store_id': 1,
       'user_id': 4,
+      if (orderSource != null) 'order_source': orderSource,
     };
 
 Map<String, Object?> orderListPage() => <String, Object?>{
