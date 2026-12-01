@@ -88,30 +88,30 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/source_tree.dart';
+import '../support/strips_comments.dart';
 
 /// Keys used via `.tr` that are defined in NEITHER en.dart nor ar.dart.
 /// This list may only ever shrink.
 const Set<String> knownUntranslatedKeys = <String>{
-    'Add attachment...',
-    'Charges Type',
-    'Discount',
-    'Enter Description',
-    'Enter Return Order Duration',
-    'Last 7 days',
-    // 'Name' was translated in P2.5-FLUTTER-TAX-LABEL (2026-11-09). It was the tax list's first
-    // column header and rendered as the English key between two translated headers in the Arabic
-    // build; the Laravel side had translated the same column since Phase 01. Removed from this
-    // ratchet so it can never silently go back to untranslated.
-    'No data',
-    'No_payment_methods_available',
-    'Other',
-    'Please fill all field',
-    'Return Order Duration',
-                              'not trending',
-          'pricing',
-    'product_settings',
-      'shipping_and_tax',
-          };
+  // EMPTY, 2026-12-01, and emptied by supplying copy rather than by relaxing anything.
+  //
+  // It held FIFTEEN entries. Fourteen were real gaps -- `Charges Type`, `Return Order Duration`,
+  // `Enter Return Order Duration`, `Enter Description`, `Add attachment...`,
+  // `Please fill all field`, `Last 7 days`, `No data`, `Other`,
+  // `No_payment_methods_available`, `not trending`, `pricing`, `product_settings`,
+  // `shipping_and_tax` -- every one a label a merchant reads, on the shipping sheet, the
+  // statistics screen, the payment settings and the product editor. All fourteen are now in
+  // both maps.
+  //
+  // The fifteenth, `Discount`, was never a gap at all: it is a PHANTOM of this file's own scan,
+  // which read comments. Its only remaining `.tr` is inside a note explaining that the call was
+  // removed. Stripping comments in `_usedKeys` retires it.
+  //
+  // AN EMPTY SET IS NOT A PLACE TO PARK THE NEXT ONE. A key with no copy renders as the raw
+  // identifier to the merchant, in both languages; supply the copy, or -- if the string needs
+  // NEW WORDING rather than a rendering of wording that already exists -- escalate it, because
+  // real copy is the owner's to approve and not something to invent.
+};
 
 /// Keys defined in one translation map but not the other.
 /// This list may only ever shrink.
@@ -155,11 +155,23 @@ Set<String> _declaredKeys(String path) {
 Set<String> _usedKeys() {
   // Literal `.tr` call sites only. A key built at runtime cannot be checked
   // statically, and there is no point pretending otherwise.
+  //
+  // COMMENTS ARE STRIPPED FIRST, and that is a repair rather than a nicety.
+  // This scan used to read the raw file, so a `.tr` call MENTIONED IN A COMMENT
+  // counted as a live call site -- and one was: `'Discount'.tr` survives only
+  // inside a note in `tax_screen.dart` explaining that the call was REMOVED.
+  // That phantom kept `Discount` in `knownUntranslatedKeys` as a gap nobody
+  // could close, because supplying copy would have made the entry stale while
+  // deleting the entry would have made the key "missing". CLAUDE.md records
+  // eight censuses satisfied or broken by prose about the thing they measure;
+  // this was the ninth. `sourceWithoutComments` is shared with
+  // `every_tr_key_resolves_test.dart` so the two scans cannot disagree about
+  // what counts as code.
   final pattern = RegExp(r'''['"]([a-zA-Z0-9_. ]+)['"]\s*\.tr\b''');
   final used = <String>{};
 
   for (final file in libDartFiles()) {
-    for (final m in pattern.allMatches(file.readAsStringSync())) {
+    for (final m in pattern.allMatches(sourceWithoutComments(file.readAsStringSync()))) {
       used.add(m.group(1)!);
     }
   }
