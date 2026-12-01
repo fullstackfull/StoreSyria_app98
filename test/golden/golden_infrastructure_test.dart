@@ -204,6 +204,38 @@ void main() {
           reason: 'a golden case names a surface this file does not count, or this file counts one '
               'that no case renders, so the capture report above is wrong');
     });
+
+    test("the directory's README promises the set a reviewer will actually be handed", () {
+      // THE README IS THE ONLY ARTEFACT IN ROUTE 1 THAT A PERSON READS, and it was the only one
+      // nothing pinned. Step 2 is "a person downloads that artifact and looks at every image",
+      // so the README is what tells them how many images that is and which surfaces they cover.
+      // The assertions above tie `kGoldenSurfaces` to the golden test sources in both directions;
+      // this ties the prose to `kGoldenSurfaces`, which closes the loop.
+      //
+      // It is not a tidiness check. The capture job produces four images per surface, so a README
+      // naming two surfaces while the suite renders twenty understates the review by 72 images --
+      // and the size of that review is exactly what the open owner question about releasing these
+      // baselines is asking about. A reviewer who stops after the eight they were promised ships
+      // the other seventy-two unreviewed, which is the one thing this directory exists to prevent.
+      final readme = File('$root/test/golden/goldens/README.md').readAsStringSync();
+
+      final named = RegExp(r'`([a-z0-9-]+)`')
+          .allMatches(readme)
+          .map((m) => m.group(1)!)
+          .where(kGoldenSurfaces.contains)
+          .toSet();
+
+      expect(named, kGoldenSurfaces.toSet(),
+          reason: 'the README names a different set of surfaces than the suite renders. A '
+              'reviewer is told to look at every image and this file is where they learn what '
+              '"every" means.');
+
+      // And the count, stated in digits, because that is the number a reviewer plans around.
+      expect(readme, contains('${kGoldenSurfaces.length * 4}'),
+          reason: 'the README does not state the number of images the capture job produces '
+              '(${kGoldenSurfaces.length} surfaces x 4 combinations = '
+              '${kGoldenSurfaces.length * 4}).');
+    });
   });
 
   group('the CI wiring route 1 step 1 describes', () {
