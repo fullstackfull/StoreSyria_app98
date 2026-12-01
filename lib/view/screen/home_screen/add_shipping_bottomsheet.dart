@@ -35,8 +35,22 @@ class _AddShippingWidgetState extends State<AddShippingWidget> {
   void initState() {
     super.initState();
     if (widget.isUpdate == true) {
-      shippingController.nameController.text = widget.name!;
-      shippingController.descriptionController.text = widget.description!;
+      /// P2.5-A11Y SWEEP, FOUND BY CRASHING. Both fields are `String?` on this widget AND on
+      /// `ShippingData`, and both were dereferenced with `!`. A shipping method saved without a
+      /// description -- which the server models as null, not as an empty string -- made the EDIT
+      /// sheet throw `Null check operator used on a null value` as it built, so the merchant
+      /// swiped a row and got a broken sheet instead of a form.
+      ///
+      /// It survived because nothing had ever opened this sheet: it is reached only by SWIPING a
+      /// row (a `Slidable` end action), which no test drove until
+      /// `swipe_and_row_sheet_accessibility_test.dart`. The accessibility sweep found it by
+      /// asserting `takeException()` is null -- the probe that preceded that test called
+      /// `takeException()` without asserting and reported the surface clean.
+      ///
+      /// `?? ''` rather than a guard: an absent description is an EMPTY FIELD, which is what the
+      /// merchant should see and edit, not a reason to refuse the sheet.
+      shippingController.nameController.text = widget.name ?? '';
+      shippingController.descriptionController.text = widget.description ?? '';
     }
   }
 

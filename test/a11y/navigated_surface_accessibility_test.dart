@@ -78,9 +78,22 @@ void main() {
         },
       };
 
-  Map<String, Object?> deliveryBoys() => page(<Map<String, Object?>>[
-        <String, Object?>{'id': 7, 'name': 'سامر', 'email': 's@e.com', 'mobile': '0991', 'status': 1},
-      ]);
+  /// A BARE LIST, NOT A PAGINATOR -- and this fixture was wrong until 2026-12-01.
+  /// `DeliveryBoyModel.fromJson` reads `json['data']` only `if (json['data'] is List)`, so the
+  /// `page(...)` envelope every other list here uses parsed to ZERO rows and this screen rendered
+  /// its empty state. The add-sheet case below still tested the sheet it names -- the app bar's
+  /// action does not need rows -- but the SCREEN behind it was empty, and the delivery ROW sheets
+  /// were unreachable for that reason rather than any product one. Read the model, not the
+  /// sibling fixture.
+  Map<String, Object?> deliveryBoys() => <String, Object?>{
+        'status': 1,
+        'data': <Object?>[
+          <String, Object?>{
+            'id': 7, 'name': 'سامر', 'email': 's@e.com', 'contact': '0991',
+            'status': 1, 'commission_percentage': '5', 'is_commission_enabled': 1,
+          },
+        ],
+      };
 
   /// `ensureSemantics` is REQUIRED: without the handle the semantics tree is never built in a
   /// widget test and both guidelines evaluate an empty tree and pass.
