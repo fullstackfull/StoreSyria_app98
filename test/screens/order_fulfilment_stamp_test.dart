@@ -134,6 +134,24 @@ void main() {
         findsNothing,
         reason: 'the raw server timestamp is on screen instead of a formatted date',
       );
+
+      /// RENDERED EVIDENCE of the stage tile, and ONLY in a capture run -- `captureScreen`
+      /// returns null with no `SS_CAPTURE_DIR`, so an ordinary `flutter test` is unchanged.
+      ///
+      /// THE ORDER DETAIL SCREEN IS IN NO EXISTING CANDIDATE SET.
+      /// `docs/evidence/route-1-screen-candidates/` holds four list screens and this is not one
+      /// of them, so the picked/packed tile -- the whole of ORD-008's read limb, and the one
+      /// surface whose Arabic-Indic date digits were measured rather than assumed -- has never
+      /// been looked at as pixels by anybody.
+      final captured = await captureScreen(
+        tester,
+        captureName('order-detail-fulfilment-packed', combination),
+      );
+
+      if (captureDir != null) {
+        expect(captured, isNotNull,
+            reason: 'a capture run produced no file for ${combination.name}');
+      }
     });
   }
 

@@ -198,6 +198,25 @@ void main() {
           combination.dark ? Brightness.dark : Brightness.light,
           reason: 'the list rendered the wrong brightness in ${combination.name}',
         );
+
+        /// RENDERED EVIDENCE, and ONLY when a capture run asks for it. `captureScreen` returns
+        /// null with no `SS_CAPTURE_DIR`, so an ordinary `flutter test` is byte-for-byte what it
+        /// was and this adds no file, no assertion and no time to it.
+        ///
+        /// WHY THIS SCREEN NEEDS ITS OWN PICTURE. `docs/evidence/route-1-screen-candidates/`
+        /// already holds `orders-screen.*.png` in all four combinations -- but those were captured
+        /// from `orderListPage()`, whose rows carry NO `order_source`, so the chip this slice
+        /// added appears in none of them. A capture of the same screen with the key present is a
+        /// different picture of the same widget tree, which is the whole point.
+        final captured = await captureScreen(
+          tester,
+          captureName('orders-screen-source-chip', combination),
+        );
+
+        if (captureDir != null) {
+          expect(captured, isNotNull,
+              reason: 'a capture run produced no file for ${combination.name}');
+        }
       });
     }
 

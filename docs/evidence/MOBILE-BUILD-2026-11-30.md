@@ -316,3 +316,76 @@ for a reason "that looks like a configuration fault and is not one". That is the
 `ls -l /dev/kvm` → **No such file or directory**, re-measured today. No emulator can start, so no
 screenshot of any Flutter screen was taken in this session either and none is claimed. §6 stands
 unchanged.
+
+---
+
+# APPENDIX 2 — 2026-12-01: the web build was RE-RUN, and the workaround is structurally impossible
+
+§3 above recorded `flutter build web` failing. It was **re-executed today** rather than quoted, the
+root cause was confirmed **from the pub cache instead of from the error text**, and the obvious
+workaround was tested and refuted. Three measurements.
+
+## B1. `flutter build web` → exit **1**, in 90.5 s
+
+```
+Compiling lib/main.dart for the Web...                             90.5s
+Error: Failed to compile application for the Web.
+```
+
+Faster than §3's 470 s only because the rest of the program was already compiled; the failure is
+identical. `Target dart2js failed`, **7 errors, every one of them inside a plugin**, none in `lib/`:
+
+```
+firebase_messaging_web-3.5.18/lib/src/interop/messaging_interop.dart:18,21,25
+  Error: Type 'PromiseJsImpl' not found.                           (x3)
+firebase_messaging_web-3.5.18/lib/src/interop/messaging.dart:35,43,49
+  Error: Method not found: 'handleThenable'.
+  Error: The method 'handleThenable' isn't defined for the type 'Messaging'.   (x2)
+firebase_messaging_web-3.5.18/lib/src/interop/messaging.dart:119
+  Error: The method 'dartify' isn't defined for the type 'MessagePayload'.
+```
+
+## B2. The cause, read off the two packages rather than inferred from the message
+
+```bash
+grep -rln "PromiseJsImpl\|handleThenable" /root/.pub-cache/.../firebase_core_web-2.18.1/lib
+#   (no output — the helpers are not there)
+grep -rn  "PromiseJsImpl\|handleThenable\|dartify" \
+          /root/.pub-cache/.../firebase_messaging_web-3.5.18/lib/src/interop/*.dart
+#   messaging.dart:35,43,49  handleThenable(...)
+#   messaging.dart:119       dartify(jsObject.data)
+#   messaging_interop.dart:18,21,25  PromiseJsImpl<...>
+```
+
+`firebase_messaging_web 3.5.18` uses three js-interop helpers that `firebase_core_web 2.18.1` — the
+version the committed lockfile resolves — **does not define**. The pair is resolvable and not
+compilable, for the web target only. That is a fact about the two packages on disk, independent of
+any build.
+
+## B3. **"Use a different entrypoint" does NOT work, and the generated file says why**
+
+The tempting workaround is `flutter build web -t <some harness>.dart` that never imports Firebase.
+It cannot work, and this is not an opinion:
+
+```dart
+// .dart_tool/flutter_build/<hash>/main.dart — "Generated file. Do not edit."
+import 'package:store_go_app/main.dart' as entrypoint;
+import 'web_plugin_registrant.dart' as pluginRegistrant;
+...
+  registerPlugins: () { pluginRegistrant.registerPlugins(); },
+```
+
+and `web_plugin_registrant.dart`, also generated, **unconditionally imports all fifteen web
+plugins**, `firebase_messaging_web` among them. The registrant is generated from the project's
+**plugin list**, not from what the entrypoint imports — so the broken plugin is compiled for *any*
+`-t`. Changing that set means changing `pubspec.yaml`, which is frozen by owner decision.
+
+**Consequence, restated:** of `P02-K15`'s three named ways to earn a visual-verification claim —
+device, emulator, working web build — **all three are closed in this container**, each measured:
+no device; `/dev/kvm` absent; web uncompilable at the pinned dependency set. The fix for the third
+is a version bump belonging to the separately approved technical-upgrade workstream.
+
+What was produced instead, and labelled as exactly what it is, is
+`docs/evidence/route-1-slice-surfaces/` — eight real rasterised captures of the two surfaces this
+lane built. Its README states plainly that they are **not** device verification and lists what they
+cannot tell you.
