@@ -342,16 +342,33 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             child: Align(alignment: AlignmentDirectional.centerStart, child: Text('latest_order'.tr, style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: textColor))),
           ),
           if (!_isOrdersExpanded) Padding(padding: EdgeInsets.symmetric(horizontal: 20.w), child: _orderItem(latestOrder, customer)),
+          // A BARE `Text` IN A `GestureDetector` IS A 20dp TARGET, AND THIS ONE OPENS THE ORDER
+          // LIST. Measured at all three sizes: 113x20 at 360x800 and 101x18 at 320x568, against a
+          // 48dp minimum -- the only control on this screen that reveals the rest of the
+          // customer's orders. The box below GROWS the target around the same text; the outer
+          // padding came down from 12 to 2 so the block as a whole gains 8dp rather than 28, and
+          // `HitTestBehavior.opaque` makes the grown box answer taps that miss the glyphs.
           Padding(
-            padding: EdgeInsets.symmetric(vertical: 12.h),
+            padding: EdgeInsets.symmetric(vertical: 2.h),
             child: Center(
               child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: _isOrdersExpanded ? _closeAllOrders : _openAllOrders,
-                child: Text(
-                    _isOrdersExpanded ?
-                    'hide_orders'.tr :
-                    '${'view_all_orders'.tr} (${customerController.customerOrdersModel?.data?.pagination?.total ?? customerController.customerOrdersList.length})',
-                    style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: AppColor.themeNavyBlueColor)
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                      minHeight: kMinInteractiveDimension,
+                      minWidth: kMinInteractiveDimension),
+                  child: Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16.w),
+                      child: Text(
+                          _isOrdersExpanded ?
+                          'hide_orders'.tr :
+                          '${'view_all_orders'.tr} (${customerController.customerOrdersModel?.data?.pagination?.total ?? customerController.customerOrdersList.length})',
+                          style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: AppColor.themeNavyBlueColor)
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

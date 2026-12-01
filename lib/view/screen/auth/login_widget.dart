@@ -219,7 +219,6 @@ class _NormalLoginWidgetState extends State<NormalLoginWidget> {
                                 Expanded(
                                   child: AppButton(
                                     text: "Apple",
-                                    height: 45.h,
                                     image: "assets/images/apple.png",
                                     isIcon: true,
                                     outlined: true,
@@ -232,7 +231,6 @@ class _NormalLoginWidgetState extends State<NormalLoginWidget> {
                                 Expanded(
                                   child: AppButton(
                                     text: "Google",
-                                    height: 45.h,
                                     image: "assets/images/google.png",
                                     isIcon: true,
                                     tintIcon: false,

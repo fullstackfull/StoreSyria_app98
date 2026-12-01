@@ -24,20 +24,33 @@ import '../support/strips_comments.dart';
 /// The guideline corroborates it independently: `androidTapTargetGuideline` reported the balance
 /// sheet's `52.h` submit button as **45.5** at 360x640, and 52 x 0.875 = 45.5.
 ///
-/// SO THE RISKY BAND IS [48, 54.86). A literal of 48 is exactly the minimum at the design size
-/// and 42 below it; a literal of 55 clears 48 everywhere (55 x 0.875 = 48.1). Everything between
-/// clears the minimum ONLY on a reference device. Five controls were in that band when this was
-/// first measured -- every one a primary action, two of them on money surfaces.
+/// SO ANY SCALED HEIGHT UNDER 54.86 IS A TARGET THAT FAILS SOMEWHERE. A literal of 48 is exactly
+/// the minimum at the design size and 42 below it; a literal of 55 clears 48 everywhere
+/// (55 x 0.875 = 48.1). Everything below that clears the minimum on a reference device at best.
 ///
-/// THE SAFE SET IS ENUMERATED, WHICH IS THE WHOLE POINT. A height in the band is compliant only
-/// if its statement carries a FLOOR -- an explicit `kMinInteractiveDimension` guard. Any other
-/// spelling in the band fails, including one nobody has thought of yet. The alternative, a
-/// pattern of known-bad spellings, is what this project has been wrong about eight times.
+/// IT COVERED ONLY [48, 54.86) UNTIL THE PUSHED-SCREEN SWEEP, AND THE HALF IT LEFT OUT WAS THE
+/// LARGER ONE. The band was drawn around "a value that LOOKS compliant and is not", which is the
+/// subtle case -- but a literal already BELOW 48 at the design size fails at every size, and
+/// nothing enumerated those at all. Six were live when this was extended, found by execution, not
+/// by this census: `customer_contact.dart`'s three contact pills at `42.h` (36.8dp on a small
+/// phone -- call, WhatsApp and e-mail, the controls for reaching a customer), `AppButton`'s own
+/// `48.h` default reached through `height ?? 48.h`, and six `AppButton(height: 40.h | 44.h | 45.h)`
+/// call sites including both buttons of every confirm dialog in the app. So the rule now runs from
+/// zero to the band top, and the two halves have different reasons to exist rather than one.
 ///
-/// IT APPLIES REGARDLESS OF WHETHER THE WIDGET IS INTERACTIVE, deliberately. Deciding
-/// interactivity by reading source is the judgement call that would let one through, and a floor
-/// on a decorative box in this band is a NO-OP at the design size -- it costs nothing to be
-/// wrong in that direction, and a missed control costs a merchant a target they cannot hit.
+/// THE SAFE SET IS ENUMERATED, WHICH IS THE WHOLE POINT. Such a height is compliant only if its
+/// statement carries a FLOOR -- an explicit `kMinInteractiveDimension` guard. Any other spelling
+/// fails, including one nobody has thought of yet. The alternative, a pattern of known-bad
+/// spellings, is what this project has been wrong about eight times.
+///
+/// IT JUDGES INTERACTIVITY, AND THE LEDGER IS WHY. An earlier revision of this header claimed the
+/// rule "applies regardless of whether the widget is interactive" while the code below has always
+/// asked -- `notTargets` exists for exactly that answer. The claim was the wrong one to leave
+/// standing: below 48 the app is full of decorative boxes at `20.h`, `30.h`, `40.h`, and a rule
+/// that flagged them would be a nuisance ratchet, which is the kind a workstream argues for
+/// weakening. The non-target LEDGER is still pinned only over the original [48, 54.86) band,
+/// where its eight entries are few enough to re-confirm by hand and where a decorative box that
+/// gains an `onTap` is the thing worth noticing.
 ///
 /// COMMENTS ARE STRIPPED FIRST, through the shared `sourceWithoutComments`. This repository has
 /// been bitten eight times by a census satisfied or broken by prose about the thing it measures,
@@ -115,13 +128,14 @@ void main() {
       for (final m in scaledHeight.allMatches(src)) {
         total++;
         final value = double.parse(m.group(1)!);
-        if (value < minimumTarget || value >= bandTop) continue;
+        if (value >= bandTop) continue;
 
         final line = '\n'.allMatches(src.substring(0, m.start)).length + 1;
         final where = '$path:$line  height: ${m.group(1)}.${m.group(2)}';
 
         if (!callback.hasMatch(enclosingCall(src, m.start))) {
-          notTargets.add(where);
+          // The ledger is pinned over the ORIGINAL band only -- see the header.
+          if (value >= minimumTarget) notTargets.add(where);
           continue;
         }
 
@@ -163,9 +177,11 @@ void main() {
       expect(
         result.inBand,
         isEmpty,
-        reason: 'These heights are between 48 and ${bandTop.toStringAsFixed(2)}, so they clear '
-            "Material's 48 at the app's design size (360x800) and fall below it on every "
-            'shorter device -- 360x640 renders them at 87.5%. Floor each one:\n'
+        reason: 'These heights are below ${bandTop.toStringAsFixed(2)} on a control, so they '
+            "fall under Material's 48 somewhere in the supported set: one between 48 and "
+            '${bandTop.toStringAsFixed(2)} clears it at the design size (360x800) and fails on '
+            'every shorter device, which renders it at 87.5%, and one already below 48 fails '
+            'everywhere. Floor each one:\n'
             '    height: X.h < kMinInteractiveDimension ? kMinInteractiveDimension : X.h\n'
             'which is inert at the design size and only restores the minimum where the scale '
             'had eroded it.\n${result.inBand.join('\n')}',
@@ -207,12 +223,18 @@ void main() {
         final src = sourceWithoutComments(source);
         for (final m in scaledHeight.allMatches(src)) {
           final value = double.parse(m.group(1)!);
-          if (value < minimumTarget || value >= bandTop) continue;
+          if (value >= bandTop) continue;
           if (!callback.hasMatch(enclosingCall(src, m.start))) continue;
           if (!hasFloor(src, m.start)) return true;
         }
         return false;
       }
+
+      // BELOW 48, no floor -> caught. The half the band used to miss; `42.h` is the measured
+      // spelling from `customer_contact.dart` and `40.h` the one from every confirm dialog.
+      expect(flagged('SizedBox(height: 42.h, child: x, onTap: y)'), isTrue);
+      expect(flagged('AppButton(height: 40.h, onPressed: y)'), isTrue);
+      expect(flagged('B(height: 1.h, onTap: y)'), isTrue);
 
       // In the band, no floor -> caught.
       expect(flagged('SizedBox(height: 52.h, child: x, onTap: y)'), isTrue);
@@ -228,9 +250,9 @@ void main() {
         isFalse,
       );
 
-      // Outside the band -> not this test's business.
-      expect(flagged('SizedBox(height: 44.h, child: x, onTap: y)'), isFalse,
-          reason: 'below 48 is already undersized at the design size -- a different defect');
+      // Above the band top -> not this test's business. `44.h` used to be here, on the ground
+      // that a value already undersized at the design size was "a different defect"; it is the
+      // same defect found earlier, and it is now caught above.
       expect(flagged('SizedBox(height: 56.h, child: x, onTap: y)'), isFalse,
           reason: '56 x 0.875 = 49, which clears the minimum everywhere');
       expect(flagged('SizedBox(height: 48, child: x, onTap: y)'), isFalse,
@@ -239,9 +261,11 @@ void main() {
       // And a COMMENT about a bad height must not trip it -- the ninth-instance trap.
       expect(flagged('// was B(height: 52.h, onTap: y) before the floor\nconst x = 1;'), isFalse);
 
-      // AND A DECORATIVE BOX IN THE BAND IS NOT THIS TEST'S BUSINESS.
+      // AND A DECORATIVE BOX IS NOT THIS TEST'S BUSINESS, at any height.
       expect(flagged('Container(width: 48.w, height: 48.w, decoration: d)'), isFalse,
           reason: 'a box with no interaction callback is not a touch target');
+      expect(flagged('Container(width: 20.w, height: 20.w, decoration: d)'), isFalse,
+          reason: 'nor is a small one -- which is why the ledger below 48 is not pinned');
     });
   });
 }

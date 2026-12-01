@@ -15,12 +15,16 @@
 //
 // ── THE TRAP THIS FILE IS REALLY GUARDING ───────────────────────────────────────────────────────
 //
-// `helper.dart`'s `parseDateTime` is `DateTime.parse`, which THROWS on an empty or malformed
-// string, and these two stamps are nullable database timestamps. The obvious implementation —
-// `dateFormatted(date: detail.fulfilmentPickedAt ?? '')` — is exactly the shape the rest of this
-// screen uses for `note.createdAt`, and it blows the whole order detail away for an order whose
-// stamp is null, which is EVERY order that was never picked. So the absence is asserted as hard as
-// the presence, and a third test drives a value the server could not have sent.
+// These two stamps are nullable database timestamps, and the row must be OMITTED for an order that
+// was never picked — which is most orders — rather than printed with nothing after its label. So
+// the absence is asserted as hard as the presence, and a third test drives a value the server
+// could not have sent.
+//
+// WHEN THIS WAS WRITTEN THE STAKES WERE HIGHER: `helper.dart`'s `dateFormatted` called
+// `DateTime.parse`, which throws on `''`, so `dateFormatted(date: x ?? '')` — the shape the rest
+// of this screen uses for `note.createdAt` — blew the whole order detail away. `dateFormatted` now
+// answers `''` for an unreadable date, so these tests no longer stand between a null stamp and a
+// blank screen; they stand between it and an empty label.
 //
 // ── WHAT IS NOT CLAIMED ─────────────────────────────────────────────────────────────────────────
 //
@@ -167,9 +171,8 @@ void main() {
       tester.takeException(),
       isNull,
       reason:
-          'a null fulfilment stamp threw. `helper.dart`\'s parseDateTime is DateTime.parse, '
-          'which throws on an empty string, so `?? \'\'` takes the screen down for every order '
-          'that was never picked',
+          'a null fulfilment stamp threw, so the screen is gone for every order that was '
+          'never picked',
     );
 
     // The stage tile is still there — this is not a test that passes because the screen is blank.

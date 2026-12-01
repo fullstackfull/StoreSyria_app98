@@ -5,6 +5,50 @@ import '../../utils/text_style.dart';
 import '../widget/common_space_divider_widget.dart';
 import '../widget/icon_and_image.dart';
 
+/// THE "MORE" CARDS, TWO PER ROW, EACH ROW AS TALL AS THE TALLER CARD'S OWN CONTENT.
+///
+/// THIS REPLACED `GridView.count(childAspectRatio: 1.2)`, WHICH CLIPPED EVERY CARD ON A SMALL
+/// PHONE. A card's height is a function of its TEXT -- a 40dp icon row, then a title and a
+/// subtitle of up to two lines each -- while an aspect ratio makes it a function of the card's
+/// WIDTH. The two disagree as soon as the screen is narrow. Measured at 320x568: the cell came out
+/// 129dp wide, the ratio gave it 107.5dp, the content needed 92.5dp inside 28dp of padding, and
+/// ALL FIVE cards overflowed by 15 pixels -- five `RenderFlex overflowed` assertions and a
+/// yellow-and-black band across the bottom of each card. They disagree the same way when the
+/// merchant raises the system font size, at any width.
+///
+/// `IntrinsicHeight` asks the pair what they need and gives both the larger answer, so the two
+/// cards in a row stay level -- which is what the grid was for -- and neither is clipped, which is
+/// what it could not do. It grows the card rather than shrinking or ellipsizing the text.
+///
+/// AN ODD CARD KEEPS ITS HALF WIDTH. The last row of an odd-length list gets an empty `Expanded`
+/// rather than a full-width card, because the five cards are permission-gated: a merchant who may
+/// reach three of them would otherwise see the third one stretched across the screen.
+List<Widget> settingCardRows(List<Widget> cards, {double spacing = 14}) {
+  final List<Widget> rows = <Widget>[];
+
+  for (var i = 0; i < cards.length; i += 2) {
+    if (rows.isNotEmpty) rows.add(SizedBox(height: spacing));
+
+    rows.add(
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Expanded(child: cards[i]),
+            SizedBox(width: spacing),
+            if (i + 1 < cards.length)
+              Expanded(child: cards[i + 1])
+            else
+              const Expanded(child: SizedBox.shrink()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  return rows;
+}
+
 Widget settingCard({
   required String icon,
   required String title,

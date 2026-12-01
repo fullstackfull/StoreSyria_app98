@@ -741,6 +741,13 @@ class _ProductDetailScreenState
                     );
                   },
                   child: Container(
+                    // 48dp FLOOR. `vertical: 7.h` around a 12sp line gave this pill 30dp at the
+                    // design size and 26.5dp at 320x568 -- the control that opens the review
+                    // form, below the 48dp minimum at every size. The constraint grows the pill
+                    // and `alignment` centres the icon and label inside it.
+                    constraints: const BoxConstraints(
+                        minHeight: kMinInteractiveDimension),
+                    alignment: Alignment.center,
                     padding:
                     EdgeInsets.symmetric(
                       horizontal: 12.w,

@@ -845,14 +845,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   /// RETURNS A LIST so the caller can spread it: a tile for an order with nothing recorded gains
   /// no rows AND no spacing, which is what an order that was never picked should look like.
   ///
-  /// THE PARSE IS GUARDED, AND THAT GUARD IS THE WHOLE REASON THIS IS A METHOD. `helper.dart`'s
-  /// `parseDateTime` is `DateTime.parse`, which THROWS on an empty or malformed string, and these
-  /// two keys are nullable database timestamps -- `fulfilment_stage: "not_started"` arrives with
-  /// two explicit nulls, which is every order that was never picked. The shape this screen uses
-  /// for `note.createdAt` a few hundred lines below, `dateFormatted(date: x ?? '')`, would
-  /// therefore throw out of `build` and take the merchant's WHOLE order detail down rather than
-  /// omit a line. `order_fulfilment_stamp_test.dart` drives the null and a non-date value for
-  /// exactly that reason.
+  /// THE PARSE IS GUARDED, AND THAT GUARD IS THE WHOLE REASON THIS IS A METHOD. These two keys
+  /// are nullable database timestamps -- `fulfilment_stage: "not_started"` arrives with two
+  /// explicit nulls, which is every order that was never picked -- and this guard returns `null`
+  /// for them so the ROW is omitted rather than printed empty, which is a different question from
+  /// whether the parse throws.
+  ///
+  /// IT USED TO BE THE ONLY THING STANDING BETWEEN A NULL STAMP AND A BLANK SCREEN. `helper.dart`'s
+  /// `dateFormatted` called `DateTime.parse`, which throws `FormatException` on `''`, so the shape
+  /// the rest of this screen uses for `note.createdAt`, `dateFormatted(date: x ?? '')`, took the
+  /// merchant's whole order detail down for such an order. `dateFormatted` now answers `''` for an
+  /// unreadable date (measured on `ProductDetailScreen`, where the same shape threw on a product
+  /// with no `created_at`), so that class of crash is closed at the helper. This method is still
+  /// the right thing here: `''` would print a label with nothing after it.
+  /// `order_fulfilment_stamp_test.dart` drives the null and a non-date value for exactly that
+  /// reason.
   List<Widget> _fulfilmentStamps({
     required OrderDetailData detail,
     required Color primaryText,

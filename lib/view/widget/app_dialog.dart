@@ -256,7 +256,6 @@ class AppDialog {
                                   text: cancelText ??
                                       'cancel'.tr,
 
-                                  height: 40.h,
 
                                   radius: 30,
 
@@ -292,7 +291,6 @@ class AppDialog {
                                   text: confirmText ??
                                       'delete'.tr,
 
-                                  height: 40.h,
 
                                   radius: 30,
 
@@ -464,9 +462,26 @@ class AppButton extends StatelessWidget {
               : AppColor.cBorder,
         );
 
+    // 48dp FLOOR ON EVERY `AppButton` IN THE APP.
+    //
+    // THE DEFAULT WAS ALREADY TOO SHORT EVERYWHERE BUT THE DESIGN SIZE. `48.h` is 48dp at
+    // 360x800 and 42dp at both 360x640 and 320x568 -- ScreenUtil's height factor there is 0.875,
+    // not the viewport ratio -- so the app's primary button was BELOW the 48dp minimum on every
+    // phone shorter than the design device, and a caller passing `height: 44.h` (the `close` and
+    // `create` buttons on the add-product form) was 44dp at the design size and 38.5dp below it.
+    // Measured on five pushed screens at three sizes; `androidTapTargetGuideline` failed on each.
+    //
+    // THE FLOOR IS THE WHOLE FIX AND IT IS DELIBERATELY HERE, not at the call sites: there are
+    // dozens, every one of them wants a tappable button, and `48.h` reads as "48" to whoever
+    // writes the next one. A caller may still ask for a TALLER button; it may no longer ask for
+    // one the merchant cannot reliably hit.
+    final double resolvedHeight = height ?? 48.h;
+
     return SizedBox(
       width: width,
-      height: height ?? 48.h,
+      height: resolvedHeight < kMinInteractiveDimension
+          ? kMinInteractiveDimension
+          : resolvedHeight,
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(

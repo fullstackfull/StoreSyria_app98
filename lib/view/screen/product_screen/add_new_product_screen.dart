@@ -720,6 +720,13 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
+        // 48dp FLOOR, AND THE PADDING STAYS. `vertical: 8.h` around a 12sp line gave these chips
+        // 32dp at the design size and 29dp at 320x568 -- measured, and `androidTapTargetGuideline`
+        // failed on all six (`In Stock`, `Out of Stock`, `On Backorder`, `none`, `taxable`,
+        // `Shipping`). The constraint GROWS the chip; the text is untouched, and `alignment`
+        // keeps the label centred in the taller pill rather than sitting at its top.
+        constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+        alignment: Alignment.center,
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
         decoration: BoxDecoration(
           color: selected ? navy.withValues(alpha: 0.12) : Colors.transparent,
@@ -794,29 +801,58 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 10.h),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 16.sp, color: AppColor.themeNavyBlueColor),
-              horizontalSpace(8.w),
-              Text(
-                label,
-                style: pRegular12.copyWith(color: textColor, fontSize: 13.sp),
-              ),
-            ],
+    // THE WHOLE ROW IS THE CONTROL, AND IT CARRIES THE LABEL.
+    //
+    // TWO MEASURED DEFECTS, ONE CAUSE. A bare `CupertinoSwitch` is its own semantics node, 59x39,
+    // and -- unlike Material's `Switch`, which pads itself to 48 -- it has neither a 48dp tap
+    // target nor any label of its own. So all three switches on this form (`status`, `trending`,
+    // `variant_type`) failed `androidTapTargetGuideline` at 39dp AND `labeledTapTargetGuideline`
+    // with an EMPTY label: a screen reader announced "switch, on" three times with no way to tell
+    // which was which, and the only thing naming them was a `Text` beside them that the switch's
+    // node does not include.
+    //
+    // Wrapping the switch alone fixes neither: a `SizedBox` around it does not grow ITS node, and
+    // a `Semantics` label on it leaves the merchant a 39dp target. Making the row the control
+    // solves both -- the row is already ~59dp tall, `excludeSemantics` collapses the icon, the
+    // text and the switch into ONE node, and `toggled` carries the state the switch was reporting.
+    // It also means tapping the label works, which is what a merchant tries first.
+    return Semantics(
+      container: true,
+      toggled: value,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onChanged(!value),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 10.h),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(icon, size: 16.sp, color: AppColor.themeNavyBlueColor),
+                    horizontalSpace(8.w),
+                    Text(
+                      label,
+                      style:
+                          pRegular12.copyWith(color: textColor, fontSize: 13.sp),
+                    ),
+                  ],
+                ),
+                CupertinoSwitch(
+                  value: value,
+                  onChanged: onChanged,
+                  activeColor: AppColor.themeNavyBlueColor,
+                  thumbColor: AppColor.cWhite,
+                  trackColor: AppColor.cFont,
+                ),
+              ],
+            ),
           ),
-          CupertinoSwitch(
-            value: value,
-            onChanged: onChanged,
-            activeColor: AppColor.themeNavyBlueColor,
-            thumbColor: AppColor.cWhite,
-            trackColor: AppColor.cFont,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -831,7 +867,6 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
             Get.back();
           },
           width: 90.w,
-          height: 44.h,
           backgroundColor: AppColor.cBorder,
           textColor: AppColor.cDarkGreyFont,
         ),
@@ -863,7 +898,6 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
             _submitProductData();
           },
           width: 190.w,
-          height: 44.h,
         ),
       ],
     );
