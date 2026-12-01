@@ -462,7 +462,10 @@ class _WalletScreenState extends State<WalletScreen> {
                       SizedBox(height: 24.h),
                       SizedBox(
                         width: double.infinity,
-                        height: 48.h,
+                        /// P2.5-A11Y surface-size pass: `48.h` is exactly 48 at the design size and
+                        /// less on any shorter device. Floored; inert at 360x800. See
+                        /// `balance_bottomsheet.dart` for the full reasoning.
+                        height: 48.h < kMinInteractiveDimension ? kMinInteractiveDimension : 48.h,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColor.themeNavyBlueColor,

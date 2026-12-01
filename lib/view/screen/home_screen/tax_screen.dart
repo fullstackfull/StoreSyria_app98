@@ -87,7 +87,9 @@ class _TaxScreenState extends State<TaxScreen> {
                 taxController.clearTaxFields();
                 _showTaxBottomSheet(isUpdate: false);
               },
-              height: 51.h,
+              /// P2.5-A11Y surface-size pass -- floored, inert at the design size. See
+              /// `balance_bottomsheet.dart`.
+              height: 51.h < kMinInteractiveDimension ? kMinInteractiveDimension : 51.h,
             ),
             SizedBox(height: 20.h),
             Text("tax".tr, style: pRegular20.copyWith(color: textColor)),
@@ -326,11 +328,19 @@ class _TaxItemWidget extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          Expanded(
-            flex: 1,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
+          /// P2.5-A11Y SURFACE-SIZE PASS -- AND A DEFECT THIS LANE'S OWN REPAIR INTRODUCED.
+          /// Growing the two row controls from 33dp to 48dp added 30dp to this column, and the
+          /// row's three `Expanded(flex: 1)` thirds do not stretch: at **320dp wide**, the
+          /// narrowest viewport Android documents as normal, the action column needed 104dp
+          /// (48 + 8 + 48) and got less -- `A RenderFlex overflowed by 11 pixels on the right`.
+          /// Measured against the pre-repair file, which does NOT overflow, so this is mine.
+          ///
+          /// The fix is the layout, not the targets: the actions size to their CONTENT and the
+          /// two text columns absorb the remainder, which they can because both already carry
+          /// `TextOverflow.ellipsis`. Thirds were only ever an approximation of a table.
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
                 /// P2.5-A11Y -- NEITHER ROW CONTROL HAD A NAME, and both were 33dp. They edit
                 /// and DELETE a tax rate, so the destructive one announced nothing at all under
                 /// TalkBack. `edit` and `delete` already exist in both maps. The 33dp plate is
@@ -388,8 +398,7 @@ class _TaxItemWidget extends StatelessWidget {
                     ),
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
         ],
       ),

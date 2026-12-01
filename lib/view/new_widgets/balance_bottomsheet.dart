@@ -202,9 +202,28 @@ void showBalanceSheet({
                       ? controller.isAddingBalance.value
                       : controller.isDeductingBalance.value;
 
+                  /// P2.5-A11Y, SURFACE-SIZE PASS. `52.h` is a SCALE, not a chosen pixel size:
+                  /// ScreenUtil multiplies it by the viewport's height over the app's own
+                  /// `designSize` of 360x800 (`store_go.dart`). At the design size it is 52 and
+                  /// clears Material's 48; on a 360x640 device -- the dp viewport Android phones
+                  /// used for years -- it measures **45.5**, and on 320x568 less again. So the
+                  /// submit button of the sheet that WRITES THE WALLET BALANCE was under the
+                  /// minimum target on every short phone, and the earlier clean verdict for this
+                  /// sheet was obtained at 360x800 only.
+                  ///
+                  /// A FLOOR, NOT A WRAPPER, and this case genuinely differs from the plates
+                  /// elsewhere in this sweep. There the painted box was a size somebody chose and
+                  /// the hit area was grown around it; here the painted button IS the target,
+                  /// there is no decorative plate, and leaving a visibly 45.5dp primary action
+                  /// behind an invisible 48dp box would satisfy the guideline while still showing
+                  /// the merchant an undersized button.
+                  ///
+                  /// AND THE FLOOR IS INERT AT THE DESIGN SIZE: 52.h is 52 there, so nothing a
+                  /// reference device draws changes. It only restores the minimum where the scale
+                  /// had eroded it.
                   return SizedBox(
                     width: double.infinity,
-                    height: 52.h,
+                    height: 52.h < kMinInteractiveDimension ? kMinInteractiveDimension : 52.h,
                     child: ElevatedButton(
                       onPressed: loading
                           ? null

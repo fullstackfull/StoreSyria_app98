@@ -361,7 +361,9 @@ class _StoreInfoScreenState extends State<StoreInfoScreen> {
                     Obx(
                           () => SizedBox(
                         width: double.infinity,
-                        height: 52.h,
+                        /// P2.5-A11Y surface-size pass -- floored, inert at the design size. See
+                        /// `balance_bottomsheet.dart`.
+                        height: 52.h < kMinInteractiveDimension ? kMinInteractiveDimension : 52.h,
                         child: AppButton(
                           onPressed:
                           controller.isUpLoading.value

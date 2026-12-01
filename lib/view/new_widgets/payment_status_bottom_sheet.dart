@@ -156,7 +156,12 @@ void showPaymentStatusBottomSheet<T>(
                         Obx(
                               () => SizedBox(
                             width: double.infinity,
-                            height: 52.h,
+                            /// P2.5-A11Y, SURFACE-SIZE PASS. A `.h` height is a SCALE against the app's own `designSize`
+                            /// of 360x800, so a value that clears Material's 48 there falls below it on a
+                            /// shorter device -- 360x640 is the dp viewport Android phones used for years.
+                            /// Floored, which is INERT at the design size. Full reasoning on the same repair
+                            /// in `balance_bottomsheet.dart`.
+                            height: 52.h < kMinInteractiveDimension ? kMinInteractiveDimension : 52.h,
                             child: ElevatedButton(
                               onPressed:
                               orderController
