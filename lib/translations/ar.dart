@@ -884,6 +884,7 @@ const Map<String, String> ar = {
   "no_delivery_boy_name": "لا يوجد اسم لمندوب التوصيل",
   "order_created_successfully": "تم إنشاء الطلب بنجاح",
   "order_id_copied": "تم نسخ رقم الطلب",
+  "copy_order_id": "نسخ رقم الطلب",
   "please_enter_amount": "أدخل المبلغ",
   "search_failed": "فشل البحث",
   "shipping_id": "معرّف الشحن",

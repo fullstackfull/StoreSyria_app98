@@ -869,6 +869,7 @@ const Map<String, String> en = {
   "no_delivery_boy_name": "No delivery staff name",
   "order_created_successfully": "Order created successfully",
   "order_id_copied": "Order number copied",
+  "copy_order_id": "Copy order number",
   "please_enter_amount": "Enter an amount",
   "search_failed": "Search failed",
   "shipping_id": "Shipping ID",

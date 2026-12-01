@@ -443,7 +443,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
                         SizedBox(width: 6.w),
 
-                        Material(
+                        /// P2.5-A11Y -- THE COPY CONTROL HAD NO NAME and was 32dp. It is
+                        /// icon-only, so a screen reader announced nothing at all beside the
+                        /// order id it copies. The plate keeps its 32; the box carries the
+                        /// target.
+                        Semantics(
+                          button: true,
+                          label: 'copy_order_id'.tr,
+                          child: SizedBox(
+                            width: kMinInteractiveDimension,
+                            height: kMinInteractiveDimension,
+                            child: Center(
+                        child: Material(
                           color: Colors.transparent,
                           child: InkWell(
                             onTap: () {
@@ -478,6 +489,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 size: 16.sp,
                                 color: accentColor,
                               ),
+                            ),
+                          ),
+                        ),
                             ),
                           ),
                         ),
@@ -687,6 +701,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       getData();
                     }
                   },
+                  /// P2.5-A11Y -- the delivery-assign control was a 31dp target. The chip
+                  /// keeps its size; the box carries the target.
+                  child: SizedBox(
+                    height: kMinInteractiveDimension,
+                    child: Center(
                   child: Container(
                     padding: EdgeInsets.symmetric(
                         horizontal: 10.w, vertical: 6.h),
@@ -718,6 +737,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                         ),
                       ],
+                    ),
+                  ),
                     ),
                   ),
                 ),
@@ -1054,10 +1075,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final Color label = isPrimary ? AppButton.labelFor(fill) : primaryText;
     final String text = FulfilmentStage.controlLabelFor(from, target);
 
+    /// P2.5-A11Y, TWO DEFECTS IN MY OWN ORD-008 CONTROL, both measured against the mounted
+    /// screen and neither visible to the tests that shipped with it:
+    ///
+    ///   * THE NAME WAS ANNOUNCED TWICE -- `"Mark as picked\nMark as picked"` -- because this
+    ///     `Semantics.label` and the `Text` below BOTH contribute. `excludeSemantics` makes the
+    ///     explicit label the only one, which is why the label is kept here rather than deleted:
+    ///     an explicit name survives a later change to the child.
+    ///   * THE TARGET WAS 44dp, under Material's 48 (and exactly at Apple HIG's 44). The pill
+    ///     keeps its 44; the box carries the target.
     return Semantics(
       button: true,
       enabled: !isBusy,
       label: text,
+      excludeSemantics: true,
+      child: SizedBox(
+        height: kMinInteractiveDimension,
+        child: Center(
       child: Opacity(
         /* The DISABLED fade band this app already uses while a write is in flight
            (`disabled_button_affordance_test.dart` pins 0.38-0.5). It is applied to the control and
@@ -1089,6 +1123,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
             ),
           ),
+        ),
+      ),
         ),
       ),
     );
@@ -2034,8 +2070,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 ),
                               ),
                             ),
-                            GestureDetector(
+                            /// P2.5-A11Y -- NO ACCESSIBLE NAME and a 31dp target on the note
+                            /// sheet's only way out. Found only once the sheet ACTUALLY opened:
+                            /// an earlier probe tapped the `Text` instead of its
+                            /// `GestureDetector` ancestor, the sheet never appeared, and the
+                            /// guidelines reported the landed screen twice and called it clean.
+                            Semantics(
+                              button: true,
+                              label: 'close'.tr,
+                              child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
                               onTap: () => Get.back(),
+                              child: SizedBox(
+                                width: kMinInteractiveDimension,
+                                height: kMinInteractiveDimension,
+                                child: Center(
                               child: Container(
                                 padding: EdgeInsets.all(7.w),
                                 decoration: BoxDecoration(
@@ -2052,6 +2101,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                       ? Colors.white70
                                       : Colors.grey,
                                 ),
+                              ),
+                                ),
+                              ),
                               ),
                             ),
                           ],

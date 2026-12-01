@@ -624,9 +624,22 @@ class CommonStatusBadge extends StatelessWidget {
       return badge;
     }
 
+    /// P2.5-A11Y -- THE INTERACTIVE SHAPE OF THIS BADGE WAS A 31dp TARGET. It is the control
+    /// that opens the order-status sheet from the detail screen, so SC 2.5.8 governs it as a
+    /// CONTROL rather than as content -- which is exactly the distinction `GAP-269` draws about
+    /// this same widget's border contrast.
+    ///
+    /// THE TARGET IS ADDED ONLY ON THIS BRANCH, and that is the whole point of putting it here:
+    /// the badge with no `onTap` is content, it is the shape the order LIST draws many times per
+    /// screen, and padding every row's badge to 48dp would change a layout nobody asked to
+    /// change. The pill keeps its 31 either way.
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: badge,
+      child: SizedBox(
+        height: kMinInteractiveDimension,
+        child: Center(child: badge),
+      ),
     );
   }
 }

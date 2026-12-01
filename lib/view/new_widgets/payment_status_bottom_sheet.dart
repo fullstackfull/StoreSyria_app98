@@ -81,8 +81,16 @@ void showPaymentStatusBottomSheet<T>(
                                     : AppColor.cText,
                               ),
                             ),
-                            GestureDetector(
+                            Semantics(
+                              button: true,
+                              label: 'close'.tr,
+                              child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
                               onTap: () => Get.back(),
+                              child: SizedBox(
+                                width: kMinInteractiveDimension,
+                                height: kMinInteractiveDimension,
+                                child: Center(
                               child: Container(
                                 padding: EdgeInsets.all(6.w),
                                 decoration: BoxDecoration(
@@ -98,6 +106,9 @@ void showPaymentStatusBottomSheet<T>(
                                       ? Colors.white70
                                       : Colors.grey,
                                 ),
+                              ),
+                                ),
+                              ),
                               ),
                             ),
                           ],
@@ -421,8 +432,16 @@ class OrderStatusBottomSheet {
                                 : AppColor.cText,
                           ),
                         ),
-                        GestureDetector(
+                        Semantics(
+                          button: true,
+                          label: 'close'.tr,
+                          child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
                           onTap: () => Get.back(),
+                          child: SizedBox(
+                            width: kMinInteractiveDimension,
+                            height: kMinInteractiveDimension,
+                            child: Center(
                           child: Container(
                             padding: EdgeInsets.all(6.w),
                             decoration: BoxDecoration(
@@ -439,6 +458,9 @@ class OrderStatusBottomSheet {
                                   ? Colors.white70
                                   : Colors.grey,
                             ),
+                          ),
+                            ),
+                          ),
                           ),
                         ),
                       ],
