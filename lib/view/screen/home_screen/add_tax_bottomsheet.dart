@@ -75,11 +75,20 @@ class _AddTaxWidgetState extends State<AddTaxWidget> {
                 child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // 48dp FLOOR ON A 14dp ROW. The sheet's dismiss control was an icon and a 12sp
+                  // label in a bare `Row` -- 312dp wide and **14dp tall**, the shortest target
+                  // found anywhere in this sweep, and the one a merchant reaches for to back out
+                  // of a half-filled form. It is below the fold of its own sheet, so the pass
+                  // that measured this sheet never built it.
                   GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () {
                       Get.back();
                     },
-                    child: Row(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                          minHeight: kMinInteractiveDimension),
+                      child: Row(
                       children: [
                         assetSvdImageWidget(
                           image: DefaultImages.closeIcn,
@@ -93,6 +102,7 @@ class _AddTaxWidgetState extends State<AddTaxWidget> {
                           ),
                         ),
                       ],
+                      ),
                     ),
                   ),
                   verticalSpace(8),
@@ -184,7 +194,6 @@ class _AddTaxWidgetState extends State<AddTaxWidget> {
                               Get.back();
                             },
                             width: 75,
-                            height: 35,
                             btnColor: AppColor.cButton,
                             textColor: AppColor.cDarkGreyFont),
                       ),
@@ -239,7 +248,6 @@ class _AddTaxWidgetState extends State<AddTaxWidget> {
                             }
                           },
                           width: 240,
-                          height: 35,
                         ),
                       ),
                     ],

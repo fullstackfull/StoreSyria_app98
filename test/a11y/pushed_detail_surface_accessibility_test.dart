@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:store_go_app/core/controller/customers/customer_controller.dart';
@@ -14,6 +13,7 @@ import 'package:store_go_app/view/screen/product_screen/product_detail_screen.da
 import 'package:store_go_app/view/screen/setting_screen/setting_screen.dart';
 import 'package:store_go_app/view/screen/setting_screen/store_info_screen.dart';
 
+import '../support/a11y_sweep.dart';
 import '../support/golden_harness.dart';
 import '../support/screen_harness.dart';
 
@@ -64,17 +64,6 @@ import '../support/screen_harness.dart';
 /// empty tree satisfies both guidelines and this walk. `ProductDetailData.fromJson` reads
 /// `json['Product']` and `json['Sub_Image']` -- capital P, underscore, singular -- and a fixture
 /// copied from a sibling screen's `product`/`sub_images` shape produces exactly that silent pass.
-/// One tappable node, as the walk measured it: the LARGEST rect seen for that node id across the
-/// whole scroll extent, which is its unclipped size.
-class _Node {
-  _Node(this.id, this.width, this.height, this.label);
-
-  final int id;
-  double width;
-  double height;
-  String label;
-}
-
 void main() {
   setUpAll(initScreenHarness);
   tearDownAll(disposeScreenHarness);
@@ -94,34 +83,11 @@ void main() {
     GoldenCombination('dark-rtl', dark: true, direction: TextDirection.rtl),
   ];
 
-  void visit(SemanticsNode n, Matrix4 parent, Map<int, _Node> into) {
-    final Matrix4 t = parent.multiplied(n.transform ?? Matrix4.identity());
-    final Rect r = MatrixUtils.transformRect(t, n.rect);
-    final SemanticsData d = n.getSemanticsData();
-
-    if (d.hasAction(SemanticsAction.tap)) {
-      final _Node? prev = into[n.id];
-      if (prev == null) {
-        into[n.id] = _Node(n.id, r.width, r.height, d.label);
-      } else {
-        if (r.width > prev.width) prev.width = r.width;
-        if (r.height > prev.height) prev.height = r.height;
-        if (d.label.length > prev.label.length) prev.label = d.label;
-      }
-    }
-
-    n.visitChildren((SemanticsNode c) {
-      visit(c, t, into);
-      return true;
-    });
-  }
-
-  /// Drives one surface: pumps it, sweeps it to the bottom in third-of-a-viewport steps, and
-  /// returns every tappable node with the largest geometry observed for it.
+  /// Pumps, asserts the premise, then hands the surface to the shared sweep.
   ///
-  /// The guideline is evaluated INSIDE the sweep, at each offset, because a label is offset
-  /// independent and this is the cheapest way to reach the ones below the fold.
-  Future<Map<int, _Node>> sweep(
+  /// The sweep itself, and the two measurement corrections behind it, now live in
+  /// `test/support/a11y_sweep.dart` so the other surfaces in the roster can use them.
+  Future<SweepResult> drive(
     WidgetTester tester,
     Size size, {
     required Finder premise,
@@ -132,57 +98,17 @@ void main() {
 
     expect(premise, findsWidgets, reason: premiseReason);
 
-    final Map<int, _Node> nodes = <int, _Node>{};
-    final SemanticsHandle handle = tester.ensureSemantics();
-    var step = 0;
+    final SweepResult result = await sweepSurface(
+      tester,
+      size: size,
+      pump: () => pumpFrames(tester, frames: 8),
+      onOffset: () =>
+          expectLater(tester, meetsGuideline(labeledTapTargetGuideline)),
+    );
 
-    try {
-      while (true) {
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    expectSweepSawSomething(result, 'this surface');
 
-        final SemanticsNode root = tester.getSemantics(find.byType(Scaffold));
-        visit(root, Matrix4.identity(), nodes);
-
-        final Finder scrollable = find.byType(Scrollable);
-        if (scrollable.evaluate().isEmpty) break;
-
-        final ScrollableState state =
-            tester.state<ScrollableState>(scrollable.first);
-        if (!state.position.hasContentDimensions) break;
-        if (state.position.pixels >= state.position.maxScrollExtent - 1) break;
-        if (step > 40) break;
-
-        await tester.drag(scrollable.first, Offset(0, -size.height / 3),
-            warnIfMissed: false);
-        await pumpFrames(tester, frames: 8);
-        step++;
-      }
-    } finally {
-      handle.dispose();
-    }
-
-    expect(nodes, isNotEmpty,
-        reason: 'the sweep found no tappable node at all, which no screen in this '
-            'file is -- the premise passed, so something is wrong with the walk');
-
-    return nodes;
-  }
-
-  void expectEveryTargetReachable(Map<int, _Node> nodes, String where) {
-    final List<String> small = <String>[];
-
-    for (final _Node n in nodes.values) {
-      if (n.width < kMinInteractiveDimension ||
-          n.height < kMinInteractiveDimension) {
-        small.add('"${n.label.replaceAll('\n', ' / ')}" '
-            '${n.width.toStringAsFixed(1)}x${n.height.toStringAsFixed(1)}');
-      }
-    }
-
-    expect(small, isEmpty,
-        reason: '$where has ${small.length} tap target(s) under '
-            '${kMinInteractiveDimension}dp, measured UNCLIPPED across the whole scroll '
-            'extent: ${small.join('; ')}');
+    return result;
   }
 
   // ── FIXTURES, EVERY ONE DERIVED FROM ITS MODEL ──────────────────────────────────────────────────
@@ -324,7 +250,7 @@ void main() {
           },
         );
 
-        final Map<int, _Node> nodes = await sweep(
+        final SweepResult swept = await drive(
           tester,
           size,
           premise: find.textContaining('قميص قطن دمشقي'),
@@ -333,7 +259,7 @@ void main() {
               'the assertions below are about an empty screen',
         );
 
-        expectEveryTargetReachable(nodes, 'ProductDetailScreen at $at');
+        expectEveryTargetReachable(swept, 'ProductDetailScreen at $at');
         expect(tester.takeException(), isNull);
       });
 
@@ -350,7 +276,7 @@ void main() {
           },
         );
 
-        final Map<int, _Node> nodes = await sweep(
+        final SweepResult swept = await drive(
           tester,
           size,
           premise: find.byType(TextFormField),
@@ -358,7 +284,7 @@ void main() {
               'the form has no fields, so this is not a test of the add-product form',
         );
 
-        expectEveryTargetReachable(nodes, 'AddNewProductScreen at $at');
+        expectEveryTargetReachable(swept, 'AddNewProductScreen at $at');
         expect(tester.takeException(), isNull);
       });
 
@@ -375,7 +301,7 @@ void main() {
           },
         );
 
-        final Map<int, _Node> nodes = await sweep(
+        final SweepResult swept = await drive(
           tester,
           size,
           premise: find.textContaining('ليلى حداد'),
@@ -384,7 +310,7 @@ void main() {
               'this fixture',
         );
 
-        expectEveryTargetReachable(nodes, 'CustomerDetailsScreen at $at');
+        expectEveryTargetReachable(swept, 'CustomerDetailsScreen at $at');
         expect(tester.takeException(), isNull);
       });
 
@@ -397,14 +323,14 @@ void main() {
           surface: size,
         );
 
-        final Map<int, _Node> nodes = await sweep(
+        final SweepResult swept = await drive(
           tester,
           size,
           premise: find.text('log_out'.tr),
           premiseReason: 'the "more" menu did not render its list',
         );
 
-        expectEveryTargetReachable(nodes, 'SettingScreen at $at');
+        expectEveryTargetReachable(swept, 'SettingScreen at $at');
 
         // THE CARD GRID CLIPPED ITSELF HERE. At 320x568 all five permission-gated cards
         // overflowed by 15 pixels, because `childAspectRatio` sized them from the card's WIDTH
@@ -427,14 +353,14 @@ void main() {
           },
         );
 
-        final Map<int, _Node> nodes = await sweep(
+        final SweepResult swept = await drive(
           tester,
           size,
           premise: find.byType(TextFormField),
           premiseReason: 'the store-info form has no fields',
         );
 
-        expectEveryTargetReachable(nodes, 'StoreInfoScreen at $at');
+        expectEveryTargetReachable(swept, 'StoreInfoScreen at $at');
         expect(tester.takeException(), isNull);
       });
     }
@@ -477,72 +403,7 @@ void main() {
     expect(find.textContaining('created_at'.tr), findsWidgets);
   });
 
-  // ── THE INSTRUMENT'S OWN NEGATIVE CONTROL ───────────────────────────────────────────────────────
-  //
-  // Every case above passes. A census that cannot fail passes for free, so the walk is pointed at
-  // a surface built to be wrong: a 20dp target (the shape `view_all_orders` had) and an unlabelled
-  // one. If either of these stops being reported, the sweeps above have stopped measuring.
-
-  testWidgets('the walk reports a 20dp target and an empty label', (
-    tester,
-  ) async {
-    await pumpScreen(
-      tester,
-      Scaffold(
-        body: Column(
-          children: <Widget>[
-            GestureDetector(
-              onTap: () {},
-              child: const SizedBox(
-                width: 113,
-                height: 20,
-                child: Text('too small'),
-              ),
-            ),
-            GestureDetector(
-              onTap: () {},
-              child: const SizedBox(width: 80, height: 80),
-            ),
-          ],
-        ),
-      ),
-      api: ApiStub(),
-    );
-    await pumpFrames(tester, frames: 6);
-
-    final Map<int, _Node> nodes = <int, _Node>{};
-    final SemanticsHandle handle = tester.ensureSemantics();
-    try {
-      visit(tester.getSemantics(find.byType(Scaffold)), Matrix4.identity(),
-          nodes);
-    } finally {
-      handle.dispose();
-    }
-
-    final List<_Node> small = nodes.values
-        .where((_Node n) =>
-            n.width < kMinInteractiveDimension ||
-            n.height < kMinInteractiveDimension)
-        .toList();
-
-    expect(small, hasLength(1),
-        reason: 'the walk did not report the deliberately 20dp-tall target, so '
-            '`expectEveryTargetReachable` is not measuring anything');
-    expect(small.single.height, 20.0);
-
-    final List<_Node> unlabelled = nodes.values
-        .where((_Node n) => n.label.trim().isEmpty)
-        .toList();
-
-    expect(unlabelled, isNotEmpty,
-        reason: 'the walk did not see the unlabelled tappable box');
-
-    // AND `labeledTapTargetGuideline` CATCHES THAT ONE, which is why the label half of this sweep
-    // is left to it rather than to the walk: it reads merged semantics, so a 48x48 button whose
-    // label lives on its `Icon` child -- `simpleAppBar`'s back control -- is not a finding.
-    await expectLater(
-      tester,
-      doesNotMeetGuideline(labeledTapTargetGuideline),
-    );
-  });
+  // THE SWEEP'S OWN NEGATIVE CONTROLS live beside it, in `test/support/a11y_sweep_test.dart`:
+  // a 20dp target, an unlabelled one, one 2000px BELOW THE FOLD that a single-screenful pass
+  // cannot see, and the clipping case that the measurement rule exists for.
 }

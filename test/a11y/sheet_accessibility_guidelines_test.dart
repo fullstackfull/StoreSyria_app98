@@ -9,6 +9,7 @@ import 'package:store_go_app/view/screen/coupon_screen/coupon_screen.dart';
 import 'package:store_go_app/view/screen/customers/customer_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/products_screen.dart';
 
+import '../support/a11y_sweep.dart';
 import '../support/golden_harness.dart';
 import '../support/list_page_fixtures.dart';
 import '../support/screen_harness.dart';
@@ -81,6 +82,30 @@ void main() {
     } finally {
       handle.dispose();
     }
+
+    /// AND THEN THE REST OF THE SURFACE. Everything above judges the FIRST SCREENFUL. A control
+    /// below the fold is never built, so it has no render object, no semantics node, and no
+    /// guideline can fail on it -- which made a clean verdict here a clean verdict over an
+    /// UNKNOWN. Measured on the five pushed detail screens: every finding in that batch, seven
+    /// accessibility findings and one layout break, was past the first screenful.
+    ///
+    /// The sweep drives the whole scroll extent and measures each target UNCLIPPED. The two
+    /// measurement corrections behind that -- clipped rects mid-scroll, and why accumulating the
+    /// guideline's own failures reads LOW -- are documented in `test/support/a11y_sweep.dart`.
+    ///
+    /// A surface with nothing below the fold reports `scrolled: false`. That is a real negative,
+    /// not an omission, so it is not asserted: see the sweep's own controls in
+    /// `test/support/a11y_sweep_test.dart`.
+    final SweepResult swept = await sweepSurface(
+      tester,
+      size: kGoldenDesignSize,
+      pump: () => pumpFrames(tester, frames: 8),
+      onOffset: () =>
+          expectLater(tester, meetsGuideline(labeledTapTargetGuideline)),
+    );
+
+    expectSweepSawSomething(swept, where);
+    expectEveryTargetReachable(swept, where);
   }
 
   for (final combination in kFourCombinations) {

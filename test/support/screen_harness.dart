@@ -115,6 +115,69 @@ String? _storageDirPath;
 /// costs nothing and closes the one way the set can go quietly wrong.
 bool _harnessReady = false;
 
+/// HOW MANY TIMES A TEST HAS REACHED PAST THE STUB TO A REAL `HttpClient`.
+///
+/// THE ESCAPE THIS COUNTS IS THIS HARNESS'S WORST FAILURE MODE, and it is SILENT. [pumpScreen]
+/// installs the stub with `http.runWithClient`, which is a zone value, so any fetch started after
+/// that call returns -- a tap that opens a sheet, a scroll that loads page two -- runs in the
+/// original zone and goes to the real client. The app's network layer catches the resulting
+/// `SocketException` and logs it as `STATUS CODE: 400 / (empty response)`, so the SCREEN renders
+/// its error or empty state and the test goes on to judge that while reporting on the surface it
+/// named.
+///
+/// MEASURED, four surfaces, all of them passing at the time: the announcement help sheet was
+/// judging an error banner, and the delivery-man, customer and product pickers were each judging
+/// an empty list -- `api.calls` was `[]` for all three. One of those, once its rows existed,
+/// turned out to be throwing a framework assertion on every row.
+///
+/// `HttpOverrides.global` CATCHES IT WHEREVER IT HAPPENS, which no zone-scoped instrument can: it
+/// is consulted when `package:http`'s `IOClient` builds its `HttpClient`, so it sees the escape
+/// even though the escape is defined by being outside the zone. Counting rather than throwing is
+/// deliberate -- the app catches broadly, so a throw here would be swallowed into the same 400
+/// that hides the problem.
+///
+/// AND IT DELEGATES, WHICH IS THE WHOLE REASON THIS IS SAFE. `TestWidgetsFlutterBinding` installs
+/// its OWN `HttpOverrides.global`, which is what turns an escaped request into `400` with an empty
+/// body rather than a real socket -- that 400 in the logs is flutter_test, not the server.
+/// Replacing it would hand escaped requests the real network. So the previous override is captured
+/// from `HttpOverrides.current` and asked for the client; `super` is only the fallback for a host
+/// that installed none. There is no `HttpOverrides.global` GETTER, which is why `current` is read
+/// instead.
+///
+/// Assert on it with [expectNoRealNetwork] after driving a surface whose content comes from a
+/// fetch. It is reset by [resetScreenHarness].
+int realHttpClientsCreated = 0;
+
+bool _networkCounterInstalled = false;
+
+class _CountingHttpOverrides extends HttpOverrides {
+  _CountingHttpOverrides(this.inner);
+
+  /// Whatever was installed before -- in a widget test, flutter_test's own mock.
+  final HttpOverrides? inner;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    realHttpClientsCreated++;
+
+    final HttpOverrides? previous = inner;
+
+    return previous == null
+        ? super.createHttpClient(context)
+        : previous.createHttpClient(context);
+  }
+}
+
+/// Fails when the surface under test reached the real network, naming what that means.
+void expectNoRealNetwork(String where) {
+  expect(realHttpClientsCreated, 0,
+      reason: '$where reached past the HTTP stub to the real network '
+          '$realHttpClientsCreated time(s), so it is rendering whatever that failure produced '
+          '-- an error banner or an empty list -- and not the fixture. Wrap the interaction that '
+          'triggers the fetch in `runWithApi(api, () async { ... })`: the stub is a zone value '
+          'and `pumpScreen` has already returned.');
+}
+
 /// Call once from `setUpAll`. Idempotent.
 ///
 /// GetStorage writes through `path_provider`, which has no implementation in a test binding, so the
@@ -133,6 +196,13 @@ Future<void> initScreenHarness() async {
     // the assignment above, and systemTemp is always a real directory.
     (call) async => _storageDirPath ?? Directory.systemTemp.path,
   );
+
+  // See [realHttpClientsCreated]. Installed once, for the life of the process, wrapping
+  // whatever the binding put there.
+  if (!_networkCounterInstalled) {
+    _networkCounterInstalled = true;
+    HttpOverrides.global = _CountingHttpOverrides(HttpOverrides.current);
+  }
 
   await GetStorage.init();
   app.getStorage = GetStorage();
@@ -201,6 +271,7 @@ void disposeScreenHarness() {
 ///
 /// Clearing it is a TEST-side reset of test-side state; no production caching behaviour changes.
 void resetScreenHarness() {
+  realHttpClientsCreated = 0;
   MerchantPermissions.forget();
   Get.reset();
   resetThemeColours();

@@ -5,12 +5,14 @@ import 'package:store_go_app/core/controller/customers/customer_controller.dart'
 import 'package:store_go_app/core/controller/home_controller/new_coupon_controller.dart';
 import 'package:store_go_app/core/controller/order_controller/order_controller.dart';
 import 'package:store_go_app/core/controller/product_controller/product_controller.dart';
+import 'package:store_go_app/view/new_widgets/filter_tabs.dart';
 import 'package:store_go_app/view/screen/coupon_screen/coupon_screen.dart';
 import 'package:store_go_app/view/screen/customers/customer_screen.dart';
 import 'package:store_go_app/view/screen/order_screen/order_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/products_screen.dart';
 import 'package:store_go_app/view/widget/common_appbar_widget.dart';
 
+import '../support/a11y_sweep.dart';
 import '../support/golden_harness.dart';
 import '../support/list_page_fixtures.dart';
 import '../support/screen_harness.dart';
@@ -132,6 +134,38 @@ void main() {
             handle.dispose();
           }
 
+          /// AND THEN THE REST OF THE LIST. Everything above judges the FIRST SCREENFUL, and
+          /// these four are the longest surfaces in the app: a list screen's whole purpose is to
+          /// be longer than the window. A row below the fold is never built, so it has no render
+          /// object, no semantics node, and no guideline can fail on it -- which made a clean
+          /// verdict here a clean verdict over an unknown. Measured on the five pushed detail
+          /// screens: every finding in that batch, seven accessibility findings and one layout
+          /// break, was past the first screenful.
+          ///
+          /// INSIDE `runWithApi`, AND THAT MATTERS MORE HERE THAN ANYWHERE ELSE. Three of these
+          /// four screens fetch the NEXT PAGE when the list nears its end, and a fetch started
+          /// after `pumpScreen` has returned runs outside the zone the stub lives in -- so it
+          /// would reach the real `http` client, and the screen would render whatever that
+          /// failure produces while this case reported on a healthy list. The pickers in
+          /// `navigated_surface_accessibility_test.dart` were doing exactly that.
+          await runWithApi(api, () async {
+            final SweepResult swept = await sweepSurface(
+              tester,
+              size: kGoldenDesignSize,
+              pump: () => pumpFrames(tester, frames: 8),
+              onOffset: () =>
+                  expectLater(tester, meetsGuideline(labeledTapTargetGuideline)),
+            );
+
+            expectSweepSawSomething(swept, '${entry.key} (${state.key})');
+            expectEveryTargetReachable(swept, '${entry.key} (${state.key})');
+          });
+
+          /// AFTER the sweep, because the sweep is where the next-page fetch happens. A list
+          /// driven to its end outside the stub's zone renders whatever the escaped request
+          /// produced, and the offsets after that point would be judged against it.
+          expectNoRealNetwork('${entry.key} (${state.key})');
+
           expect(tester.takeException(), isNull);
         });
       }
@@ -236,6 +270,60 @@ void main() {
           reason: 'a tap inside the 48dp target but outside the painted pill did nothing, so the '
               'enlarged hit area is decoration. `HitTestBehavior.opaque` is what makes the '
               'transparent margin tappable, and without it this looks identical on screen.');
+    });
+
+    /// THE THIRD REPAIR OF THE SAME SHAPE, on the order list's status filter. All ten tabs
+    /// measured 36.0dp tall -- the control that decides which orders a merchant is looking at --
+    /// and the pill is deliberately still 36dp, with the extra height carried by a transparent
+    /// `SizedBox`/`Center` pair.
+    testWidgets('the order status tab still paints a 36dp pill and answers a tap above it',
+        (tester) async {
+      var changed = -1;
+
+      await pumpScreen(
+        tester,
+        Builder(
+          builder: (BuildContext context) => Scaffold(
+            body: orderStatusTabsWidget(
+              context: context,
+              selectedIndex: 0,
+              onChanged: (int index) => changed = index,
+            ),
+          ),
+        ),
+        api: ApiStub(),
+      );
+      await pumpFrames(tester);
+
+      final Finder pill = find.ancestor(
+        of: find.text('all_orders'.tr),
+        matching: find.byType(Container),
+      );
+      expect(pill, findsWidgets, reason: 'the first status tab did not render');
+
+      final Rect painted = tester.getRect(pill.first);
+      expect(painted.height, closeTo(36, 1),
+          reason: 'the painted pill grew to meet the minimum. The hit area is supposed to grow '
+              'and the pill is not -- and if the pill is now 48dp the tap assertion below is '
+              'aiming inside it and proves nothing');
+
+      final Finder target = find.ancestor(
+        of: find.text('all_orders'.tr),
+        matching: find.byType(SizedBox),
+      );
+      expect(tester.getSize(target.first).height,
+          greaterThanOrEqualTo(kMinInteractiveDimension),
+          reason: 'the status tab has no enlarged hit area at all');
+
+      /// ONE LOGICAL PIXEL INSIDE THE TOP OF THE 48dp BOX AND ABOVE THE PILL. Without
+      /// `HitTestBehavior.opaque` the transparent margin lets the tap through and `changed`
+      /// stays -1, while the screen looks exactly the same.
+      await tester.tapAt(Offset(painted.center.dx, painted.top - 2));
+      await tester.pump();
+
+      expect(changed, 0,
+          reason: 'a tap inside the 48dp target but above the painted pill did nothing, so the '
+              'enlarged hit area is decoration');
     });
   });
 }

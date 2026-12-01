@@ -272,95 +272,122 @@ class _ProductPickerBottomSheetState extends State<ProductPickerBottomSheet> {
                         final isTrack = (product.trackStock ?? 0) == 1;
                         final canSelect =
                             stock == 'in_stock' || stock == 'on_backorder';
-                        return ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: productNetworkImage(
-                              imageUrl: product.coverImageUrl ?? '',
-                              width: 44,
-                              height: 44,
-                              fit: BoxFit.cover,
-                              backgroundColor:
-                              navyBlue.withValues(alpha: isDark ? 0.25 : 0.08),
-                              iconColor: isDark
-                                  ? Colors.white70
-                                  : navyBlue,
-                              loadingColor: navyBlue,
+                        // ONE `Material` PER ROW, AND IT IS NOT DECORATION.
+                        //
+                        // `ListTile` paints its background and its ink splash on
+                        // the NEAREST `Material` ancestor. In this sheet that is
+                        // the one above the `DecoratedBox` that draws the sheet's
+                        // own rounded background, so the tile's ink and its
+                        // selected-row fill were painted UNDERNEATH that box and
+                        // never seen: a picker whose entire job is to show which
+                        // row is chosen, giving no feedback when a row is
+                        // touched. Flutter asserts on exactly this
+                        // ("ListTile background color or ink splashes may be
+                        // invisible"), so a debug build threw the moment a
+                        // picker opened with rows in it.
+                        //
+                        // IT WAS INVISIBLE TO EVERY PASS OVER THIS SHEET because
+                        // the rows never rendered: the fetch that fills them was
+                        // escaping the test's HTTP stub, so the accessibility
+                        // sweep had been judging an empty picker. See the premise
+                        // assertions in
+                        // test/a11y/navigated_surface_accessibility_test.dart.
+                        //
+                        // `MaterialType.transparency` adds no paint of its own,
+                        // so the sheet looks the same and only the ink and the
+                        // selection fill change -- which is the whole point.
+                        return Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: productNetworkImage(
+                                imageUrl: product.coverImageUrl ?? '',
+                                width: 44,
+                                height: 44,
+                                fit: BoxFit.cover,
+                                backgroundColor:
+                                navyBlue.withValues(alpha: isDark ? 0.25 : 0.08),
+                                iconColor: isDark
+                                    ? Colors.white70
+                                    : navyBlue,
+                                loadingColor: navyBlue,
+                              ),
                             ),
-                          ),
-                          title: Text(
-                            product.name ?? '',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                color: textColor,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14),
-                          ),
-                          subtitle: Padding(
-                            padding: const EdgeInsets.only(top: 5),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: stockColor.withValues(alpha: .10),
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
-                                      color: stockColor.withValues(alpha: .20),
+                            title: Text(
+                              product.name ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  color: textColor,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14),
+                            ),
+                            subtitle: Padding(
+                              padding: const EdgeInsets.only(top: 5),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: stockColor.withValues(alpha: .10),
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: stockColor.withValues(alpha: .20),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      "${getStockLabel(stock)} ($productStock)",
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w700,
+                                        color: stockColor,
+                                      ),
                                     ),
                                   ),
-                                  child: Text(
-                                    "${getStockLabel(stock)} ($productStock)",
-                                    style: TextStyle(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w700,
-                                      color: stockColor,
+
+                                  SizedBox(width: 5.w),
+
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 3,
                                     ),
-                                  ),
-                                ),
-
-                                SizedBox(width: 5.w),
-
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isTrack
-                                        ? Colors.blue.withValues(alpha: .10)
-                                        : Colors.grey.withValues(alpha: .10),
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
+                                    decoration: BoxDecoration(
                                       color: isTrack
-                                          ? Colors.blue.withValues(alpha: .20)
-                                          : Colors.grey.withValues(alpha: .20),
+                                          ? Colors.blue.withValues(alpha: .10)
+                                          : Colors.grey.withValues(alpha: .10),
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: isTrack
+                                            ? Colors.blue.withValues(alpha: .20)
+                                            : Colors.grey.withValues(alpha: .20),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      isTrack ? 'tracked'.tr : 'not_tracked'.tr,
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w700,
+                                        color: isTrack ? Colors.blue[700] : Colors.grey[700],
+                                      ),
                                     ),
                                   ),
-                                  child: Text(
-                                    isTrack ? 'tracked'.tr : 'not_tracked'.tr,
-                                    style: TextStyle(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w700,
-                                      color: isTrack ? Colors.blue[700] : Colors.grey[700],
-                                    ),
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
+                            onTap: canSelect
+                                ? () => Navigator.of(context).pop(product)
+                                : () => commonToast(
+                              type: AppSnackBarType.warning,
+                              'this_product_is_out_of_stock'.tr,
+                            ),
+                            enabled: true,
                           ),
-                          onTap: canSelect
-                              ? () => Navigator.of(context).pop(product)
-                              : () => commonToast(
-                            type: AppSnackBarType.warning,
-                            'this_product_is_out_of_stock'.tr,
-                          ),
-                          enabled: true,
                         );
                       },
                     );

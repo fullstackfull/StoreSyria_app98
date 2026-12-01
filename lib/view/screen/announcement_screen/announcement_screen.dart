@@ -343,6 +343,18 @@ class _HelpSheet extends StatelessWidget {
     );
   }
 
+  /// ONE ARTICLE, AS A TAP TARGET AND NOT ONLY AS TEXT.
+  ///
+  /// MEASURED at 105.5x35.0dp before the `ConstrainedBox` below -- a 35dp-tall link opening an
+  /// external browser, against Android's 48dp minimum. It was invisible until the help sheet's
+  /// own test was repaired: the fetch that fills this list was escaping the test's HTTP stub, so
+  /// every accessibility pass over this sheet had been judging its ERROR banner, which has no
+  /// tappable node at all.
+  ///
+  /// `minHeight` and not padding, because padding would move the text away from the title above
+  /// it on every article; a minimum grows only the ones that are short of it and leaves a long
+  /// summary exactly where it was. `Align` keeps the text at the leading edge in both
+  /// directions, so the extra height appears as breathing room rather than as a shifted column.
   Widget _article(HelpArticle article, bool isDark) {
     return Padding(
       padding: EdgeInsetsDirectional.only(bottom: 14.h),
@@ -356,32 +368,39 @@ class _HelpSheet extends StatelessWidget {
                   await launchUrl(uri, mode: LaunchMode.externalApplication);
                 }
               },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              article.title,
-              style: pMedium14.copyWith(color: AppColor.blueColor),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  article.title,
+                  style: pMedium14.copyWith(color: AppColor.blueColor),
+                ),
+                if (article.summary.isNotEmpty) ...[
+                  SizedBox(height: 4.h),
+                  Text(
+                    article.summary,
+                    style: pRegular12.copyWith(
+                      color: isDark ? DarkThemeColor.cSecondaryText : AppColor.cFont,
+                    ),
+                  ),
+                ],
+                if (article.isFallback) ...[
+                  SizedBox(height: 4.h),
+                  Text(
+                    'help_not_in_your_language'.tr,
+                    style: pRegular12.copyWith(
+                      color: isDark ? DarkThemeColor.cSecondaryText : AppColor.cFont,
+                    ),
+                  ),
+                ],
+              ],
             ),
-            if (article.summary.isNotEmpty) ...[
-              SizedBox(height: 4.h),
-              Text(
-                article.summary,
-                style: pRegular12.copyWith(
-                  color: isDark ? DarkThemeColor.cSecondaryText : AppColor.cFont,
-                ),
-              ),
-            ],
-            if (article.isFallback) ...[
-              SizedBox(height: 4.h),
-              Text(
-                'help_not_in_your_language'.tr,
-                style: pRegular12.copyWith(
-                  color: isDark ? DarkThemeColor.cSecondaryText : AppColor.cFont,
-                ),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

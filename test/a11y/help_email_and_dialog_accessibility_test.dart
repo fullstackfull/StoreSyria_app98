@@ -6,6 +6,7 @@ import 'package:store_go_app/view/screen/announcement_screen/announcement_screen
 import 'package:store_go_app/view/screen/setting_screen/email_setting_screen.dart';
 import 'package:store_go_app/view/widget/loading_widget.dart';
 
+import '../support/a11y_sweep.dart';
 import '../support/golden_harness.dart';
 import '../support/screen_harness.dart';
 
@@ -52,7 +53,8 @@ void main() {
   tearDownAll(disposeScreenHarness);
   tearDown(resetScreenHarness);
 
-  Future<void> assertAccessible(WidgetTester tester) async {
+  Future<void> assertAccessible(WidgetTester tester,
+      [String where = 'the surface under test']) async {
     final handle = tester.ensureSemantics();
     try {
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -60,6 +62,30 @@ void main() {
     } finally {
       handle.dispose();
     }
+
+    /// AND THEN THE REST OF THE SURFACE. Everything above judges the FIRST SCREENFUL. A control
+    /// below the fold is never built, so it has no render object, no semantics node, and no
+    /// guideline can fail on it -- which made a clean verdict here a clean verdict over an
+    /// UNKNOWN. Measured on the five pushed detail screens: every finding in that batch, seven
+    /// accessibility findings and one layout break, was past the first screenful.
+    ///
+    /// The sweep drives the whole scroll extent and measures each target UNCLIPPED. The two
+    /// measurement corrections behind that -- clipped rects mid-scroll, and why accumulating the
+    /// guideline's own failures reads LOW -- are documented in `test/support/a11y_sweep.dart`.
+    ///
+    /// A surface with nothing below the fold reports `scrolled: false`. That is a real negative,
+    /// not an omission, so it is not asserted: see the sweep's own controls in
+    /// `test/support/a11y_sweep_test.dart`.
+    final SweepResult swept = await sweepSurface(
+      tester,
+      size: kGoldenDesignSize,
+      pump: () => pumpFrames(tester, frames: 8),
+      onOffset: () =>
+          expectLater(tester, meetsGuideline(labeledTapTargetGuideline)),
+    );
+
+    expectSweepSawSomething(swept, where);
+    expectEveryTargetReachable(swept, where);
   }
 
   /// Envelopes derived from the MODELS -- `AnnouncementModel.fromJson` and `HelpTopics.fromJson`
@@ -135,24 +161,46 @@ void main() {
     });
 
     testWidgets('the announcement help sheet in ${c.name}', (tester) async {
+      final api = ApiStub()
+        ..on('help-topics', helpTopics())
+        ..on('announcements', announcements());
+
       await pumpScreen(tester, const AnnouncementScreen(helpSurface: 'orders'),
-          api: ApiStub()
-            ..on('help-topics', helpTopics())
-            ..on('announcements', announcements()),
-          combination: c);
+          api: api, combination: c);
       await pumpFrames(tester, frames: 15);
       await drainToasts(tester);
 
       final help = find.byIcon(Icons.help_outline);
       expect(help, findsWidgets, reason: 'the announcement screen drew no help control');
 
-      await tester.tap(help.first, warnIfMissed: false);
-      await pumpFrames(tester, frames: 25);
-      await drainToasts(tester);
+      /// INSIDE `runWithApi`, AND THAT IS THE WHOLE REPAIR OF THIS CASE. See the header: the
+      /// help fetch is triggered BY THIS TAP, which happens after `pumpScreen` has returned and
+      /// therefore outside the zone its stub lives in. Without this wrapper the request goes to
+      /// the real `http` client, fails, and the sheet renders its ERROR text.
+      await runWithApi(api, () async {
+        await tester.tap(help.first, warnIfMissed: false);
+        await pumpFrames(tester, frames: 25);
+        await drainToasts(tester);
+      });
 
       expect(find.byType(BottomSheet), findsWidgets,
           reason: 'the help sheet never opened');
-      await assertAccessible(tester);
+
+      /// THE PREMISE THAT WAS MISSING, IN TWO HALVES, BECAUSE EITHER ONE ALONE PASSES OVER THE
+      /// DEFECT. The stub must have been ASKED -- `api.calls` held only the announcements call
+      /// before this repair -- and the answer must have REACHED the sheet, which is what a
+      /// rendered article title proves. `find.byType(BottomSheet)` is true of the error state
+      /// too, which is exactly how this case reported clean while measuring a fetch failure.
+      expect(api.sawRequestFor('help-topics'), isTrue,
+          reason: 'the help fetch never reached the stub, so the sheet is showing whatever the '
+              'real client produced -- a 400 and an error banner -- and not help at all. '
+              'Recorded calls: ${api.calls}');
+      expectNoRealNetwork('the announcement help sheet');
+      expect(find.text('How orders work'), findsWidgets,
+          reason: 'the stubbed article did not render, so this case is measuring the sheet\'s '
+              'error or empty state while claiming to measure its content');
+
+      await assertAccessible(tester, 'the announcement help sheet');
       expect(tester.takeException(), isNull);
     });
 

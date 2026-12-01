@@ -73,7 +73,16 @@ class AppPopupMenu extends StatelessWidget {
   }) {
     return PopupMenuItem<String>(
       value: value,
-      height: 32.h,
+      // NO `height` OVERRIDE. `PopupMenuItem.height` is a MINIMUM, and its default is already
+      // `kMinInteractiveDimension`; passing `32.h` lowered the floor the framework had set, so
+      // every row action in the app -- View, Edit, Delete, Change Password on the coupon,
+      // customer and delivery-man lists -- was a 32dp target. Measured by the scroll sweep,
+      // which is how a menu got measured at all: it opens from a row, and the rows below the
+      // first screenful were never built.
+      //
+      // DELETING THE ARGUMENT IS THE FIX, rather than flooring the value: the floor is already
+      // in `PopupMenuItem`, and re-stating it here would be a second copy of a number that the
+      // framework owns.
       child: Row(
         children: [
           Icon(

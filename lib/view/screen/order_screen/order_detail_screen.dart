@@ -1875,9 +1875,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
             ),
             GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () =>
                   _showAddNoteBottomSheet(context, detail),
               child: Container(
+                // 48dp FLOOR. `vertical: 7.h` around a 12sp line gave this pill 31dp. It is the
+                // only way to add a note to an order, and it sits BELOW THE FOLD of the order
+                // detail -- which is why it survived a pass that opened the sheet it triggers
+                // and measured everything inside it: the trigger itself was never built when
+                // the screen was judged. Found by the scroll sweep.
+                constraints: const BoxConstraints(
+                    minHeight: kMinInteractiveDimension),
+                alignment: Alignment.center,
                 padding: EdgeInsets.symmetric(
                   horizontal: 11.w,
                   vertical: 7.h,

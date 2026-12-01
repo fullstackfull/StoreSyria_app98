@@ -215,7 +215,6 @@ class _EmailSettingScreenState extends State<EmailSettingScreen> {
                                                           Get.back();
                                                         },
                                                         width: 75,
-                                                        height: 35,
                                                         btnColor: AppColor.cButton,
                                                         textColor: AppColor.cDarkGreyFont),
                                                   ),
@@ -233,7 +232,6 @@ class _EmailSettingScreenState extends State<EmailSettingScreen> {
                                                         }
                                                       },
                                                       width: 240,
-                                                      height: 35,
                                                     ),
                                                   ),
                                                 ],

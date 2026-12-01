@@ -21,6 +21,7 @@ import 'package:store_go_app/view/screen/home_screen/shipping_screen.dart';
 import 'package:store_go_app/view/screen/home_screen/tax_screen.dart';
 import 'package:store_go_app/view/screen/wallet/wallet_screen.dart';
 
+import '../support/a11y_sweep.dart';
 import '../support/golden_harness.dart';
 import '../support/list_page_fixtures.dart';
 import '../support/screen_harness.dart';
@@ -97,7 +98,8 @@ void main() {
 
   /// `ensureSemantics` is REQUIRED: without the handle the semantics tree is never built in a
   /// widget test and both guidelines evaluate an empty tree and pass.
-  Future<void> assertAccessible(WidgetTester tester) async {
+  Future<void> assertAccessible(WidgetTester tester,
+      [String where = 'the surface under test']) async {
     final handle = tester.ensureSemantics();
     try {
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -105,6 +107,30 @@ void main() {
     } finally {
       handle.dispose();
     }
+
+    /// AND THEN THE REST OF THE SURFACE. Everything above judges the FIRST SCREENFUL. A control
+    /// below the fold is never built, so it has no render object, no semantics node, and no
+    /// guideline can fail on it -- which made a clean verdict here a clean verdict over an
+    /// UNKNOWN. Measured on the five pushed detail screens: every finding in that batch, seven
+    /// accessibility findings and one layout break, was past the first screenful.
+    ///
+    /// The sweep drives the whole scroll extent and measures each target UNCLIPPED. The two
+    /// measurement corrections behind that -- clipped rects mid-scroll, and why accumulating the
+    /// guideline's own failures reads LOW -- are documented in `test/support/a11y_sweep.dart`.
+    ///
+    /// A surface with nothing below the fold reports `scrolled: false`. That is a real negative,
+    /// not an omission, so it is not asserted: see the sweep's own controls in
+    /// `test/support/a11y_sweep_test.dart`.
+    final SweepResult swept = await sweepSurface(
+      tester,
+      size: kGoldenDesignSize,
+      pump: () => pumpFrames(tester, frames: 8),
+      onOffset: () =>
+          expectLater(tester, meetsGuideline(labeledTapTargetGuideline)),
+    );
+
+    expectSweepSawSomething(swept, where);
+    expectEveryTargetReachable(swept, where);
   }
 
   /// Mount a screen, optionally tap something, drain, assert. Toasts are drained AFTER the tap as
@@ -181,29 +207,56 @@ void main() {
       });
 
       // ---- the picker sheets, opened directly -------------------------------------------------
+      /// `fetches` IS THE PREMISE, AND THREE OF THESE FOUR WERE PASSING WITHOUT ONE.
+      ///
+      /// Each picker loads its own rows from `initState` -- `if (list.isEmpty)
+      /// getDeliveryBoysData()` and the two equivalents -- and that happens when the sheet is
+      /// OPENED, which is after `pumpScreen` has returned and therefore outside the zone its
+      /// HTTP stub lives in. MEASURED, with the stub's recorded calls printed: `calls=[]` for
+      /// all three. The request went to the real client, failed, and every one of these cases
+      /// was judging an **empty picker** while reporting on a populated one.
+      ///
+      /// So the open now happens inside `runWithApi`, and each picker that fetches declares the
+      /// endpoint fragment the stub must have been asked for plus the number of rows it must
+      /// have drawn. `find.byType(BottomSheet)` is true of the empty state too, which is exactly
+      /// how this went unnoticed.
+      ///
+      /// WHAT THAT UNCOVERED, the moment the rows existed: all three pickers wrapped their
+      /// `ListTile` rows in the sheet's own `DecoratedBox`, so the tile's ink splash and its
+      /// selected-row fill were painted under that box and never seen -- and Flutter asserts on
+      /// it, so a debug build threw whenever a picker opened with rows. Repaired in the three
+      /// sheet widgets with one transparent `Material` per row.
+      ///
+      /// The date-range sheet fetches nothing, so it declares no endpoint and no rows; that is a
+      /// measurement, not an exemption.
       for (final picker in <String, ({ApiStub Function() api, void Function()? reg,
-          void Function(BuildContext) open})>{
+          void Function(BuildContext) open, String? fetches, int rows})>{
         'the date-range sheet': (
           api: ApiStub.new, reg: null,
           open: (ctx) { showDateRangeBottomSheet(context: ctx); },
+          fetches: null, rows: 0,
         ),
         'the delivery-man picker': (
           api: () => ApiStub()..on('deliveryboy', deliveryBoys()),
           reg: () { Get.put(DeliveryBoyController()); },
           open: (ctx) { DeliveryBoyPickerBottomSheet.show(ctx); },
+          fetches: 'deliveryboysIndex', rows: 1,
         ),
         'the customer picker': (
           api: () => ApiStub()..on('customerlist', customerListPage()),
           reg: () { Get.put(CustomerController()); },
           open: (ctx) { CustomerPickerBottomSheet.show(ctx); },
+          fetches: 'customerlist', rows: 3,
         ),
         'the product picker': (
           api: () => ApiStub()..on('productlist', productListPage()),
           reg: () { Get.put(ProductController()); },
           open: (ctx) { ProductPickerBottomSheet.show(ctx); },
+          fetches: 'productlist', rows: 2,
         ),
       }.entries) {
         testWidgets(picker.key, (tester) async {
+          final ApiStub api = picker.value.api();
           late BuildContext ctx;
           await pumpScreen(
             tester,
@@ -211,17 +264,36 @@ void main() {
               ctx = context;
               return const Scaffold(body: SizedBox.shrink());
             }),
-            api: picker.value.api(), combination: c, register: picker.value.reg,
+            api: api, combination: c, register: picker.value.reg,
           );
           await drainToasts(tester);
 
-          picker.value.open(ctx);
-          await pumpFrames(tester, frames: 25);
-          await drainToasts(tester);
+          /// INSIDE THE STUB'S ZONE. See the note above the roster: the sheet's own
+          /// `initState` fetch happens here, and outside this wrapper it reaches the real
+          /// client.
+          await runWithApi(api, () async {
+            picker.value.open(ctx);
+            await pumpFrames(tester, frames: 25);
+            await drainToasts(tester);
+          });
 
           expect(find.byType(BottomSheet), findsWidgets,
               reason: '${picker.key} never opened');
-          await assertAccessible(tester);
+
+          if (picker.value.fetches != null) {
+            expectNoRealNetwork(picker.key);
+            expect(api.sawRequestFor(picker.value.fetches!), isTrue,
+                reason: '${picker.key} never asked the stub for '
+                    '${picker.value.fetches}, so it is showing whatever the real client '
+                    'produced -- an empty list. Recorded calls: ${api.calls}');
+            expect(find.byType(ListTile), findsNWidgets(picker.value.rows),
+                reason: '${picker.key} drew '
+                    '${find.byType(ListTile).evaluate().length} row(s) and not '
+                    '${picker.value.rows}, so this case is judging an empty or partial '
+                    'picker while claiming to cover a populated one');
+          }
+
+          await assertAccessible(tester, picker.key);
           expect(tester.takeException(), isNull);
         });
       }

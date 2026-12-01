@@ -8,6 +8,16 @@ import 'package:store_go_app/view/widget/icon_and_image.dart';
 import 'package:store_go_app/view/widget/common_space_divider_widget.dart';
 import 'package:store_go_app/view/widget/app_dialog.dart' show AppButton;
 
+/// The caller's height, never below Material's minimum tap target.
+///
+/// A caller may ask for a TALLER button; it may no longer ask for one the merchant cannot
+/// reliably hit. See the note at the first use below for what this replaced.
+double _atLeastTappable(double? height) {
+  final double resolved = height ?? kMinInteractiveDimension;
+
+  return resolved < kMinInteractiveDimension ? kMinInteractiveDimension : resolved;
+}
+
 class CommonButton extends StatelessWidget {
   final String? title;
   final double? height;
@@ -106,7 +116,13 @@ class CommonButton extends StatelessWidget {
           // All SIX shared buttons in this file were under the minimum; the newer AppButton
           // (app_dialog.dart) already uses 48, so this was an internal inconsistency as much
           // as an accessibility gap. Guarded by test/a11y/tap_target_size_test.dart.
-          height: height ?? 48,
+        // 48dp FLOOR, NOT A 48dp DEFAULT, AND THE DIFFERENCE WAS LIVE. `height ?? 48` fixes the
+        // button a caller does not size and leaves the override path wide open -- and six call
+        // sites took it: the Close and Create/Update/Send buttons of the shipping, tax and
+        // e-mail sheets all passed `height: 35`. `tap_target_size_test.dart` pinned the DEFAULT,
+        // so it read clean. The same shape was found and fixed in `AppButton` on the pushed
+        // screens; this is the second of the two shared button families.
+          height: _atLeastTappable(height),
           decoration: BoxDecoration(
             color: btnFill,
             borderRadius: BorderRadius.circular(35),
@@ -174,7 +190,7 @@ class CommonIconButton extends StatelessWidget {
         // All SIX shared buttons in this file were under the minimum; the newer AppButton
         // (app_dialog.dart) already uses 48, so this was an internal inconsistency as much
         // as an accessibility gap. Guarded by test/a11y/tap_target_size_test.dart.
-        height: height ?? 48,
+        height: _atLeastTappable(height),
         decoration: BoxDecoration(
             color: btnColor ?? AppColor.themeNavyBlueColor,
             borderRadius: BorderRadius.circular(radius ?? 35),
@@ -331,7 +347,7 @@ class CommonBorderButton extends StatelessWidget {
         // All SIX shared buttons in this file were under the minimum; the newer AppButton
         // (app_dialog.dart) already uses 48, so this was an internal inconsistency as much
         // as an accessibility gap. Guarded by test/a11y/tap_target_size_test.dart.
-        height: height ?? 48,
+        height: _atLeastTappable(height),
         decoration: BoxDecoration(
             color: btnColor ?? AppColor.cWhite,
             borderRadius: BorderRadius.circular(radius ?? 10),
@@ -387,7 +403,7 @@ class CommonIconBorderButton extends StatelessWidget {
         // All SIX shared buttons in this file were under the minimum; the newer AppButton
         // (app_dialog.dart) already uses 48, so this was an internal inconsistency as much
         // as an accessibility gap. Guarded by test/a11y/tap_target_size_test.dart.
-        height: height ?? 48,
+        height: _atLeastTappable(height),
         decoration: BoxDecoration(
             color: btnColor ?? AppColor.cWhite,
             borderRadius: BorderRadius.circular(radius ?? 10),
@@ -452,7 +468,7 @@ class CommonSocialButton extends StatelessWidget {
         // All SIX shared buttons in this file were under the minimum; the newer AppButton
         // (app_dialog.dart) already uses 48, so this was an internal inconsistency as much
         // as an accessibility gap. Guarded by test/a11y/tap_target_size_test.dart.
-        height: height ?? 48,
+        height: _atLeastTappable(height),
         width: width ?? 272,
         decoration: BoxDecoration(
             color: btnColor ?? AppColor.themeGreenColor,
