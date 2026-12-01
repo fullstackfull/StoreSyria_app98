@@ -143,7 +143,17 @@ class _AddTaxWidgetState extends State<AddTaxWidget> {
                         style: pMedium12.copyWith(color: AppColor.cDarkGreyFont),
                       ),
                       horizontalSpace(10),
-                      CupertinoSwitch(
+                      /// P2.5-A11Y -- a toggle with no label announces its STATE and never its
+                      /// subject, so TalkBack said "on" without saying what was on. The
+                      /// `Text("Status:")` beside it is a sibling, not a name. The 48dp box
+                      /// carries the target; the switch keeps its own 39dp.
+                      MergeSemantics(
+                        child: SizedBox(
+                        height: kMinInteractiveDimension,
+                        child: Center(
+                        child: Semantics(
+                        label: 'status'.tr,
+                        child: CupertinoSwitch(
                         value: taxController.isStatus.value,
                         onChanged: (value) {
                           taxController.isStatus.value = value;
@@ -154,6 +164,10 @@ class _AddTaxWidgetState extends State<AddTaxWidget> {
                           }
                           AppLog.d("-----------${taxController.status.value}");
                         },
+                      ),
+                        ),
+                        ),
+                        ),
                       ),
                     ],
                   ),

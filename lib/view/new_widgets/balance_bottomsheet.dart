@@ -107,8 +107,23 @@ void showBalanceSheet({
                       ),
                     ),
 
-                    GestureDetector(
+                    /// P2.5-A11Y -- THIS SHEET WRITES THE WALLET BALANCE -- add funds and withdraw. It is a money
+                    /// surface, which is why it was taken before the usability ones.
+                    ///
+                    /// NO ACCESSIBLE NAME and a 30dp target on the only way out. An icon-only
+                    /// control with no name announces nothing at all under TalkBack. The circle
+                    /// keeps its size; the box carries the target. `close` already exists in
+                    /// both maps.
+                    Semantics(
+                      button: true,
+                      label: 'close'.tr,
+                      child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: () => Navigator.pop(ctx),
+                      child: SizedBox(
+                        width: kMinInteractiveDimension,
+                        height: kMinInteractiveDimension,
+                        child: Center(
                       child: Container(
                         padding: EdgeInsets.all(6.w),
                         decoration: BoxDecoration(
@@ -120,6 +135,9 @@ void showBalanceSheet({
                           size: 18.sp,
                           color: secondaryText,
                         ),
+                      ),
+                        ),
+                      ),
                       ),
                     ),
                   ],
