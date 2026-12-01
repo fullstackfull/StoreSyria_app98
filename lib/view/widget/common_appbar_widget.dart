@@ -138,8 +138,31 @@ simpleAppBar({
           if (label != null) ...[
             SizedBox(width: 8.w),
 
+            /// P2.5-A11Y -- THE PRIMARY ACTION OF EVERY SCREEN THAT USES THIS BAR, measured at
+            /// **35.6dp tall** against a mounted screen by `androidTapTargetGuideline`: below
+            /// Material's 48 and below Apple HIG's 44. It is the "New Product", "New Order",
+            /// "Add Customer" and "Add Coupon" control, so the defect was on four merchant
+            /// screens at once and on every other screen this bar serves.
+            ///
+            /// IT WAS NEVER UNLABELLED -- the pill carries its own text, so it passed
+            /// `labeledTapTargetGuideline` all along. Only the target was short, which is exactly
+            /// the defect no widget test can see: `tester.tap` hits a 35.6dp target perfectly,
+            /// and a thumb does not.
+            ///
+            /// THE PILL KEEPS ITS SIZE AND GAINS ITS TAP TARGET -- `SmallCommonIconButton`'s
+            /// decision, its reasoning and its mechanism, reused rather than re-argued:
+            /// `HitTestBehavior.opaque` makes the transparent margin tappable, and without it the
+            /// gesture fires only over the painted child while looking identical on screen.
+            ///
+            /// THE BAR HAS ROOM BY CONSTRUCTION: `preferredSize` above is already
+            /// `Get.height * 0.05 + kMinInteractiveDimension`, so a 48dp action is the height
+            /// this bar was measured for.
             GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: onNewLabelTap,
+              child: SizedBox(
+                height: kMinInteractiveDimension,
+                child: Center(
               child: Container(
                 padding: EdgeInsets.symmetric(
                   horizontal: 8.w,
@@ -173,6 +196,8 @@ simpleAppBar({
                       ),
                     ),
                   ],
+                ),
+              ),
                 ),
               ),
             ),

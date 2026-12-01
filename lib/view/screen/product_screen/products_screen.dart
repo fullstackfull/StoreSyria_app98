@@ -519,8 +519,42 @@ class _ProductsScreenState extends State<ProductsScreen> with AutomaticKeepAlive
 
                     final hasFilter =
                         productController.filterCategoryId.value.isNotEmpty;
-                    return GestureDetector(
+                    /// P2.5-A11Y. TWO DEFECTS ON ONE CONTROL, both measured against a mounted
+                    /// screen by `labeledTapTargetGuideline` and `androidTapTargetGuideline`:
+                    /// it had NO ACCESSIBLE NAME AT ALL, and it was 44x44 against Material's 48.
+                    ///
+                    /// WHY THE EXISTING CENSUS MISSED IT. `test/a11y/icon_button_names_test.dart`
+                    /// walks `lib/` for icon-only **`IconButton`** widgets. This is a
+                    /// `GestureDetector` wrapping a `Container` with an `Icon` -- the same defect
+                    /// in a spelling that census does not look for, which is the dangerous-set
+                    /// failure this project keeps meeting. Driving the real screen through the
+                    /// framework's own guideline finds it whatever it is built from.
+                    ///
+                    /// WHAT A MERCHANT HEARD BEFORE: nothing. This is the only way to filter the
+                    /// catalogue by category, and with TalkBack or VoiceOver it announced no name,
+                    /// so it was indistinguishable from any other unlabelled tap area.
+                    ///
+                    /// `filter_by_category` ALREADY EXISTED in both `ar.dart` and `en.dart`, so
+                    /// the name needed no new key and the two maps stay symmetric at 819.
+                    ///
+                    /// THE HIT AREA GROWS AND THE CIRCLE DOES NOT -- `SmallCommonIconButton`'s
+                    /// decision and its reasoning: enlarging the painted box would overturn a
+                    /// visual decision somebody made, while enlarging the hit area fixes the
+                    /// accessibility defect and changes nothing a merchant sees.
+                    /// `HitTestBehavior.opaque` is what makes the transparent margin tappable;
+                    /// without it the gesture fires only over the painted child and the SizedBox
+                    /// is decoration -- the way this fix is usually written wrong, and it looks
+                    /// identical on screen.
+                    return Semantics(
+                      button: true,
+                      label: 'filter_by_category'.tr,
+                      child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: _showCategoryFilterBottomSheet,
+                      child: SizedBox(
+                        height: kMinInteractiveDimension,
+                        width: kMinInteractiveDimension,
+                        child: Center(
                       child: Container(
                         height: 44.h,
                         width: 44.h,
@@ -541,6 +575,9 @@ class _ProductsScreenState extends State<ProductsScreen> with AutomaticKeepAlive
                               ? AppColor.cWhite
                               : (isDark ? Colors.grey.shade400 : AppColor.cFont),
                         ),
+                      ),
+                        ),
+                      ),
                       ),
                     );
                   }),
