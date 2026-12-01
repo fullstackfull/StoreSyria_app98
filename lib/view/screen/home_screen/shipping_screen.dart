@@ -91,44 +91,69 @@ class _ShippingScreenState extends State<ShippingScreen> {
           isBack: true,
           label: null,
           onNewLabelTap: () {  }),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CommonIconButton(
-              title: 'Add Shipping'.tr,
-              iconData: DefaultImages.addCircleIcn,
-              onPressed: () {
-                showModalBottomSheet(
-                  context: context,
-                  backgroundColor: isDark ? DarkThemeColor.cBackGround : AppColor.cBackGround,
-                  barrierColor: AppColor.cGreyOpacity,
-                  isScrollControlled: true,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(30),
-                      topRight: Radius.circular(30),
+      /// THE HEADER IS INSIDE THE SCROLL VIEW, NOT ABOVE IT.
+      ///
+      /// `Scaffold` shrinks its body by `MediaQuery.viewInsets.bottom`, and this screen's fixed
+      /// children -- the add button, the title and their spacers -- do not shrink with it.
+      /// MEASURED at 320x568 with a 300dp keyboard: the column had 143.6dp and the fixed part
+      /// took 110.0 at the default text size, 117.0 at 1.3 and 134.0 at 2.0, leaving the list
+      /// 33.6, 26.6 and **9.6dp** against a 93.0dp row. Nothing overflowed -- the `Expanded`
+      /// absorbed it silently -- so no status check and no exception could have found this; the
+      /// instrument is the height the flexible child was left with.
+      ///
+      /// `tax_screen.dart` is the sibling this mirrors, and it DID overflow (31px at 2.0), which
+      /// is the same defect one spacer further along.
+      body: RefreshIndicator(
+        backgroundColor: isDark ? DarkThemeColor.cCardBackground : Colors.white,
+        onRefresh: _getData,
+        child: CustomScrollView(
+          controller: scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CommonIconButton(
+                      title: 'Add Shipping'.tr,
+                      iconData: DefaultImages.addCircleIcn,
+                      onPressed: () {
+                        showModalBottomSheet(
+                          context: context,
+                          backgroundColor: isDark ? DarkThemeColor.cBackGround : AppColor.cBackGround,
+                          barrierColor: AppColor.cGreyOpacity,
+                          isScrollControlled: true,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.only(
+                              topLeft: Radius.circular(30),
+                              topRight: Radius.circular(30),
+                            ),
+                          ),
+                          builder: (context) {
+                            return AddShippingWidget(
+                              isUpdate: false,
+                            );
+                          },
+                        );
+                      },
+                      height: 51,
                     ),
-                  ),
-                  builder: (context) {
-                    return AddShippingWidget(
-                      isUpdate: false,
-                    );
-                  },
-                );
-              },
-              height: 51,
+                    verticalSpace(20),
+                    Text(
+                      "Shipping".tr,
+                      style: pRegular20.copyWith(color: textColor),
+                    ),
+                    verticalSpace(15),
+                  ],
+                ),
+              ),
             ),
-            verticalSpace(20),
-            Text(
-              "Shipping".tr,
-              style: pRegular20.copyWith(color: textColor),
-            ),
-            verticalSpace(15),
-            // List content (reactive). `Expanded` OUTSIDE `Obx` -- the RefreshIndicator
-            // branches below need bounded constraints (tax_screen.dart:102).
-            Expanded(child: Obx(() => _buildBody(isDark))),
+
+            // List content (reactive). Every branch of `_buildBodySliver` returns a SLIVER; a
+            // box widget here is a runtime error in `RenderViewport`.
+            Obx(() => _buildBodySliver(isDark)),
           ],
         ),
       ),
@@ -137,13 +162,14 @@ class _ShippingScreenState extends State<ShippingScreen> {
 
   /// The four states this screen owes a merchant, in the order the view must test them.
   ///
-  /// Mirrors `tax_screen.dart:143-230`, which is the sibling precedent, with one
+  /// Mirrors `_TaxScreenState._buildBodySliver`, which is the sibling precedent (cited by
+  /// METHOD: this said `tax_screen.dart:143-230` and that range had already moved), with one
   /// correction: the empty branch is PAGE-SCOPED. A request for a page past the last one
   /// answers `status: 1` with `data: []`, and `getShippingData` clears the list before it
   /// assigns, so page 2 of a 1-page result empties a list the merchant has rows in. An
   /// unscoped `isEmpty` would then announce "no shipping methods found" to someone looking
   /// at a catalogue. Reading `currantPage.value` here also keeps it tracked by the `Obx`.
-  Widget _buildBody(bool isDark) {
+  Widget _buildBodySliver(bool isDark) {
     final textColor = isDark ? Colors.white : AppColor.cLabel;
     final descriptionColor =
         isDark ? DarkThemeColor.cSecondaryText : AppColor.cFont;
@@ -153,7 +179,7 @@ class _ShippingScreenState extends State<ShippingScreen> {
     /// products/customers/orders already shimmer with, while the table matches tax.
     if (shippingController.isLoading.value &&
         shippingController.shippingList.isEmpty) {
-      return const ShimmerList();
+      return const SliverFillRemaining(hasScrollBody: true, child: ShimmerList());
     }
 
     /// ERROR BEFORE EMPTY, and the order is the point rather than a detail: a failed
@@ -162,22 +188,11 @@ class _ShippingScreenState extends State<ShippingScreen> {
     /// `customer_screen.dart:158-162` records.
     if (shippingController.errorMessage.value.isNotEmpty &&
         shippingController.shippingList.isEmpty) {
-      return RefreshIndicator(
-        backgroundColor: isDark ? DarkThemeColor.cCardBackground : Colors.white,
-        onRefresh: _getData,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            SizedBox(
-              height: MediaQuery.of(context).size.height * .6,
-              child: Center(
-                child: ErrorState(
-                  message: shippingController.errorMessage.value,
-                  onRetry: _getData,
-                ),
-              ),
-            ),
-          ],
+      return SliverFillRemaining(
+        hasScrollBody: true,
+        child: ErrorState(
+          message: shippingController.errorMessage.value,
+          onRetry: _getData,
         ),
       );
     }
@@ -187,22 +202,11 @@ class _ShippingScreenState extends State<ShippingScreen> {
     /// explicit one overrides them (test/a11y/empty_state_contrast_test.dart:116-125).
     if (shippingController.shippingList.isEmpty &&
         shippingController.currantPage.value <= 1) {
-      return RefreshIndicator(
-        backgroundColor: isDark ? DarkThemeColor.cCardBackground : Colors.white,
-        onRefresh: _getData,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            SizedBox(
-              height: MediaQuery.of(context).size.height * .6,
-              child: Center(
-                child: EmptyState(
-                  message: 'no_shipping_methods_found'.tr,
-                  icon: Icons.local_shipping_outlined,
-                ),
-              ),
-            ),
-          ],
+      return SliverFillRemaining(
+        hasScrollBody: true,
+        child: EmptyState(
+          message: 'no_shipping_methods_found'.tr,
+          icon: Icons.local_shipping_outlined,
         ),
       );
     }
@@ -210,14 +214,10 @@ class _ShippingScreenState extends State<ShippingScreen> {
     /// The list. An empty page 2 lands here and renders `itemCount: 0` -- the blank area
     /// this screen has always shown, which is honest, rather than an empty state, which
     /// would not be.
-    return RefreshIndicator(
-      backgroundColor: isDark ? DarkThemeColor.cCardBackground : Colors.white,
-      onRefresh: _getData,
-      child: ListView.builder(
-        controller: scrollController,
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      sliver: SliverList.builder(
         itemCount: shippingController.shippingList.length,
-        shrinkWrap: true,
-        physics: AlwaysScrollableScrollPhysics(),
         itemBuilder: (context, index) {
           ShippingData shipping = shippingController.shippingList[index];
           return Padding(

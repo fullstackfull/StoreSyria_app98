@@ -120,3 +120,8 @@ test/golden/goldens/*.png
 *.bak
 *.sqlite
 *.sqlite3
+
+# Lane working logs -- suite output and probe scripts, kept in-repo and never committed.
+# A session scratchpad is shared between lanes, and a figure read from the wrong file is a
+# measurement made on another lane's data.
+.lane-logs/

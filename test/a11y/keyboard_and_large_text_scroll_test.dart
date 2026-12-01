@@ -228,23 +228,28 @@ void main() {
     /// failure a measurement rather than an artefact of 320x568 plus a 300dp keyboard -- and it
     /// goes red if somebody removes that scroll view.
     ///
-    /// OVER A BARE HOST, NOT OVER `TaxScreen`, AND THE REASON IS A SEPARATE MEASURED FINDING.
-    /// Driving this sheet from the real tax screen fails -- but not on the sheet. The error names
-    /// `tax_screen.dart:80`, the LIST SCREEN BEHIND IT: its body is
-    /// `Padding > Column > [button, spacers, title, header, divider, Expanded(list)]`, and with
-    /// the keyboard taking 300 of 568dp the fixed children need 180dp of the 148.9dp left, so the
-    /// `Expanded` is squeezed to nothing and the column overflows by 31 pixels. At text scale 1.0
-    /// it fits; at 2.0 it does not.
+    /// OVER A BARE HOST, NOT OVER `TaxScreen`, AND THE REASON WAS A SEPARATE MEASURED FINDING
+    /// THAT HAS SINCE BEEN REPAIRED.
     ///
-    /// NOT REPAIRED HERE, DELIBERATELY, and this is a disposition rather than an oversight. The
-    /// state only exists while a modal sheet covers that screen, so nothing of it is visible: a
-    /// debug stripe behind an opaque sheet. The repair is not small -- a fixed header above an
-    /// `Expanded` list cannot go inside a `SingleChildScrollView`, so it means moving the header
-    /// into the list as its first item or as a sliver, on a live paginated screen with its own
-    /// scroll controller and `_onScroll` pagination. That is a bigger change than an invisible
-    /// band earns, and it is the shape of several list screens rather than this one, so it wants
-    /// doing once and deliberately. Recorded with its measurement so the next pass starts from a
-    /// number instead of a hunch.
+    /// Driving this sheet from the real tax screen used to fail -- but not on the sheet. The
+    /// error named `_TaxScreenState.build`, the LIST SCREEN BEHIND IT: its body was
+    /// `Padding > Column > [button, spacers, title, header, divider, Expanded(list)]`, and with
+    /// the keyboard taking 300 of 568dp the fixed children needed 180.1dp of the 148.9dp left, so
+    /// the `Expanded` was squeezed to nothing and the column overflowed -- 7.2px at text scale
+    /// 1.3 and 31px at 2.0. At 1.0 it fitted, with **2.8dp** of list.
+    ///
+    /// That was recorded here as a deliberate non-repair: the state only exists while a modal
+    /// sheet covers the screen, so the band is invisible, and the shape belonged to several list
+    /// screens rather than to this one. **It has now been done once and deliberately, for the
+    /// whole shape** -- `fixed_header_above_list_shape_test.dart` derives the population (17
+    /// sites in 15 files, now 14 in 12) and moves the header inside the scroll view as a sliver
+    /// on `tax_screen`, `shipping_screen` and `order_screen`. Which three was decided by
+    /// measurement rather than by symptom: shipping and orders never overflowed at all and were
+    /// worse surfaces for it, at 9.6dp of a 93.0dp row and 25.1dp of search results while the
+    /// merchant types.
+    ///
+    /// This case stays over a bare host: it is the CONTROL for the sheet, and a control whose
+    /// verdict depends on the screen behind it is a worse control.
     testWidgets('the tax add sheet, which already scrolls, reads clean at text scale $scale',
         (tester) async {
       final BuildContext ctx = await host(tester, scale, () {

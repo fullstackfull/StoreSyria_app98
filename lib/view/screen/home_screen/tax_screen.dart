@@ -75,33 +75,62 @@ class _TaxScreenState extends State<TaxScreen> {
           isBack: true,
           label: null,
           onNewLabelTap: () {  }),
-      body: Padding(
-        padding: EdgeInsets.all(24.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CommonIconButton(
-              title: 'Add Tax'.tr,
-              iconData: DefaultImages.addCircleIcn,
-              onPressed: () {
-                taxController.clearTaxFields();
-                _showTaxBottomSheet(isUpdate: false);
-              },
-              /// P2.5-A11Y surface-size pass -- floored, inert at the design size. See
-              /// `balance_bottomsheet.dart`.
-              height: 51.h < kMinInteractiveDimension ? kMinInteractiveDimension : 51.h,
+      /// THE HEADER IS INSIDE THE SCROLL VIEW, NOT ABOVE IT -- see the class note on this file.
+      ///
+      /// This used to be `Padding > Column > [button, spacers, title, header, divider,
+      /// Expanded(list)]`. `Scaffold` shrinks its body by `MediaQuery.viewInsets.bottom`, so with
+      /// a 300dp keyboard on a 568dp screen the column had 148.9dp and its fixed children needed
+      /// 146.1 at the default text size, 156.1 at 1.3 and 180.1 at 2.0. The list was left
+      /// **2.8dp** and then the column overflowed -- 7.2px at 1.3, 31px at 2.0.
+      ///
+      /// A fixed header above an `Expanded` cannot go inside a `SingleChildScrollView`, which is
+      /// why the repair is slivers: the header is a `SliverToBoxAdapter`, every body state is a
+      /// sliver, and the one `CustomScrollView` owns the whole surface. The fixed part of the
+      /// body is now 0dp, so there is nothing for the keyboard to squeeze and the merchant can
+      /// scroll the header away to read the list.
+      ///
+      /// ONE `RefreshIndicator` AND ONE SCROLL VIEW, where there used to be one of each per
+      /// state. The pull-to-refresh now covers the header too, and `scrollController` -- which
+      /// drives `_onScroll` pagination -- is attached in every state rather than only in the
+      /// loaded one.
+      body: RefreshIndicator(
+        backgroundColor: isDark ? DarkThemeColor.cBackGround : AppColor.cBackGround,
+        onRefresh: _getData,
+        child: CustomScrollView(
+          controller: scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(24.w, 24.w, 24.w, 0),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CommonIconButton(
+                      title: 'Add Tax'.tr,
+                      iconData: DefaultImages.addCircleIcn,
+                      onPressed: () {
+                        taxController.clearTaxFields();
+                        _showTaxBottomSheet(isUpdate: false);
+                      },
+                      /// P2.5-A11Y surface-size pass -- floored, inert at the design size. See
+                      /// `balance_bottomsheet.dart`.
+                      height: 51.h < kMinInteractiveDimension ? kMinInteractiveDimension : 51.h,
+                    ),
+                    SizedBox(height: 20.h),
+                    Text("tax".tr, style: pRegular20.copyWith(color: textColor)),
+                    SizedBox(height: 25.h),
+                    _buildTableHeader(isDark),
+                    SizedBox(height: 10.h),
+                    horizontalDivider(),
+                  ],
+                ),
+              ),
             ),
-            SizedBox(height: 20.h),
-            Text("tax".tr, style: pRegular20.copyWith(color: textColor)),
-            SizedBox(height: 25.h),
 
-            // Table Header (Static)
-            _buildTableHeader(isDark),
-            SizedBox(height: 10.h),
-            horizontalDivider(),
-
-            // List Content (Reactive)
-            Expanded(child: Obx(() => _buildBody(isDark))),
+            // List content (reactive). `Obx` returns a SLIVER in every branch; a box widget
+            // here is a runtime error in `RenderViewport`, not a layout oddity.
+            Obx(() => _buildBodySliver(isDark)),
           ],
         ),
       ),
@@ -142,70 +171,54 @@ class _TaxScreenState extends State<TaxScreen> {
     );
   }
 
-  Widget _buildBody(bool isDark) {
+  /// EVERY STATE AS A SLIVER, because they share one `CustomScrollView` with the header.
+  ///
+  /// `SliverFillRemaining` replaces the old `ListView > SizedBox(height: screenHeight * .6)`
+  /// the empty and error states used: that fraction was an approximation of "the space left",
+  /// and the sliver IS the space left -- with a 300dp keyboard up it was 340dp of content in a
+  /// 148.9dp viewport.
+  ///
+  /// `hasScrollBody: true` IN EVERY BRANCH, AND THE FALSE FORM IS A CRASH HERE. Measured:
+  /// `hasScrollBody: false` threw `RenderViewport does not support returning intrinsic
+  /// dimensions` out of `performLayout`, because that form asks its child for
+  /// `getMaxIntrinsicHeight` and `ErrorState`/`EmptyState` are each a `CustomScrollView` of
+  /// their own (`error_empty_state.dart`). `ShimmerTable` is a `ListView` for the same reason.
+  /// So all three children need a bounded box rather than an intrinsic measurement, which is
+  /// what the true form gives them. The nesting itself is unchanged from the code this
+  /// replaced -- that also put `EmptyState` inside a `ListView`.
+  Widget _buildBodySliver(bool isDark) {
     /// First Loading
     if (taxController.isLoading.value && taxController.currantPage.value == 1) {
-      return const ShimmerTable();
+      return const SliverFillRemaining(hasScrollBody: true, child: ShimmerTable());
     }
 
-    /// Error State
-    if (taxController.errorMessage.isNotEmpty &&
-        taxController.taxList.isEmpty) {
-      return RefreshIndicator(
-        backgroundColor: isDark ? DarkThemeColor.cBackGround : AppColor.cBackGround,
-        onRefresh: _getData,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            SizedBox(
-              height: MediaQuery
-                  .of(context)
-                  .size
-                  .height * .6,
-              child: Center(
-                child: ErrorState(
-                  message: taxController.errorMessage.value,
-                  onRetry: _getData,
-                ),
-              ),
-            ),
-          ],
+    /// Error State -- before empty, because a failed request also leaves the list empty and
+    /// "no taxes found" is the wrong thing to tell a merchant whose network dropped.
+    if (taxController.errorMessage.isNotEmpty && taxController.taxList.isEmpty) {
+      return SliverFillRemaining(
+        hasScrollBody: true,
+        child: ErrorState(
+          message: taxController.errorMessage.value,
+          onRetry: _getData,
         ),
       );
     }
 
     /// Empty State
     if (taxController.taxList.isEmpty) {
-      return RefreshIndicator(
-        backgroundColor: isDark ? DarkThemeColor.cBackGround : AppColor.cBackGround,
-        onRefresh: _getData,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            SizedBox(
-              height: MediaQuery
-                  .of(context)
-                  .size
-                  .height * .6,
-              child: Center(
-                child: EmptyState(
-                  message: "no_taxs_found".tr,
-                  icon: Icons.receipt_long_outlined,
-                ),
-              ),
-            ),
-          ],
+      return SliverFillRemaining(
+        hasScrollBody: true,
+        child: EmptyState(
+          message: "no_taxs_found".tr,
+          icon: Icons.receipt_long_outlined,
         ),
       );
     }
 
     /// Data List
-    return RefreshIndicator(
-      backgroundColor: isDark ? DarkThemeColor.cBackGround : AppColor.cBackGround,
-      onRefresh: _getData,
-      child: ListView.separated(
-        physics: AlwaysScrollableScrollPhysics(),
-        controller: scrollController,
+    return SliverPadding(
+      padding: EdgeInsets.fromLTRB(24.w, 0, 24.w, 24.w),
+      sliver: SliverList.separated(
         itemCount: taxController.taxList.length,
         separatorBuilder: (_, __) => horizontalDivider(),
         itemBuilder: (context, index) {
