@@ -1,4 +1,5 @@
 import 'package:store_go_app/network/result.dart';
+import 'customer_ledger.dart';
 
 class CustomerOrdersModel {
   int? status;
@@ -136,6 +137,11 @@ class CustomerProfile {
   String? totalSpend;
   String? aov;
 
+  /// P05-08 — the money ledger. NEVER null: an absent `ledger` key parses to
+  /// `CustomerLedger.absent`, which is `available: false` with no notes, so every call site asks
+  /// the same question (`available`) whether the server sent the object or not.
+  CustomerLedger ledger = CustomerLedger.absent;
+
   CustomerProfile({
     this.id,
     this.name,
@@ -162,6 +168,7 @@ class CustomerProfile {
     totalSpend = json['total_spend']?.toString();
 
     aov = json['aov']?.toString();
+    ledger = CustomerLedger.parse(json['ledger']);
   }
 
   Map<String, dynamic> toJson() {
@@ -173,6 +180,7 @@ class CustomerProfile {
       'default_address': defaultAddress?.toJson(),
       'orders': orders,
       'total_spend': totalSpend,
+      'ledger': ledger.toJson(),
       'aov': aov,
     };
   }

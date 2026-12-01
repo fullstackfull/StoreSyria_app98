@@ -308,15 +308,17 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             children: [
               Text(customer.name ?? 'no_name'.tr, style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.w800, color: textColor), maxLines: 1, overflow: TextOverflow.ellipsis),
               SizedBox(height: 14.h),
-              Row(
-                children: [
-                  Icon(Icons.trending_up_rounded, size: 16.sp, color: subColor),
-                  SizedBox(width: 6.w),
-                  Text('total_payments'.tr, style: TextStyle(fontSize: 13.sp, color: subColor)),
-                ],
-              ),
-              SizedBox(height: 4.h),
-              Text(customer.totalSpend ?? '0', style: TextStyle(fontSize: 26.sp, fontWeight: FontWeight.w800, color: textColor), maxLines: 1, overflow: TextOverflow.ellipsis),
+              /// P05-08 — THE HEADLINE IS LIFETIME VALUE, AND THE LABEL WAS WRONG BEFORE IT.
+              ///
+              /// This slot printed `customer.totalSpend` under `'total_payments'.tr` -- "Total
+              /// Payments" / "إجمالي المدفوعات". That is the name of a DIFFERENT figure.
+              /// `total_spend` is ORDER VALUE; money actually collected is
+              /// `ledger.payments_collected`, which the server has been sending and this client
+              /// has been dropping. So the merchant was reading order value as money received.
+              ///
+              /// Nothing moved server-side: `total_spend`, its saved segments and the API key are
+              /// unchanged, and it is still rendered below -- under its own name.
+              ..._ledgerHeadline(customer: customer, textColor: textColor, subColor: subColor),
               SizedBox(height: 18.h),
               Row(
                 children: [
@@ -324,6 +326,11 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                   Expanded(flex: 2,child: _summaryStat(icon: Icons.bar_chart_rounded, label: 'order_cost_avg'.tr, value: customer.aov ?? '0', textColor: textColor, subColor: subColor)),
                 ],
               ),
+
+              /// ORDER VALUE, under its own name, with the server's own hint for it.
+              /// `order_value_note` arrives in BOTH branches of `customerLedgerPayload()`, so it
+              /// is here even when the two money figures are withheld.
+              ..._orderValueRow(customer: customer, textColor: textColor, subColor: subColor),
             ],
           ),
         ),
@@ -404,6 +411,150 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
     );
     if (onTap == null) return content;
     return InkWell(borderRadius: BorderRadius.circular(16.r), onTap: onTap, child: content);
+  }
+
+  /// P05-08 — the lifetime-value headline, as zero, one or more lines.
+  ///
+  /// NULL IS NOT ZERO, AND THIS IS THE WHOLE POINT OF THE METHOD. `ledger.available` is false
+  /// when a figure was WITHHELD -- no ledger row, or money in several currencies, which the
+  /// server lists in the note and never adds together, and it is false if EITHER figure is
+  /// unreadable. The slot this replaced ended in `?? '0'`, which would state "this customer paid
+  /// nothing" in the most confident form the screen has. So when the figure is withheld the
+  /// WORD is a neutral "Not shown" and the server's own sentence is printed under it.
+  ///
+  /// THE NOTE AND THE PERIOD ARE THE SERVER'S STRINGS, never translated here: they are composed
+  /// per customer and name the other currencies and the amounts involved, so there is no fixed
+  /// string to put in `ar.dart` and a client-side copy would be a second, drifting statement of
+  /// a rule that already exists once. `ar`/`en` carry only the LABELS.
+  List<Widget> _ledgerHeadline({
+    required CustomerProfile customer,
+    required Color textColor,
+    required Color subColor,
+  }) {
+    final ledger = customer.ledger;
+    final shown = ledger.hasPaymentsCollected;
+
+    return <Widget>[
+      Row(
+        children: [
+          Icon(Icons.trending_up_rounded, size: 16.sp, color: subColor),
+          SizedBox(width: 6.w),
+          Flexible(
+            child: Text(
+              'lifetime_value'.tr,
+              style: TextStyle(fontSize: 13.sp, color: subColor),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (ledger.period != null) ...[
+            SizedBox(width: 6.w),
+            Flexible(
+              child: Text(
+                ledger.period!,
+                style: TextStyle(fontSize: 11.sp, color: subColor),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ],
+      ),
+      SizedBox(height: 4.h),
+      Text(
+        shown ? ledger.paymentsCollected! : 'figure_withheld'.tr,
+        style: TextStyle(
+          fontSize: shown ? 26.sp : 18.sp,
+          fontWeight: FontWeight.w800,
+          // A withheld figure is not a number and must not be dressed as one.
+          color: shown ? textColor : subColor,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      if (ledger.paymentsCollectedNote != null) ...[
+        SizedBox(height: 6.h),
+        Text(
+          ledger.paymentsCollectedNote!,
+          style: TextStyle(fontSize: 11.sp, color: subColor, height: 1.45),
+        ),
+      ],
+
+      /// `orders: 0` BESIDE A NON-ZERO FIGURE IS LEGITIMATE and is surfaced rather than hidden.
+      /// The customer has no order of their own; the money comes from guest orders billed to
+      /// their email address. A merchant who cannot see why the two numbers disagree will assume
+      /// one of them is broken, so the attribution is named.
+      if (ledger.explainsZeroOrders) ...[
+        SizedBox(height: 8.h),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+            decoration: BoxDecoration(
+              color: subColor.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(10.r),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.alternate_email_rounded, size: 11.sp, color: textColor),
+                SizedBox(width: 4.w),
+                Flexible(
+                  child: Text(
+                    'attributed_by_billing_email'.tr,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w600,
+                      color: textColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ];
+  }
+
+  /// P05-08 — ORDER VALUE keeps its shipped meaning, its API key and its saved segments. Only
+  /// its NAME on this screen changes, from the payments wording it never earned.
+  List<Widget> _orderValueRow({
+    required CustomerProfile customer,
+    required Color textColor,
+    required Color subColor,
+  }) {
+    final note = customer.ledger.orderValueNote;
+    final value = customer.totalSpend;
+
+    if (value == null || value.isEmpty) return const <Widget>[];
+
+    return <Widget>[
+      SizedBox(height: 16.h),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          'order_value'.tr,
+          style: TextStyle(fontSize: 12.sp, color: subColor),
+        ),
+      ),
+      SizedBox(height: 2.h),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          value,
+          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: textColor),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      if (note != null) ...[
+        SizedBox(height: 4.h),
+        Text(note, style: TextStyle(fontSize: 11.sp, color: subColor, height: 1.45)),
+      ],
+    ];
   }
 
   Widget _summaryStat({required IconData icon, required String label, required String value, required Color textColor, required Color subColor}) {
