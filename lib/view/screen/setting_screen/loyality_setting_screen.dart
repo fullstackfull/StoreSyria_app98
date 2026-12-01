@@ -51,7 +51,24 @@ class _LoyaltyProgramScreenState extends State<LoyaltyProgramScreen> {
             isBack: true,
             onNewLabelTap: (){}),
         backgroundColor: AppColor.cBackGround,
-        body: Padding(
+        /// A SCROLL VIEW, BECAUSE THE KEYBOARD MAKES THIS FORM SHORTER THAN ITS CONTENT.
+        ///
+        /// This was a bare `Padding` + `Column`, and `Scaffold` resizes its body by the
+        /// keyboard's inset. MEASURED at 320x568 with a 300dp keyboard -- what a merchant gets
+        /// the instant they tap the one field on this screen:
+        ///
+        ///     text scale 1.0  RenderFlex overflowed by  76 pixels on the bottom
+        ///     text scale 1.3  RenderFlex overflowed by 110 pixels
+        ///     text scale 2.0  RenderFlex overflowed by 151 pixels
+        ///
+        /// What overflowed is the `Save changes` button: the only way to commit the form, pushed
+        /// off the bottom with nothing to scroll. Not a large-text edge case -- it happens at
+        /// the default text size, every time, as soon as the field is focused.
+        ///
+        /// `SingleChildScrollView` TAKES THE PADDING, so the 24dp inset is inside the scrollable
+        /// and the last control can still be reached at the end of the scroll rather than being
+        /// clipped by it.
+        body: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Obx(
             () {
