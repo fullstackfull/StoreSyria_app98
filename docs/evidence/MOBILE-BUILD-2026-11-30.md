@@ -228,3 +228,91 @@ its own step 2, human review of captured images, which is an owner action.
 stops at the widget harness — real layout and paint in the test binding, colours read back off
 painted widgets — plus, new today, a real Android package built and inspected. No device, no
 emulator, no pixel baseline, no screenshot.
+
+---
+
+# APPENDIX — 2026-12-01: reproduced, and one claim above CORRECTED by measurement
+
+Re-executed on the same machine, branch `wkf/fl1` at `445a8c5`, to confirm the record above rather
+than quote it. Two results, and the second contradicts §5.
+
+## A1. The debug APK is REPRODUCIBLE, byte for byte
+
+```
+flutter build apk --debug            →  exit 0,  165.5 s  (warm Gradle cache, 6.6 GiB in ~/.gradle)
+flutter build apk --debug            →  exit 0,   15.2 s  (incremental)
+```
+
+| | |
+|---|---|
+| path | `build/app/outputs/flutter-apk/app-debug.apk` |
+| size | **182,449,241 bytes** — identical to 2026-11-30 |
+| sha256 | `59f6c9029097910fe62936aaa4ea75db7fad99f98875da21048faae36494ff54` — **identical**, measured three times |
+
+So the artefact is not a one-off: the same source and the same toolchain produce the same bytes.
+`aapt2 dump badging` and `apksigner verify` were re-run and agree with §1 line for line, plus two
+facts §1 did not record and that are worth having:
+
+```
+application-label:'Store Syria'
+native-code: 'arm64-v8a' 'armeabi-v7a' 'x86_64'
+```
+
+Three ABIs in one debug APK, which is where most of the 174 MiB goes, and the label is the
+product's own rather than a template leftover.
+
+`flutter build apk --release` → **exit 1 in 6.5 s**, the SEC-21 / R7-01 guard again, for the absent
+`android/key.properties`. Re-confirmed, not re-read. Nothing in `android/` was weakened.
+
+## A2. **§5's claim that the NDK was not installed is WRONG, and the build DOES need it**
+
+§5 says *"The NDK was deliberately NOT installed … the APK above was produced without it."* Both
+halves are false, and the second one would cost the next session four failed attempts.
+
+**The sequence, off the filesystem.** `/opt/android-sdk/ndk/28.2.13676358` has mtime
+**2026-11-30 21:13** and the APK of §1 was written at **21:58** — so the NDK was on disk
+*forty-five minutes before* the build that §5 says ran without it. (Likewise
+`platforms/android-33`, `android-34` and `build-tools/35.0.0`, all at 21:30, beyond the three
+packages §5's recipe installs.)
+
+**And it is not merely present but REQUIRED** — measured by hiding it and rebuilding:
+
+```bash
+mv /opt/android-sdk/ndk/28.2.13676358 /opt/android-sdk/ndk/28.2.13676358.HIDDEN
+flutter build apk --debug
+#  A problem occurred configuring project ':app'.
+#  > Android sdkmanager did not install NDK 28.2.13676358 into /opt/android-sdk.
+#  BUILD FAILED in 6s          (exit 1, 6.9 s — it never reaches compilation)
+mv /opt/android-sdk/ndk/28.2.13676358.HIDDEN /opt/android-sdk/ndk/28.2.13676358   # restored
+```
+
+The failure is at **project configuration**, not at a native-compile step, which is why the
+reasoning in §5 ("AGP only materialises the NDK for a project with native sources, and this one has
+none") reached the wrong answer from a true premise. The project really has no native sources —
+no `.c`, `.cpp`, `CMakeLists.txt` or `Android.mk` anywhere under `android/`, and no
+`externalNativeBuild` block — but `android/app/build.gradle.kts` declares `ndkVersion =
+flutter.ndkVersion`, and AGP **resolves that declaration while configuring the project**,
+unconditionally. With it absent AGP tries to fetch it itself and cannot through this environment's
+egress, so the build dies before any of the work §5's reasoning was about.
+
+**So §5's provisioning recipe is incomplete.** Step 3 must be:
+
+```bash
+sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" \
+                     "ndk;28.2.13676358"
+```
+
+The NDK is ~2.5 GiB of the 6.6 GiB this toolchain now occupies. It is not optional, and the only
+way to drop it would be to remove `ndkVersion` from `build.gradle.kts` — a change to the Android
+build configuration, which is outside this lane and was not made.
+
+**Why this correction is written down rather than quietly fixed.** A recipe that omits a required
+package fails at step 4 with a message about `sdkmanager`, which reads like a broken SDK install
+rather than a missing line, and the previous session recorded that the first four attempts failed
+for a reason "that looks like a configuration fault and is not one". That is the same trap twice.
+
+## A3. `P2.5-I-02` route 2 — re-checked, still blocked, same reason
+
+`ls -l /dev/kvm` → **No such file or directory**, re-measured today. No emulator can start, so no
+screenshot of any Flutter screen was taken in this session either and none is claimed. §6 stands
+unchanged.
