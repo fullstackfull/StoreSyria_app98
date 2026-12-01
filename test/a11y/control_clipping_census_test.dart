@@ -54,16 +54,31 @@ import '../support/screen_harness.dart';
 /// WHAT IT CANNOT SEE, stated rather than implied:
 ///   * a control hidden by PAINT ORDER rather than by a clip (something opaque drawn over it).
 ///     That needs a pixel comparison, i.e. the golden gate above.
-///   * **UNCLIPPED OVERFLOW, which is what `GAP-084`'s own ErrorState case turns out to be --
-///     measured here, and this census does NOT catch it.** The product wraps `ErrorState` in
-///     `SizedBox(height: MediaQuery.of(context).size.height * .5)` (or `* .6`), and that
-///     `SizedBox` has no `clipBehavior`, so it neither clips its child nor reports an overflow.
-///     Shrinking the live box to the gallery specimen's **210pt**, then to **60**, then to
-///     **20**, left this file green every time and threw no exception: the content simply paints
-///     outside its box and over whatever is beside it. So the 210pt retry-button defect is not a
-///     clip, it is unclipped overspill, and only a picture shows it. Named rather than
-///     approximated -- claiming this census covers it would turn a blind spot into a clean bill
-///     of health.
+///   * **A CONTROL SCROLLED BELOW THE FOLD, which is excluded above and is what `GAP-084`'s own
+///     ErrorState case really is.** That exclusion is deliberate -- a half-visible row is how a
+///     list is meant to look -- and the cost of it is named here rather than left implicit.
+///
+///     THE MECHANISM, measured rather than assumed, after a first draft of this note guessed
+///     wrong twice. `ErrorState` is a `CustomScrollView` with
+///     `SliverFillRemaining(hasScrollBody: false)` (`error_empty_state.dart`), so a box too
+///     short for it does NOT clip and does NOT overflow -- it SCROLLS, and the retry button goes
+///     below the fold. Shrinking the live box to 210, 60 and 20 points left this file green
+///     every time and threw nothing, and a separate transform-aware overspill probe over four
+///     screens x two states x four combinations found **zero** sites. The earlier guess in this
+///     comment -- "unclipped overspill, only a picture shows it" -- was wrong on both halves.
+///
+///     AND THE PRODUCT DOES NOT HAVE THE DEFECT. The 210 is a TEST SPECIMEN's constant
+///     (`component_gallery_capture_test.dart`), and this repository already knows: the golden
+///     file sets `kErrorStateBox = 300` and its own header explains that 210 clips the retry
+///     button. The live call sites use `MediaQuery.of(context).size.height * .5` and `* .6`, and
+///     because the component's own metrics are ScreenUtil-scaled they shrink with the surface:
+///     measured at 360x800, 360x640, 360x560 and 320x480, the retry control is INSIDE the
+///     viewport in every one -- tightest at 320x480, where it occupies 334-382 in a viewport of
+///     148-388, about 6pt of margin.
+///
+///     So there is no product instance to assert, which is why no below-the-fold scan was
+///     built: a scan whose teeth cannot be demonstrated on a real defect reads as coverage
+///     while proving nothing.
 ///   * a control scrolled out of view, which is correct behaviour and is excluded below.
 ///   * zero-opacity or zero-size controls, which are a different defect with a different test.
 ///   * anything on a screen this file does not mount. FOUR screens are covered -- customers,
