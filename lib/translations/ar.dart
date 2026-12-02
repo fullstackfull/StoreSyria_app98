@@ -706,28 +706,37 @@ const Map<String, String> ar = {
   'select_date_range': 'اختر الفترة الزمنية',
   'transaction_type': 'نوع العملية',
   'manual_deposit': 'إيداع يدوي',
-  'order_paid': 'دفع طلب',
-  'order_payment_reversed': 'إلغاء دفع طلب',
+  'order_paid': 'تم دفع الطلب',
+  'order_payment_reversed': 'تم عكس دفعة الطلب',
   'manual_withdrawal': 'سحب يدوي',
-  // GAP-270. The five remaining `store_wallet_transactions.type` values, phrased to match the
-  // four already in this file rather than freshly translated: this map glosses `withdraw` as
-  // سحب, `credit` as إيداع and `refund` as استرجاع, and `order_paid` / `order_payment_reversed`
-  // as the verbal-noun forms دفع طلب / إلغاء دفع طلب. The five below keep that shape so the
-  // card's type column reads as one set.
+  // GAP-270 / OWNER DECISION J12 — `store_wallet_transactions.type`, UNIFIED ON THE WEB PANEL'S
+  // WORDING. The divergence this block used to report is resolved, by ruling, not by preference:
+  // *"Unify wording on the approved web terminology."*
   //
-  // THE WEB MERCHANT'S ARABIC FOR THE SAME NINE TYPES IS PHRASED DIFFERENTLY and that divergence
-  // is reported rather than silently resolved here: resources/lang/ar.json in the Laravel
-  // repository spells them as completed actions (تم إلغاء الطلب, تم استرداد الطلب, تم دفع السحب,
-  // استرداد السحب) and uses استرداد where this map uses استرجاع. Only `withdrawal_request`
-  // agrees exactly (طلب سحب). Unifying the two is a copy decision for the owner; changing the
-  // four values already shipped here would be a silent re-wording of a screen under review.
-  'order_cancelled': 'إلغاء طلب',
-  'order_refunded': 'استرجاع طلب',
+  // WHAT CHANGED AND WHY IT IS A CHANGE OF REGISTER, not of translation. These values glossed the
+  // types as VERBAL NOUNS (دفع طلب, إلغاء طلب, استرجاع طلب) and used استرجاع for refund. The web
+  // panel's `resources/lang/ar.json` spells the same values as COMPLETED ACTIONS (تم دفع الطلب,
+  // تم إلغاء الطلب, تم استرداد الطلب) and uses استرداد throughout. A wallet transaction row is a
+  // thing that already happened, so the completed-action register is the correct one for a ledger
+  // — and a merchant who works from both surfaces had been reading two vocabularies for one
+  // ledger. SEVEN of these values moved; `withdrawal_request`, `sale` and `adjustment` already
+  // agreed exactly.
+  //
+  // `manual_deposit` and `manual_withdrawal` DELIBERATELY DO NOT MOVE: the web panel has no
+  // Arabic for either key at all, so there is no approved wording to follow and J12 does not
+  // authorise inventing one. They keep this app's إيداع يدوي / سحب يدوي.
+  //
+  // THE ENGLISH IS UNTOUCHED — it already matched the web's own keys byte for byte, which is why
+  // this is an Arabic-only change. Both halves are pinned, in both directions, by
+  // `test/translations/wallet_type_terminology_matches_web_test.dart`, which also fails if
+  // استرجاع reappears anywhere in this map.
+  'order_cancelled': 'تم إلغاء الطلب',
+  'order_refunded': 'تم استرداد الطلب',
   'withdrawal_request': 'طلب سحب',
-  'withdrawal_refund': 'استرجاع سحب',
-  'withdrawal_paid': 'دفع سحب',
+  'withdrawal_refund': 'استرداد السحب',
+  'withdrawal_paid': 'تم دفع السحب',
   'sale': 'بيع',
-  'refund': 'استرجاع',
+  'refund': 'استرداد',
   'adjustment': 'تسوية',
   "change_password": "تغيير كلمة المرور",
   "change_delivery_man_password": "تغيير كلمة مرور مندوب التوصيل",
