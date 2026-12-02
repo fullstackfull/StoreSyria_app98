@@ -1,5 +1,24 @@
 # Route 1, waves 4–5 — WHOLE SCREENS, as golden CANDIDATES awaiting human review
 
+> ## SUPERSEDED FOR REVIEW 2026-12-02 — AND EIGHT OF THESE SIXTEEN ARE STALE
+>
+> Go to `docs/evidence/route-1-baseline-candidates/`, which holds all 80 images of owner decision
+> `J51`'s review package. This directory stays as the record of what was found here.
+>
+> **Measured against a fresh capture on 2026-12-02, with Flutter 3.47.7:**
+>
+> | surface | differing pixels, each of the four combinations |
+> |---|---|
+> | `customers-screen` | **byte-identical** |
+> | `coupons-screen` | **byte-identical** |
+> | `products-screen` | **15.02% – 15.49%** |
+> | `orders-screen` | **31.26% – 31.82%** |
+>
+> This branch changed the product card's stock verdict and the order list after these were
+> exported. **Approving the eight stale ones would freeze pictures the app no longer draws** —
+> the same trap this project already hit once with the pre-framing-fix wave-1 candidates. Current
+> copies of all four surfaces are in the new package.
+
 **These sixteen images are candidates, not approved baselines.** Nothing in this directory is
 compared against on any push. A candidate becomes a baseline only when a person has looked at it
 and copied it into `test/golden/goldens/`; from that moment the ordinary blocking `flutter test`

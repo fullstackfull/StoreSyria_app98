@@ -1,5 +1,14 @@
 # Route 1 — golden CANDIDATES awaiting human review
 
+> ## SUPERSEDED FOR REVIEW 2026-12-02 — go to `../route-1-baseline-candidates/`
+>
+> Owner decision `J51` is a review of **all 80** images, and they are now together in one package:
+> `docs/evidence/route-1-baseline-candidates/`. These eight remain as the RECORD of the wave-1
+> re-export and of the five defects found by looking, which is why the file is kept rather than
+> deleted. **Re-measured 2026-12-02: all eight are byte-identical to a fresh capture**, so they are
+> current — they are simply 8 of 80 and reviewing them alone would leave 72 unreviewed. Nothing
+> here has been approved.
+
 **These eight images are candidates, not approved baselines.** Nothing in this directory is
 compared against on any push. A candidate becomes a baseline only when a person has looked at it
 and copied it into `test/golden/goldens/`; from that moment the ordinary blocking `flutter test`
