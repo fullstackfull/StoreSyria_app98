@@ -344,10 +344,14 @@ void main() {
 
         final String code = sourceWithoutComments(file.readAsStringSync());
 
-        /// A FILE THAT IS ENTIRELY COMMENTED OUT IS NOT A SURFACE. Three of them are --
+        /// A FILE THAT IS ENTIRELY COMMENTED OUT IS NOT A SURFACE. Three of them were --
         /// `bank_transfer_screen`, `cod_screen` and `stripe_screen`, 480 lines between them and
-        /// not one live statement. Without this they would read as surfaces with text inputs and
-        /// no scroll view, and somebody would be sent to drive a screen that cannot be mounted.
+        /// not one live statement. Without this they read as surfaces with text inputs and no
+        /// scroll view, and somebody would be sent to drive a screen that cannot be mounted.
+        /// **Those three were deleted on 2026-12-02 under owner decision `J50`/`I11`**, so this
+        /// guard currently excludes nothing -- and it stays, because it is the only thing between
+        /// the next commented-out draft and a fictional entry in this census.
+        /// `screen_state_census_test.dart` keeps the matching count at zero.
         if (code.trim().replaceAll(RegExp(r'\s'), '').isEmpty) continue;
         if (!textInput.hasMatch(code)) continue;
 

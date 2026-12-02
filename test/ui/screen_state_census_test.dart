@@ -170,23 +170,25 @@ const Map<String, ScreenKind> kScreenKinds = {
 
   // ---- dead: 100% commented out, so there is no screen here at all ----
   //
-  // `P06-07` carries these three and their three controllers: *"All six files are 100% commented
-  // out, 815 lines, 0 live. Reviving them exposes financial configuration, which Phase 2.5
-  // reserves."* Reproduced here, 2026-12-02: 152 + 159 + 169 lines of screen and 94 + 129 + 112 of
-  // controller, **815**, and `codeOnly()` leaves nothing but whitespace in any of them.
+  // THE SET IS NOW EMPTY, AND THE KIND STAYS. `P06-07` carried three screens here and their three
+  // controllers -- *"All six files are 100% commented out, 815 lines, 0 live. Reviving them
+  // exposes financial configuration"* -- and they were classified `dead` because they had
+  // PASSED THE FORM RULE ON THEIR COMMENTS: reading raw source credited all three with a loading
+  // state and with failure feedback from code that does not run.
   //
-  // THEY WERE CLASSIFIED `form` AND THEY PASSED THE FORM RULE ON THEIR COMMENTS. That is the whole
-  // reason this kind exists rather than the entry simply being corrected: a dead file is not a
-  // form with no feedback and it is not a fragment either, and calling it either one makes some
-  // rule either lie about it or be satisfied by prose. Measured both ways -- see `_read`.
+  // OWNER DECISION `J50` / `I11` answered that row on 2026-12-02: *"Payment gateway credential
+  // configuration remains web-only. Do not revive sensitive Flutter gateway editors under the
+  // current authentication model. Remove demonstrably dead commented files only after verifying
+  // zero live references."* All six were removed in that change, after a repository-wide search
+  // for every import, class name, route name and fixture reference found none live.
   //
-  // AND IT IS THE RATCHET P06-07 ACTUALLY NEEDS. Its next step is a product decision to REVIVE
-  // these files. The moment one of them has a live statement this classification fails, and
-  // whoever revived it has to say which states it owes -- which is the decision the row is asking
-  // for, arriving at the point of change instead of in a document.
-  'setting_screen/payment_setting_screen/bank_transfer_screen.dart': ScreenKind.dead,
-  'setting_screen/payment_setting_screen/cod_screen.dart': ScreenKind.dead,
-  'setting_screen/payment_setting_screen/stripe_screen.dart': ScreenKind.dead,
+  // THE KIND IS KEPT ON PURPOSE, because it is now a two-way ratchet with nothing parked in it:
+  // the count below must be ZERO, so a new entry here fails; and `kind != dead && isDead` below
+  // fails if a 100%-commented screen arrives classified as anything else. Either way a file that
+  // runs no code cannot sit in `lib/view/screen` reading as a promise. The CAPABILITY half of the
+  // ruling -- that no gateway credential editor comes back under any name -- is asserted by
+  // `test/security/flutter_gateway_credential_surface_test.dart`, which replaced the guard these
+  // three entries used to provide.
 
   // ---- fragments: no Scaffold of their own, so they cannot BE the blank page ----
   //
@@ -224,13 +226,17 @@ List<String> _screensOnDisk() {
 /// The screen's source WITH COMMENTS AND STRING LITERALS BLANKED OUT.
 ///
 /// THIS WAS RAW SOURCE UNTIL 2026-12-02 AND THREE SCREENS PASSED ON THEIR COMMENTS. The three
-/// gateway editors under `payment_setting_screen/` are 100% commented out -- 480 lines between
-/// them and not one live statement, which `P06-07` records as the reason reviving them is a
+/// gateway editors under `payment_setting_screen/` were 100% commented out -- 480 lines between
+/// them and not one live statement, which `P06-07` recorded as the reason reviving them was a
 /// product decision. Reading raw source credited all three with a loading state and with failure
 /// feedback **from the commented-out code**, so "every form screen reports failure somehow"
-/// passed for three files that contain no code. Measured: those three are the ONLY files in
-/// `lib/view/screen` whose verdict moves when comments are stripped, so this is a real
-/// correction and not a precaution.
+/// passed for three files that contain no code. Measured at the time: those three were the ONLY
+/// files in `lib/view/screen` whose verdict moves when comments are stripped.
+///
+/// **THE THREE ARE GONE** -- owner decision `J50`/`I11` answered `P06-07` *no* and they were
+/// deleted. The stripping stays, and is not a precaution either: it is what makes the `dead`
+/// count below enforceable at zero, because a new 100%-commented screen is only visible as such
+/// once its comments are blanked.
 String _read(String relative) =>
     codeOnly(File('$_screenDir/$relative').readAsStringSync());
 
@@ -343,10 +349,12 @@ void main() {
       );
       expect(
         countOf(ScreenKind.dead),
-        3,
-        reason: 'the number of 100%-commented-out files changed. P06-07 quotes six files and 815 '
-            'lines -- three screens here and their three controllers -- so a fourth, or a '
-            'revival, belongs in that row before it belongs here',
+        0,
+        reason: 'a 100%-commented-out screen is in `lib/view/screen` again. The three that used '
+            'to be here were the COD, Stripe and bank-transfer gateway editors, 480 lines with '
+            'no live statement, deleted under owner decision J50/I11; a file that runs no code '
+            'reads as a promise the product has not made. Delete it, or say which decision wants '
+            'it kept',
       );
     });
 
