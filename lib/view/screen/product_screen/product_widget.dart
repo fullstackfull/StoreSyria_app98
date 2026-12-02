@@ -78,10 +78,39 @@ Widget allProductsListItemWidget({
       ? warningColor
       : dangerColor;
 
+  // A FOUR-STATE ENUM READ BY A THREE-BRANCH TERNARY, AND THE FOURTH STATE LANDED ON THE WRONG
+  // ANSWER. This read:
+  //
+  //     isInStock ? 'in_stock'.tr : isBackorder ? 'on_backorder'.tr : 'out_of_stock'.tr
+  //
+  // so `StockState.inVariant` -- which is neither of the first two -- fell through to
+  // "Out of Stock". Both colour expressions below DO handle it, each beginning
+  // `(stockState == StockState.inVariant || isInStock)`, so the pill was painted in the brand
+  // accent and labelled unavailable: the colour said one thing and the words the opposite, on
+  // the same chip, for EVERY variant product in the catalogue and at any parent quantity.
+  //
+  // MEASURED BY RENDERING: `Multiple Variants · Out of Stock · Stock: -`, identical at parent
+  // stock 0 and 99, because neither number is consulted for a variant product. It survived
+  // because nothing in the suite had ever rendered a variant card -- `hasVariant` appeared in no
+  // test but `stock_state_parity_test`, which asserts only that `resolveStockState()` RETURNS
+  // this state, and no fixture carried `variant_product: 1`.
+  //
+  // The label is the one the price slot of this same card already uses (:368) and the one the
+  // manual-order picker now uses for this state (P4-F116), so the app has one word for it. It is
+  // already in both translation maps, so no Arabic copy is invented: a missing key would render
+  // ENGLISH on an Arabic screen rather than failing.
+  //
+  // THE COLOURS DELIBERATELY DO NOT MOVE. They were decisions (see P06-WS8-A11Y-01 below), and
+  // the variant case shares the in-stock foreground that was measured on a rendered screen --
+  // 7.00:1 light, 6.19:1 dark -- so only the false statement changes.
+  //
+  // Driven by test/ui/variant_product_card_status_test.dart.
   final String statusText = isInStock
       ? 'in_stock'.tr
       : isBackorder
       ? 'on_backorder'.tr
+      : stockState == StockState.inVariant
+      ? 'multiple_variants'.tr
       : 'out_of_stock'.tr;
 
   // P06-WS8-A11Y-01. THE LABEL IS NOT THE TINT, and it used to be.
