@@ -72,7 +72,9 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
-enum ScreenKind { collection, form, staticPage, fragment }
+import '../support/source_tree.dart';
+
+enum ScreenKind { collection, form, staticPage, fragment, dead }
 
 /// Every screen under `lib/view/screen`, classified. Keyed by path relative to that directory.
 const Map<String, ScreenKind> kScreenKinds = {
@@ -124,9 +126,9 @@ const Map<String, ScreenKind> kScreenKinds = {
   'setting_screen/email_setting_screen.dart': ScreenKind.form,
   'setting_screen/language_screen.dart': ScreenKind.form,
   'setting_screen/loyality_setting_screen.dart': ScreenKind.form,
-  'setting_screen/payment_setting_screen/bank_transfer_screen.dart': ScreenKind.form,
-  'setting_screen/payment_setting_screen/cod_screen.dart': ScreenKind.form,
-  'setting_screen/payment_setting_screen/stripe_screen.dart': ScreenKind.form,
+
+
+
   'setting_screen/store_setting_screen.dart': ScreenKind.form,
 
   // ---- static: no network, so no state to show ----
@@ -166,6 +168,26 @@ const Map<String, ScreenKind> kScreenKinds = {
   // `CircularProgressIndicator` is `PdfPreview`'s own rasteriser, not a fetch.
   'order_screen/invoice_pdf_view.dart': ScreenKind.staticPage,
 
+  // ---- dead: 100% commented out, so there is no screen here at all ----
+  //
+  // `P06-07` carries these three and their three controllers: *"All six files are 100% commented
+  // out, 815 lines, 0 live. Reviving them exposes financial configuration, which Phase 2.5
+  // reserves."* Reproduced here, 2026-12-02: 152 + 159 + 169 lines of screen and 94 + 129 + 112 of
+  // controller, **815**, and `codeOnly()` leaves nothing but whitespace in any of them.
+  //
+  // THEY WERE CLASSIFIED `form` AND THEY PASSED THE FORM RULE ON THEIR COMMENTS. That is the whole
+  // reason this kind exists rather than the entry simply being corrected: a dead file is not a
+  // form with no feedback and it is not a fragment either, and calling it either one makes some
+  // rule either lie about it or be satisfied by prose. Measured both ways -- see `_read`.
+  //
+  // AND IT IS THE RATCHET P06-07 ACTUALLY NEEDS. Its next step is a product decision to REVIVE
+  // these files. The moment one of them has a live statement this classification fails, and
+  // whoever revived it has to say which states it owes -- which is the decision the row is asking
+  // for, arriving at the point of change instead of in a document.
+  'setting_screen/payment_setting_screen/bank_transfer_screen.dart': ScreenKind.dead,
+  'setting_screen/payment_setting_screen/cod_screen.dart': ScreenKind.dead,
+  'setting_screen/payment_setting_screen/stripe_screen.dart': ScreenKind.dead,
+
   // ---- fragments: no Scaffold of their own, so they cannot BE the blank page ----
   //
   // Each of these renders inside one of the surfaces above, or inside a modal sheet raised from
@@ -199,7 +221,22 @@ List<String> _screensOnDisk() {
     ..sort();
 }
 
-String _read(String relative) => File('$_screenDir/$relative').readAsStringSync();
+/// The screen's source WITH COMMENTS AND STRING LITERALS BLANKED OUT.
+///
+/// THIS WAS RAW SOURCE UNTIL 2026-12-02 AND THREE SCREENS PASSED ON THEIR COMMENTS. The three
+/// gateway editors under `payment_setting_screen/` are 100% commented out -- 480 lines between
+/// them and not one live statement, which `P06-07` records as the reason reviving them is a
+/// product decision. Reading raw source credited all three with a loading state and with failure
+/// feedback **from the commented-out code**, so "every form screen reports failure somehow"
+/// passed for three files that contain no code. Measured: those three are the ONLY files in
+/// `lib/view/screen` whose verdict moves when comments are stripped, so this is a real
+/// correction and not a precaution.
+String _read(String relative) =>
+    codeOnly(File('$_screenDir/$relative').readAsStringSync());
+
+/// True when [relative] contains no statement outside a comment.
+bool _isEntirelyCommentedOut(String relative) =>
+    _read(relative).replaceAll(RegExp(r'\s'), '').isEmpty;
 
 bool _hasLoading(String src) =>
     RegExp(r'CircularProgressIndicator|Shimmer|isLoading|LoadingWidget').hasMatch(src);
@@ -216,8 +253,9 @@ bool _reportsFailure(String relative) {
     for (final f in Directory('lib/core/controller').listSync(recursive: true).whereType<File>()) {
       if (!f.path.endsWith('.dart')) continue;
       final csrc = f.readAsStringSync();
-      if (!csrc.contains('class $controller')) continue;
-      if (RegExp(r'SnackBar|snakBar|snackBar|showSnack|Toast').hasMatch(csrc)) return true;
+      final String ccode = codeOnly(csrc);
+      if (!ccode.contains('class $controller')) continue;
+      if (RegExp(r'SnackBar|snakBar|snackBar|showSnack|Toast').hasMatch(ccode)) return true;
     }
   }
   return false;
@@ -255,6 +293,23 @@ void main() {
 
       kScreenKinds.forEach((String path, ScreenKind kind) {
         final bool hasScaffold = _read(path).contains('Scaffold(');
+        final bool isDead = _isEntirelyCommentedOut(path);
+
+        // `dead` is tied to the bytes, both ways. A file with a live statement cannot hide here,
+        // and a file with none cannot be held to a rule about what a merchant sees.
+        if (kind == ScreenKind.dead && !isDead) {
+          miscast.add('$path is classified `dead` and has live statements. If it was revived, '
+              'classify it as a collection, a form or a staticPage -- which is the decision '
+              'P06-07 is waiting for -- and let the rules above apply to it');
+          return;
+        }
+        if (kind != ScreenKind.dead && isDead) {
+          miscast.add('$path contains no statement outside a comment, so it is `dead`. It was '
+              'classified `$kind`, and every rule below would then be satisfied by its '
+              'commented-out code');
+          return;
+        }
+        if (isDead) return;
 
         if (kind == ScreenKind.fragment && hasScaffold) {
           miscast.add('$path is classified `fragment` but builds its own Scaffold, so it IS a '
@@ -271,17 +326,27 @@ void main() {
       expect(miscast, isEmpty, reason: miscast.join('\n'));
 
       // And the counts, so a change to either population is announced rather than absorbed.
+      int countOf(ScreenKind kind) =>
+          kScreenKinds.values.where((ScreenKind k) => k == kind).length;
+
       expect(
-        kScreenKinds.values.where((ScreenKind k) => k != ScreenKind.fragment).length,
-        38,
+        countOf(ScreenKind.collection) + countOf(ScreenKind.form) + countOf(ScreenKind.staticPage),
+        35,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );
       expect(
-        kScreenKinds.values.where((ScreenKind k) => k == ScreenKind.fragment).length,
+        countOf(ScreenKind.fragment),
         10,
         reason: 'the number of fragments changed. A new one is fine; a new one that is really a '
             'surface is what the cross-check above exists to refuse',
+      );
+      expect(
+        countOf(ScreenKind.dead),
+        3,
+        reason: 'the number of 100%-commented-out files changed. P06-07 quotes six files and 815 '
+            'lines -- three screens here and their three controllers -- so a fourth, or a '
+            'revival, belongs in that row before it belongs here',
       );
     });
 
