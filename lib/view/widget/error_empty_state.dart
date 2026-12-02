@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../utils/colors.dart';
+import 'app_dialog.dart';
 
 
 class EmptyState extends StatelessWidget {
@@ -181,6 +182,28 @@ class ErrorState extends StatelessWidget {
                   SizedBox(height: 28.h),
 
                   if (onRetry != null)
+                    /* J51 / P2.5-A-04. THE GLYPH WAS `Colors.white` IN BOTH THEMES AND IT IS THE
+                       ONLY LABEL THIS CONTROL HAS -- no text, just a tooltip -- so WCAG 1.4.11's
+                       3:1 for a meaningful graphic is the bar. `AppColor.themeNavyBlueColor` is a
+                       process-global that `AppDarkTheme.darkColor()` reassigns, so the SAME two
+                       source lines paint `#335DA8` in light (white on it: 6.42:1, fine) and
+                       `#2AC3E5` in dark -- where white measures **2.09:1**. That is the one
+                       control a merchant has to find to get out of an error screen.
+
+                       Found by capturing the corrected error state for `J51`'s review package and
+                       reading the pixels: the light PNG carries 1350 pixels of `#335DA8`, the
+                       dark PNG carries ZERO of it, which is what exposed the second colour.
+
+                       `AppButton.labelFor()` is this repository's existing answer and is already
+                       used at other call sites: it returns whichever of white and the app's
+                       near-black ink contrasts better with the fill. On `#2AC3E5` that is the ink,
+                       at **8.65:1**; on `#335DA8` white still wins, so LIGHT IS UNCHANGED.
+
+                       NO FILL AND NO BRAND COLOUR MOVES. Repainting the fill would be a palette
+                       decision, and that one is carried to the owner as one package with
+                       GAP-269/271/272 -- so it is deliberately not taken here.
+                       `test/a11y/error_state_retry_control_fit_test.dart` measures all four
+                       combinations off the resolved tree. */
                     IconButton(
                       // Accessible name: this control has no visible text.
                       tooltip: 'retry'.tr,
@@ -188,7 +211,8 @@ class ErrorState extends StatelessWidget {
                       icon: Icon(Icons.refresh,size: 30.w,),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColor.themeNavyBlueColor,
-                        foregroundColor: Colors.white,
+                        foregroundColor:
+                            AppButton.labelFor(AppColor.themeNavyBlueColor),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(25.r),

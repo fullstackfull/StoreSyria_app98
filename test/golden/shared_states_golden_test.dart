@@ -35,10 +35,12 @@
 //                              Four live call sites showed the merchant no loader whatsoever.
 //
 // BOUNDED HEIGHTS ARE REQUIRED, NOT CHOSEN. `EmptyState` and `ErrorState` each build a
-// `CustomScrollView` with a `SliverFillRemaining` (`error_empty_state.dart:49`, `:127`): they are
-// full-viewport bodies, not inline blocks, and in an unbounded column they throw "Vertical viewport
-// was given unbounded height". The heights below are the ones `component_gallery_capture_test.dart`
-// already proved render, so the two evidence sets photograph the same box.
+// `CustomScrollView` with a `SliverFillRemaining` (`EmptyState.build`, `ErrorState.build`): they
+// are full-viewport bodies, not inline blocks, and in an unbounded column they throw "Vertical
+// viewport was given unbounded height". The heights come from `golden_harness.dart`'s
+// `kEmptyStateSpecimenBox` / `kErrorStateSpecimenBox`, which `component_gallery_capture_test.dart`
+// reads too, so the two evidence sets photograph the same box BY CONSTRUCTION rather than by two
+// files agreeing — which they did not.
 //
 // `pumpAndSettle` IS BANNED ON THE LOADER, and this is the trap that distinguishes this file from
 // the three golden files before it. `LoadingWidget` is a bare `CircularProgressIndicator`
@@ -66,25 +68,30 @@ import '../support/golden_harness.dart';
 // Symmetric, so it adds no direction signal of its own.
 const double kStateGutter = 12;
 
-// The bounded boxes the two full-viewport components are given.
+// THE BOUNDED BOXES THE TWO FULL-VIEWPORT COMPONENTS ARE GIVEN NOW LIVE IN ONE PLACE,
+// `kEmptyStateSpecimenBox` / `kErrorStateSpecimenBox` in `test/support/golden_harness.dart`,
+// AND THE REASON IS THE DEFECT OWNER DECISION `J51` ASKED TO HAVE CORRECTED FIRST.
 //
-// 190 FOR THE EMPTY STATE IS `component_gallery_capture_test.dart`'s, kept so the two evidence
-// sets photograph the same box. 300 FOR THE ERROR STATE IS NOT, AND THE REASON IS A DEFECT THIS
-// FILE'S FIRST CAPTURE FOUND IN ITSELF.
+// This file had already corrected itself to 300 — the note below is its own, kept because it is
+// the finding — while `component_gallery_capture_test.dart` went on passing 210. Two copies of
+// one figure, one of them stale, and the stale one is the one that wrote the evidence. Both now
+// read the shared constant, so there is no second copy left to drift, and
+// `test/a11y/error_state_retry_control_fit_test.dart` fails if a third appears.
 //
-// The gallery gives `ErrorState` 210, and 210 IS TOO SHORT: the component stacks a 90pt circle,
-// a 24pt gap, a 20sp heading, a 12pt gap, a two-line 15sp message, a 28pt gap and a round retry
-// `IconButton` (`error_empty_state.dart:133-192`), which comes to roughly 270. At 210 the
-// `SliverFillRemaining` is scrolled and the RETRY BUTTON IS CLIPPED — in the first four images
-// captured here only a blue crescent of it showed above the notice below. A baseline that froze
-// that would be pinning a framing the app never draws, and the control a merchant has to press to
-// recover would be the part missing from the picture.
+// THE ORIGINAL NOTE, with its numbers now MEASURED rather than estimated (that file, all four
+// combinations, identical in each):
 //
-// Worth recording beyond this file: the same 210 is in the gallery's own specimen, so
-// `evidence/flutter-components2-2026-11-10/`'s error-state captures clip the retry button too.
-// Not changed from here — that is a reviewed evidence set — but it is wrong in the same way.
-const double kEmptyStateBox = 190;
-const double kErrorStateBox = 300;
+//   The gallery gives `ErrorState` 210, and 210 IS TOO SHORT: the component stacks a 90pt circle,
+//   a 24pt gap, a 20sp heading, a 12pt gap, a 15sp message, a 28pt gap and a round retry
+//   `IconButton` (`ErrorState.build`), which comes to **252pt** exactly — "roughly 270" was the
+//   estimate. At 210 the `SliverFillRemaining` SCROLLS — it does not clip and it does not throw —
+//   and the retry control hangs **42.0pt** below the fold, so 6pt of a 48pt button is in the
+//   picture. That is the "blue crescent" the first capture here showed. A baseline that froze it
+//   would be pinning a framing the app never draws, and the control a merchant has to press to
+//   recover would be the part missing from the picture.
+//
+// At 300 the control renders at y 228..276 inside a 0..300 viewport — 24pt of clearance — and its
+// tap target measures 48.0 x 48.0, above the approved 44pt interaction-target floor.
 
 void main() {
   setUpAll(loadAppFonts);
@@ -126,12 +133,12 @@ void main() {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   SizedBox(
-                    height: kEmptyStateBox,
+                    height: kEmptyStateSpecimenBox,
                     child: EmptyState(message: 'no_orders_found'.tr),
                   ),
                   SizedBox(height: 8.h),
                   SizedBox(
-                    height: kErrorStateBox,
+                    height: kErrorStateSpecimenBox,
                     child: ErrorState(message: 'connection_failed'.tr, onRetry: () {}),
                   ),
                   SizedBox(height: 8.h),

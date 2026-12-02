@@ -157,6 +157,38 @@ ThemeData appTheme({required bool dark}) {
 /// the 360pt set alone cannot show whether a form goes two-up or a bar stops wrapping.
 const Size kGoldenTabletSize = Size(768, 1024);
 
+/// THE BOUNDED BOXES THE TWO FULL-VIEWPORT STATE COMPONENTS ARE GIVEN IN A SPECIMEN.
+///
+/// `EmptyState` and `ErrorState` each build a `CustomScrollView` with a
+/// `SliverFillRemaining(hasScrollBody: false)` (`lib/view/widget/error_empty_state.dart`), so they
+/// are full-viewport bodies rather than inline blocks: dropped into an unbounded column they throw
+/// *"Vertical viewport was given unbounded height"*, and dropped into a box SHORTER than their
+/// content they neither clip nor overflow -- they SCROLL, and whatever is at the bottom goes below
+/// the fold. In a live screen that is harmless, because the merchant can scroll. **In a static
+/// raster it means the control is simply not in the picture.**
+///
+/// THESE LIVE HERE BECAUSE TWO COPIES OF THE SAME FIGURE DRIFTED APART AND THE DIVERGENCE SHIPPED
+/// INTO EVIDENCE. `test/golden/shared_states_golden_test.dart` carried `kErrorStateBox = 300`
+/// *because* its first capture came back with only a blue crescent of the retry button showing,
+/// while `test/screens/component_gallery_capture_test.dart` went on passing **210** -- so every
+/// gallery capture that run writes for `flutter-component-states` shows an `ErrorState` whose
+/// retry control is below the fold and therefore absent from the image, and a reviewer approving
+/// it would freeze a defect the product does not have. Owner decision `J51` names exactly that
+/// correction as the thing to do before any baseline is looked at. (No such capture set is
+/// committed in this repository: `captureScreen()` writes only when `SS_CAPTURE_DIR` is set, so
+/// the affected images are whatever the last capture run produced.)
+///
+/// One constant, read by every specimen, is the structural half of that fix: the figure cannot
+/// drift again because there is no second copy to drift from.
+/// `error_state_retry_control_fit_test.dart` asserts the value is big enough, in all four
+/// combinations, and that no specimen hard-codes its own.
+///
+/// **NOT A PRODUCT CONSTRAINT.** The live call sites pass
+/// `MediaQuery.of(context).size.height * .5` / `* .6` and are measured safe down to 320x480.
+/// Nothing in `lib/` reads these.
+const double kEmptyStateSpecimenBox = 190;
+const double kErrorStateSpecimenBox = 300;
+
 void pinGoldenSurface(WidgetTester tester, {Size size = kGoldenDesignSize}) {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
