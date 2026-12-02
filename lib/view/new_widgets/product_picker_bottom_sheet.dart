@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:store_go_app/core/controller/product_controller/product_controller.dart';
 import 'package:store_go_app/core/model/product_model.dart';
+import 'package:store_go_app/core/stock/stock_state.dart';
 import '../widget/common_snak_bar_widget.dart';
 import 'network_image_widget.dart';
 
@@ -231,47 +232,116 @@ class _ProductPickerBottomSheetState extends State<ProductPickerBottomSheet> {
 
                         final product = list[index];
 
-                        final String stock = product.stockStatus ?? '';
+                        final productStock = product.productStock;
+                        final isTrack = (product.trackStock ?? 0) == 1;
+                        final hasVariant = (product.variantProduct ?? 0) == 1;
 
-                        Color getStockColor(String status) {
-                          switch (status) {
-                            case 'in_stock':
+                        // P4-F116 / P04-FL-02. THIS SHEET SPENT THE STALE COLUMN TWICE,
+                        // AND THE SECOND SPEND SOLD GOODS THAT WERE NOT THERE.
+                        //
+                        // It read `product.stockStatus` -- the stored `products.stock_status`
+                        // column -- unconditionally, exactly as the product list did before
+                        // P2-07-10. Here that was worse than a wrong label, because the same
+                        // value also drove the gate:
+                        //
+                        //     final String stock = product.stockStatus ?? '';
+                        //     final canSelect =
+                        //         stock == 'in_stock' || stock == 'on_backorder';
+                        //
+                        // `ProductStockService` decrements `product_stock` (and
+                        // `product_variants.stock`) with a conditional UPDATE and NEVER
+                        // recomputes `stock_status`, so a tracked product sold down to zero
+                        // still carries `in_stock`. This sheet therefore OFFERED the sale --
+                        // the merchant could put a sold-out product on a manual order while
+                        // the product list one screen over called it out of stock. The mirror
+                        // case cost them a real sale: a restocked product whose column still
+                        // said `out_of_stock` was refused.
+                        //
+                        // Driven in both directions by
+                        // test/ui/manual_order_picker_stock_test.dart, and measured on the
+                        // server by tests/Feature/Commerce/ManualOrderPickerStockFieldsTest,
+                        // which also pins the half that makes this fix possible at all: the
+                        // live figure is ALREADY on the wire, so no API change is needed.
+                        //
+                        // `resolveStockState()` is not a new rule -- it is the web's own rule
+                        // (`product/list.blade.php:115-129`), transcribed under P2-07-10 and
+                        // already used by the product list card and the product detail
+                        // screen. This sheet was the one surface that never adopted it.
+                        final stockState = resolveStockState(
+                          hasVariant: hasVariant,
+                          trackStock: isTrack,
+                          productStock: productStock,
+                          stockStatus: product.stockStatus,
+                          // The per-store setting, from `productlist`. The controller holds it
+                          // across list modes because it is a STORE setting and not a property
+                          // of any one response -- `searchProductsByName` does not send it, so
+                          // reading it off the row would silently reset the boundary to 0 the
+                          // moment the merchant typed in the search box.
+                          outOfStockThreshold:
+                              productController.outOfStockThreshold.value,
+                        );
+
+                        Color getStockColor(StockState state) {
+                          switch (state) {
+                            case StockState.inStock:
                               return Colors.green;
 
-                            case 'on_backorder':
+                            case StockState.onBackorder:
                               return Colors.orange;
 
-                            case 'out_of_stock':
-                            case '0':
+                            case StockState.outOfStock:
                               return Colors.red;
 
-                            default:
+                            // NEITHER GREEN NOR RED WOULD BE HONEST. The parent row of a
+                            // variant product carries the parent's own `product_stock`, which
+                            // is not its stock, and the real quantities live in
+                            // `product_variants` rows this endpoint does not send. Grey is the
+                            // sheet's existing neutral -- the `not_tracked` chip beside this
+                            // one already uses it -- and it claims nothing.
+                            case StockState.inVariant:
                               return Colors.grey;
                           }
                         }
 
-                        String getStockLabel(String status) {
-                          switch (status) {
-                            case 'in_stock':
+                        String getStockLabel(StockState state) {
+                          switch (state) {
+                            case StockState.inStock:
                               return 'in_stock'.tr;
 
-                            case 'on_backorder':
+                            case StockState.onBackorder:
                               return 'on_backorder'.tr;
 
-                            case 'out_of_stock':
-                            case '0':
+                            case StockState.outOfStock:
                               return 'out_of_stock'.tr;
 
-                            default:
-                              return status;
+                            // The same word the merchant already reads on the product list for
+                            // this product, where it replaces the price (`product_widget.dart`
+                            // :368). Reusing that key rather than minting one also means there
+                            // is no new Arabic string to go missing -- a missing key renders
+                            // the ENGLISH on an Arabic screen rather than failing.
+                            case StockState.inVariant:
+                              return 'multiple_variants'.tr;
                           }
                         }
 
-                        final stockColor = getStockColor(stock);
-                        final productStock = product.productStock;
-                        final isTrack = (product.trackStock ?? 0) == 1;
-                        final canSelect =
-                            stock == 'in_stock' || stock == 'on_backorder';
+                        // THE NUMBER IS SHOWN ONLY WHERE IT MEANS SOMETHING. The row used to
+                        // print "<label> ($productStock)" always, so an untracked product
+                        // whose quantity column nobody maintains read "In Stock (0)", and a
+                        // variant product read the parent's 0 while its variants were full.
+                        // The product list prints "Stock: -" for both of these cases
+                        // (`product_widget.dart` stockText), and this is the same rule.
+                        final bool quantityIsMeaningful =
+                            isTrack && stockState != StockState.inVariant;
+
+                        final stockColor = getStockColor(stockState);
+                        final stockLabel = getStockLabel(stockState);
+
+                        // Only OUT OF STOCK is refused. In stock and on backorder were
+                        // selectable before and stay so; a variant product stays selectable
+                        // too, because the app cannot tell whether its variants have stock and
+                        // refusing it would remove a working path from the manual-order flow
+                        // on a guess.
+                        final canSelect = stockState != StockState.outOfStock;
                         // ONE `Material` PER ROW, AND IT IS NOT DECORATION.
                         //
                         // `ListTile` paints its background and its ink splash on
@@ -341,7 +411,9 @@ class _ProductPickerBottomSheetState extends State<ProductPickerBottomSheet> {
                                       ),
                                     ),
                                     child: Text(
-                                      "${getStockLabel(stock)} ($productStock)",
+                                      quantityIsMeaningful
+                                          ? '$stockLabel ($productStock)'
+                                          : stockLabel,
                                       style: TextStyle(
                                         fontSize: 9,
                                         fontWeight: FontWeight.w700,

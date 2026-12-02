@@ -119,6 +119,33 @@ class ProductController extends GetxController implements StoreAware {
 
             currencySymbol.value = productModel?.data?.currencySymbol ?? '';
 
+            // P2-07-10 / P4-F116. THE THRESHOLD CAME FROM THE CACHE AND NEVER FROM HERE.
+            //
+            // This method lifted `currency_symbol` off the parsed response and nothing else, so
+            // `outOfStockThreshold` had exactly two writers: `_loadCachedProducts()` and two
+            // resets to 0. The field was therefore 0 on every path where no cache existed --
+            // a fresh install, any launch after storage was cleared, and, worst, immediately
+            // after `resetForStoreChange()`, which clears the cache and calls this method. That
+            // is precisely when the threshold changes.
+            //
+            // So the whole of P2-07-10's threshold limb was wired -- `ProductModelData` parses
+            // the key, `products_screen.dart` passes it to the card, `resolveStockState()`
+            // compares against it -- and on those paths the value compared was 0. A store with
+            // a threshold of 5 was told "In Stock" for 5 units where the web said "Out of
+            // stock": the disagreement P2-07-10 closed, surviving inside the fix for it. It was
+            // invisible because 0 is also this setting's own default, i.e. correct for every
+            // store that never changed it.
+            //
+            // Found by driving `test/ui/manual_order_picker_stock_test.dart`'s threshold case,
+            // which stayed red after the picker itself was fixed. Pinned in both directions by
+            // test/controllers/product_threshold_from_response_test.dart, whose cache case is a
+            // premise so that a later edit cannot "simplify" this back into a cache-only read.
+            //
+            // The `??` keeps the documented fallback: an older server that does not send the
+            // key behaves exactly as it always did.
+            outOfStockThreshold.value =
+                productModel?.data?.outOfStockThreshold ?? 0;
+
             final newProducts = productModel?.data?.data ?? <ProductData>[];
 
             if (page == 1) {
