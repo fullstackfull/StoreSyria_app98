@@ -10,6 +10,7 @@ import 'package:store_go_app/utils/text_style.dart';
 import 'package:store_go_app/view/widget/common_appbar_widget.dart';
 import 'package:store_go_app/view/screen/product_screen/add_rating_screen.dart';
 import 'package:store_go_app/view/widget/common_space_divider_widget.dart';
+import 'package:store_go_app/core/controller/product_controller/product_controller.dart';
 import 'package:store_go_app/core/controller/product_controller/product_detail_controller.dart';
 import 'package:store_go_app/core/controller/product_controller/add_review_controller.dart';
 import '../../../core/model/product_model.dart';
@@ -567,17 +568,36 @@ class _ProductDetailScreenState
 
     // P2-07-10. THE SAME RULE AS THE LIST CARD AND THE WEB. This screen read `stock_status`
     // unconditionally too, and that column is never recomputed when stock drains through an
-    // order -- so a sold-out tracked product was labelled In stock here as well. The threshold
-    // is not available on this screen (the detail response does not carry it), so 0 is used,
-    // which is the setting's own default and the value for any store that has not changed it.
-    // A store with a non-zero threshold therefore still sees the list card as authoritative;
-    // recorded rather than guessed, because inventing a threshold would be worse than using the
-    // default.
+    // order -- so a sold-out tracked product was labelled In stock here as well.
+    //
+    // THE THRESHOLD LIMIT RECORDED HERE IS LIFTED, AND IT WAS HONEST WHEN IT WAS WRITTEN. This
+    // comment used to say the threshold "is not available on this screen (the detail response
+    // does not carry it), so 0 is used [...] A store with a non-zero threshold therefore still
+    // sees the list card as authoritative". True at the time: `outOfStockThreshold` was only
+    // ever written by a read of the GetStorage cache, so on a first run there was nothing to
+    // read. P4-F116 fixed that -- `getProductData()` now lifts `out_of_stock_threshold` off the
+    // `productlist` response onto the controller -- and the value is a per-STORE setting rather
+    // than a property of any one response, so the controller is its right holder and this screen
+    // can simply read it. No API change and no new key on the detail response.
+    //
+    // WHAT THE LIMIT WAS COSTING: a store with a threshold of 5 and a product at 5 units saw
+    // "Out of stock" on the list card and "In stock" here, one tap apart -- two surfaces of the
+    // same app disagreeing about the same product, which is the defect class G7 was raised to
+    // end.
+    //
+    // `isRegistered` rather than a bare `Get.find`: this screen is only ever pushed from
+    // `products_screen.dart`, where the controller certainly exists, but a screen that takes its
+    // product as a constructor argument is one route table away from being reachable without it,
+    // and a `Get.find` miss throws. An absent controller gives null, which `resolveStockState()`
+    // already reads as this setting's own default of 0 -- exactly what this screen did before.
     final stockState = resolveStockState(
       hasVariant: (product.variantProduct ?? 0) == 1,
       trackStock: isTrackStock,
       productStock: product.productStock,
       stockStatus: stockStatus,
+      outOfStockThreshold: Get.isRegistered<ProductController>()
+          ? Get.find<ProductController>().outOfStockThreshold.value
+          : null,
     );
 
     final bool isInStock = stockState == StockState.inStock;
@@ -609,11 +629,28 @@ class _ProductDetailScreenState
       stockColor =
       const Color(0xFFEF6C00);
     } else {
-      stockIcon =
-          Icons.help_outline_rounded;
-      stockLabel = stockStatus.isEmpty
-          ? 'unknown'.tr
-          : stockStatus;
+      // `StockState.inVariant`, AND NOTHING ELSE REACHES HERE. The chain above covers the other
+      // three states `resolveStockState()` can return, so this branch had exactly one caller --
+      // and it printed `stockStatus`, the RAW lower-cased column defaulted to `'in_stock'`
+      // thirty lines up. Opening any variant product's detail screen therefore showed the
+      // merchant the literal identifier `in_stock` in a grey pill, in BOTH languages: the
+      // raw-identifier failure `translation_keys_test` exists to prevent, arriving by a path
+      // that file cannot see, because it is not a `.tr` call at all.
+      //
+      // `'unknown'.tr` was UNREACHABLE and that was measured rather than assumed before it was
+      // removed: `stockStatus.isEmpty` needs the payload to send an empty string, and an empty
+      // string on an untracked product hits `resolveStockState()`'s own `default:` and comes
+      // back `inStock`. `product_detail_stock_card_test` pins that, so if a later change to the
+      // state machine makes a fifth state or a different default reach here, a case says so
+      // instead of this label quietly becoming wrong.
+      //
+      // The label is the one the list card's pill and the manual-order picker both use for this
+      // state, already in both translation maps. Grey because the app cannot see a variant
+      // product's stock at all -- the parent row's `product_stock` is not its stock and neither
+      // this response nor `productlist` sends the `product_variants` rows that hold the real
+      // figures -- so neither the green nor the red of the three branches above would be true.
+      stockIcon = Icons.tune_rounded;
+      stockLabel = 'multiple_variants'.tr;
       stockColor = Colors.grey;
     }
 
