@@ -688,8 +688,14 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
     );
   }
 
+  // FOUR CALL SITES, ONE NAME. This little black circle is drawn over the cover image and
+  // over every sub-image, existing and newly picked -- so one unnamed control was four
+  // unnamed controls on the form, and the only way to undo an image choice.
   Widget _removeImageButton({required VoidCallback onTap}) {
-    return GestureDetector(
+    return Semantics(
+      button: true,
+      label: 'remove_image'.tr,
+      child: GestureDetector(
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.all(4.w),
@@ -701,6 +707,7 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
           ],
         ),
         child: Icon(Icons.close, size: 14.sp, color: Colors.white),
+      ),
       ),
     );
   }
@@ -909,7 +916,14 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _requiredLabel("cover_image".tr, textColor),
-        GestureDetector(
+        // THE WHOLE DOTTED BOX IS THE PICKER, and it carries no text of its own once an image
+        // has been chosen -- the placeholder's "choose files" caption is replaced by the
+        // picture. So the control announced nothing exactly when a merchant most needs to know
+        // what tapping it would do.
+        Semantics(
+          button: true,
+          label: 'choose_cover_image'.tr,
+          child: GestureDetector(
           onTap: () async {
             final path = await addProductController.pickImage();
             if (path != null) {
@@ -996,10 +1010,14 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
               ),
             ),
           ),
+          ),
         ),
         verticalSpace(20.h),
         _requiredLabel("sub_images".tr, textColor),
-        GestureDetector(
+        Semantics(
+          button: true,
+          label: 'add_product_images'.tr,
+          child: GestureDetector(
           onTap: () async {
             await addProductController.getImages();
           },
@@ -1112,6 +1130,7 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
                 ),
               ),
             ),
+          ),
           ),
         ),
       ],

@@ -115,8 +115,17 @@ simpleAppBar({
                 if (isBack)
                   horizontalSpace(10),
 
+                // THE SCREEN'S NAME IS A HEADING, AND THAT IS WHAT MAKES IT REACHABLE.
+                // TalkBack's and VoiceOver's "next heading" gesture is how a screen-reader
+                // user skips the chrome and finds out where they are; with no heading on the
+                // surface the only way to that sentence is to swipe through every node before
+                // it. `header: true` paints nothing and changes no layout -- it sets one flag
+                // on the node the `Text` already produces. 28 screens use this bar, so this
+                // single site gives all of them a landmark.
                 Expanded(
-                  child: Text(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -128,6 +137,7 @@ simpleAppBar({
                         : pMedium18.copyWith(
                       color: textColor,
                     ),
+                  ),
                   ),
                 ),
               ],

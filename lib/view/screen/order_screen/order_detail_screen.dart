@@ -2451,8 +2451,15 @@ class _NoteCard extends StatelessWidget {
                 ),
               ),
 
+              // THE ONE DESTRUCTIVE CONTROL ON A NOTE, and it was icon-only with no name --
+              // a screen-reader user was offered an unnamed button beside each of their own
+              // notes. `delete_note` is already in both maps and is the words the sheet that
+              // confirms the deletion uses.
               if (!isSystemNote)
-                GestureDetector(
+                Semantics(
+                  button: true,
+                  label: 'delete_note'.tr,
+                  child: GestureDetector(
                   onTap: onDelete,
                   child: Container(
                     width: 32.w,
@@ -2469,6 +2476,7 @@ class _NoteCard extends StatelessWidget {
                       color:
                       const Color(0xFFC62828),
                     ),
+                  ),
                   ),
                 ),
             ],
