@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/helper.dart';
+import 'package:store_go_app/utils/plural.dart';
 import 'package:store_go_app/utils/text_style.dart';
 import 'package:store_go_app/core/model/notification_model.dart';
 import 'package:store_go_app/core/controller/notification_controller/notification_controller.dart';
@@ -172,7 +173,10 @@ class _NotificationScreenState extends State<NotificationScreen> with AutomaticK
                 Obx(() {
                   final count = notificationController.notificationList.length;
                   return Text(
-                    '$count notification${count == 1 ? '' : 's'}',
+                    // P06-WS8-I18N -- see utils/plural.dart: Arabic has six CLDR
+                    // categories and the dual is obligatory. This was English
+                    // pluralisation, so the Arabic screen printed `5 notifications`.
+                    notificationCountLabel(count),
                     style: pRegular12.copyWith(color: _subTextColor(isDark)),
                   );
                 }),

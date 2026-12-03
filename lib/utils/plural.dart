@@ -112,3 +112,11 @@ String trPluralCount(String baseKey, int count) {
 /// they are everywhere else in this app's numbers (prices, stock figures); only `DateFormat` emits
 /// Arabic-Indic digits, and changing that convention is a wider decision than this one string.
 String itemCountLabel(int count) => trPluralCount('items_count', count);
+
+/// `3 إشعارات` · `إشعاران` · `3 notifications` — the count under the notifications heading.
+///
+/// The notification screen built this itself as `'$count notification${count == 1 ? '' : 's'}'`,
+/// which is English pluralisation compiled into a bilingual app: the Arabic screen printed
+/// `5 notifications`. It is the only counted label in the app that did not come through here.
+String notificationCountLabel(int count) =>
+    trPluralCount('notifications_count', count);

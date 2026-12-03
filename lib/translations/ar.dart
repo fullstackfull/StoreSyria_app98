@@ -929,6 +929,20 @@ const Map<String, String> ar = {
   "items_count_few": "{0} عناصر",
   "items_count_many": "{0} عنصرًا",
   "items_count_other": "{0} عنصر",
+  // ----------------------------------------------------------------------------------------------
+  // PLURAL FORMS for the notification count. The notification screen printed
+  // `'$count notification${count == 1 ? '' : 's'}'` -- hardcoded ENGLISH pluralisation, so the
+  // Arabic screen read `5 notifications`. إشعار / إشعارات are the web panel's own terms
+  // (resources/lang/ar.json), sourced the same way J12 sourced the wallet vocabulary; the dual
+  // إشعاران and the 11-99 accusative إشعارًا follow إشعار's regular pattern, identical to عنصر's
+  // above. The panel could not have supplied those two: it pluralises simply (`:n إشعارات`).
+  // ----------------------------------------------------------------------------------------------
+  "notifications_count_zero": "لا إشعارات",
+  "notifications_count_one": "إشعار واحد",
+  "notifications_count_two": "إشعاران",
+  "notifications_count_few": "{0} إشعارات",
+  "notifications_count_many": "{0} إشعارًا",
+  "notifications_count_other": "{0} إشعار",
   // SUPPORT-002 -- مساعدة سياقية وإعلانات. انظر ملاحظة en.dart: هذه مفاهيم جديدة
   // وصياغتها مطابقة عن قصد لصياغة لوحة الويب، ولم يُعَد صوغ أي نص مُسلَّم سابقاً.
   'announcements': 'إعلانات',

@@ -905,6 +905,18 @@ const Map<String, String> en = {
   "items_count_few": "{0} Items",
   "items_count_many": "{0} Items",
   "items_count_other": "{0} Items",
+  // ----------------------------------------------------------------------------------------------
+  // PLURAL FORMS for the notification count. Six keys, like items_count above, because
+  // translation_keys_test.dart fails any key defined on one side only and English must stay
+  // symmetrical with Arabic. English selects only `one` and `other`; the other four are
+  // unreachable copy, pinned by the test so they cannot rot into placeholders.
+  // ----------------------------------------------------------------------------------------------
+  "notifications_count_zero": "{0} notifications",
+  "notifications_count_one": "{0} notification",
+  "notifications_count_two": "{0} notifications",
+  "notifications_count_few": "{0} notifications",
+  "notifications_count_many": "{0} notifications",
+  "notifications_count_other": "{0} notifications",
   // SUPPORT-002 -- contextual help and platform announcements.
   //
   // DELIBERATELY THE SAME WORDS AS THE WEB PANEL'S ARABIC for every one of these
