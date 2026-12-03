@@ -219,8 +219,9 @@ const List<String> coveredUiFiles = <String>[
 ///    A wrapper on the bar cannot be written blind -- whether the wrapper's label reaches the
 ///    stars or replaces them depends on how that package's nodes merge, which is a question
 ///    only a driven tree can answer. `product_detail_screen.dart` has the largest remaining
-///    icon count on one surface (14) and no unnamed tappable among them, so what is left there
-///    is a judgement about which of its images are content, not a missing name.
+///    icon count on one surface -- MEASURED 12, against 2 for the next -- and no unnamed
+///    tappable among them, so what is left there is a judgement about which of its images are
+///    content, not a missing name.
 const List<String> uncoveredUiFiles = <String>[
     'lib/store_go.dart',
     'lib/view/new_widgets/convert_to_ago.dart',
@@ -273,6 +274,7 @@ const List<String> headerlessByDesign = <String>[
 /// The keys this sweep uses as accessible names -- spoken, never painted.
 const List<String> accessibleNameKeys = <String>[
   'back',
+  'clear_search',
   'close',
   'delete_note',
   'edit',
