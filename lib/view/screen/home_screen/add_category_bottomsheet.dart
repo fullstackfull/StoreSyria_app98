@@ -226,7 +226,11 @@ class _AddNewCategoriesWidgetState extends State<AddNewCategoriesWidget>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              // A MODAL SHEET IS A ROUTE, so a screen-reader user arrives with only what the
+              // sheet carries. This line is its name.
+              Semantics(
+                header: true,
+                child: Text(
                 widget.isUpdate
                     ? 'edit_category'.tr
                     : 'add_category'.tr,
@@ -234,6 +238,7 @@ class _AddNewCategoriesWidgetState extends State<AddNewCategoriesWidget>
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: textColor,
+                ),
                 ),
               ),
 

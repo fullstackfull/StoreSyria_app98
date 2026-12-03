@@ -118,12 +118,17 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
       backgroundColor: isDark ? DarkThemeColor.cBackGround : AppColor.cBackGround,
       elevation: 0,
       scrolledUnderElevation: 0,
-      title: Text(
+      // THE SCREEN'S OWN NAME. This screen rolls its own `AppBar` rather than using
+      // `simpleAppBar`, so it does not inherit that bar's heading.
+      title: Semantics(
+        header: true,
+        child: Text(
         'announcements'.tr,
         style: pSemiBold18.copyWith(
           color: isDark ? DarkThemeColor.cText : AppColor.cText,
         ),
         overflow: TextOverflow.ellipsis,
+        ),
       ),
       actions: [
         IconButton(

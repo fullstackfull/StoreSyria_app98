@@ -259,7 +259,12 @@ Widget exchangeRateItemCard({
 
           const SizedBox(width: 6),
 
-          InkWell(
+          // ONE OF TWO ICON-ONLY CONTROLS ON EVERY RATE ROW. The sheet it opens is named
+          // `edit_exchange_rate` in both maps already, so the control and the sheet agree.
+          Semantics(
+            button: true,
+            label: 'edit_exchange_rate'.tr,
+            child: InkWell(
             onTap: () {
               showEditExchangeRateSheet(
                 context: context,
@@ -284,6 +289,7 @@ Widget exchangeRateItemCard({
                 color: AppColor.themeGreenColor,
               ),
             ),
+          ),
           ),
 
           const SizedBox(width: 6),

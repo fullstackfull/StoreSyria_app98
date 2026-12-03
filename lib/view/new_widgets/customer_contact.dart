@@ -139,7 +139,15 @@ class CustomerContactActions extends StatelessWidget {
     final tone = isDark && isNavy ? const Color(0xFF8FB0E0) : accent;
 
     // زر كبسولة أفقي: أيقونة ونص جنب بعض بلون الإجراء
-    return Material(
+    //
+    // EACH OF THESE LEAVES THE APP -- a dialler, WhatsApp, a mail client -- and each was a
+    // pill of coloured text that announced itself as text. The name was never missing (the
+    // pill paints "Call", "WhatsApp", "Email"); what was missing was `button`, so nothing
+    // told a screen-reader user that these three words do something, let alone something
+    // that switches app.
+    return Semantics(
+      button: true,
+      child: Material(
       color: tone.withValues(alpha: isDark ? 0.14 : 0.10),
       shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
@@ -185,6 +193,7 @@ class CustomerContactActions extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

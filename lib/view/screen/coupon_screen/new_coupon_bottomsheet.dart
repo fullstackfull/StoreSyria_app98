@@ -200,7 +200,10 @@ class _AddNewCouponWidgetState extends State<AddNewCouponWidget>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              // A MODAL SHEET IS A ROUTE; this line is its name.
+              Semantics(
+                header: true,
+                child: Text(
                 widget.isUpdate
                     ? 'edit_coupon'.tr
                     : 'add_coupon'.tr,
@@ -208,6 +211,7 @@ class _AddNewCouponWidgetState extends State<AddNewCouponWidget>
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: textColor,
+                ),
                 ),
               ),
 

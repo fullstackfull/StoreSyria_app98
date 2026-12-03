@@ -24,13 +24,19 @@ Widget buildAppTitleRow(String date,BuildContext context) {
   return Row(
     crossAxisAlignment: CrossAxisAlignment.center,
     children: [
+      // THE DASHBOARD'S NAME. `home_screen.dart` draws no app bar -- it is the first tab of
+      // the shell -- so this row is the screen's title and it is the only candidate for its
+      // heading.
       Expanded(
-        child: Text(
+        child: Semantics(
+          header: true,
+          child: Text(
           "Dashboard".tr,
           style: pBold24.copyWith(
             fontSize: 24.sp,
             height: 1.2,
             color: isDark ? Colors.white : AppColor.themeNavyBlueColor,
+          ),
           ),
         ),
       ),

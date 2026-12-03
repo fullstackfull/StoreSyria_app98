@@ -214,7 +214,11 @@ class OnboardingScreen extends StatelessWidget {
             child: _buildAnimatedIllustration(page.lottiePath, isDark, accent),
           ),
           SizedBox(height: 28.h),
-          Text(
+          // EACH PAGE OF THE CAROUSEL IS A SURFACE OF ITS OWN, and its title is the only
+          // thing that distinguishes one from the next. There is no app bar here.
+          Semantics(
+            header: true,
+            child: Text(
             page.title.tr,
             style: pBold24.copyWith(
               color: titleColor,
@@ -222,6 +226,7 @@ class OnboardingScreen extends StatelessWidget {
               height: 1.3,
             ),
             textAlign: TextAlign.center,
+            ),
           ),
           SizedBox(height: 12.h),
           // خط صغير بلون الصفحة تحت العنوان

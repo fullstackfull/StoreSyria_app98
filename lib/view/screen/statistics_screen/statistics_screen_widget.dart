@@ -207,9 +207,15 @@ class GlassCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    // EVERY CARD ON THE STATISTICS SCREEN IS ONE OF THESE, so this single
+                    // site turns a flat wall of figures into a surface a screen reader can
+                    // navigate card by card.
+                    Semantics(
+                      header: true,
+                      child: Text(
                       title,
                       style: pBold14.copyWith(color: Glass.textPrimary(context)),
+                      ),
                     ),
                     if (subtitle != null) ...[
                       verticalSpace(3),
@@ -288,10 +294,18 @@ class _EmptyChart extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: height,
+      // "NO DATA" REPLACES A CHART, which is a change of content a screen reader is not
+      // told about unless the replacement announces itself. `EmptyState` and `ErrorState`
+      // (`error_empty_state.dart`) already carry `liveRegion: true, container: true`; this is
+      // the same shape, for the chart-sized version of the same event.
       child: Center(
-        child: Text(
+        child: Semantics(
+          liveRegion: true,
+          container: true,
+          child: Text(
           'No data'.tr,
           style: pRegular12.copyWith(color: Glass.textMuted(context)),
+          ),
         ),
       ),
     );
@@ -344,9 +358,12 @@ class StatisticsHeroCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    Semantics(
+                      header: true,
+                      child: Text(
                       'Overview'.tr,
                       style: pBold14.copyWith(color: Glass.textPrimary(context)),
+                      ),
                     ),
                     verticalSpace(4),
                     Text(

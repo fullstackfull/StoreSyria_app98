@@ -633,12 +633,19 @@ class CommonStatusBadge extends StatelessWidget {
     /// the badge with no `onTap` is content, it is the shape the order LIST draws many times per
     /// screen, and padding every row's badge to 48dp would change a layout nobody asked to
     /// change. The pill keeps its 31 either way.
-    return GestureDetector(
+    // THE NAME COMES FROM `badge`, which paints the status word -- so this control was
+    // named all along and was still not announced as a control. Only this branch gets
+    // `button`, for the same reason only this branch gets the 48dp target: the badge
+    // without an `onTap` is content, drawn many times per screen in the order list.
+    return Semantics(
+      button: true,
+      child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: SizedBox(
         height: kMinInteractiveDimension,
         child: Center(child: badge),
+      ),
       ),
     );
   }

@@ -56,7 +56,14 @@ Widget settingCard({
   required bool isDark,
   required Function() function,
 }) {
-  return Material(
+  // A CARD THAT NAVIGATES, AND THE ONLY THING THAT SAID SO WAS A CHEVRON. The card's own
+  // note two screens up calls that chevron "the signal that the card is a navigation target"
+  // -- and an `Icon` with no `semanticLabel` contributes no label, so the signal was visual
+  // only. The name is already there (the card paints its title); `button: true` is what says
+  // it can be pressed.
+  return Semantics(
+    button: true,
+    child: Material(
     color: Colors.transparent,
     child: InkWell(
       onTap: function,
@@ -167,6 +174,7 @@ Widget settingCard({
         ),
       ),
     ),
+    ),
   );
 }
 
@@ -176,7 +184,10 @@ Widget settingWidget({
   required bool isDark,
   required Function() function,
 }) {
-  return Material(
+  // Same card language, same repair: a settings row that opens another screen.
+  return Semantics(
+    button: true,
+    child: Material(
     color: Colors.transparent,
     child: InkWell(
       onTap: function,
@@ -224,6 +235,7 @@ Widget settingWidget({
           ],
         ),
       ),
+    ),
     ),
   );
 }

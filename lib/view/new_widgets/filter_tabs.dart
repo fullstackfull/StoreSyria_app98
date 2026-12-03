@@ -58,7 +58,23 @@ Widget orderStatusTabsWidget({
     /// reason (pinned by `screen_accessibility_guidelines_test.dart`). `HitTestBehavior.opaque`
     /// is what makes the new, transparent margin answer a tap rather than letting it through to
     /// whatever is behind.
-    return GestureDetector(
+    /// WHICH ORDERS AM I LOOKING AT? THE ANSWER WAS A COLOUR.
+    ///
+    /// The active tab is distinguished ONLY by its navy fill and white text -- there is no
+    /// check, no underline and no word that differs -- so every one of these ten tabs reached
+    /// a screen reader as the same thing: a button with the status name on it. A merchant
+    /// using TalkBack could not tell which filter was applied, on the one control that decides
+    /// which orders the list shows.
+    ///
+    /// `selected:` is the flag both platforms already speak: TalkBack appends "selected" and
+    /// VoiceOver its own equivalent. `inMutuallyExclusiveGroup: true` is accurate as well --
+    /// exactly one of the ten is ever active -- and it is what makes Android announce them as
+    /// a radio group rather than ten unrelated buttons.
+    return Semantics(
+      selected: active,
+      inMutuallyExclusiveGroup: true,
+      button: true,
+      child: GestureDetector(
       onTap: () => onChanged(index),
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
@@ -80,6 +96,7 @@ Widget orderStatusTabsWidget({
             ),
           ),
         ),
+      ),
       ),
     );
   }

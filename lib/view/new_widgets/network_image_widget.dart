@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 
 Widget productNetworkImage({
@@ -16,12 +17,18 @@ Widget productNetworkImage({
 }) {
   final url = imageUrl.trim();
 
+  // "NO PICTURE" AND "THE PICTURE DID NOT LOAD" ARE DIFFERENT FACTS, and both were silent.
+  // This helper draws a product's image on the product list, the picker sheets and the order
+  // lines; when the url is empty or the fetch fails the only thing on screen is an outline
+  // glyph, and an `Icon` with no `semanticLabel` contributes no label, so a merchant using a
+  // screen reader met a blank. The two states keep their two different words.
   if (url.isEmpty) {
     return Container(
       width: width,
       height: height,
       color: backgroundColor,
-      child: Icon(Icons.image_outlined, color: iconColor),
+      child: Icon(Icons.image_outlined,
+          color: iconColor, semanticLabel: 'no_image_for_this_item'.tr),
     );
   }
 
@@ -57,11 +64,13 @@ Widget productNetworkImage({
         ),
       ),
     ),
+    // THE FETCH FAILED, which is a different fact from "this item has no picture" above.
     errorWidget: (_, __, ___) => Container(
       width: width,
       height: height,
       color: backgroundColor,
-      child: Icon(Icons.image_not_supported_outlined, color: iconColor),
+      child: Icon(Icons.image_not_supported_outlined,
+          color: iconColor, semanticLabel: 'image_failed_to_load'.tr),
     ),
   );
 }
@@ -138,7 +147,8 @@ class _RetrySvgNetworkState extends State<_RetrySvgNetwork> {
     width: widget.width,
     height: widget.height,
     color: widget.backgroundColor,
-    child: Icon(Icons.image_not_supported_outlined, color: widget.iconColor),
+    child: Icon(Icons.image_not_supported_outlined,
+        color: widget.iconColor, semanticLabel: 'image_failed_to_load'.tr),
   );
 
   @override

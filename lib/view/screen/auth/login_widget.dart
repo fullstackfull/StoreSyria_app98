@@ -78,15 +78,21 @@ class _NormalLoginWidgetState extends State<NormalLoginWidget> {
 
                             /// Logo
                             assetImageWidget(
+                              semanticLabel: 'store_logo'.tr,
                               image: isDark ? DefaultImages.storeGoLogoDark : DefaultImages.storeGoLogo,
                               width: 180.w,
                               height: 100.h,
                             ),
 
-                            /// Login title
-                            Text(
+                            /// Login title -- and the screen's heading. The login screen has
+                            /// no app bar at all, so this one word is the only thing that can
+                            /// tell a screen-reader user which surface they are on.
+                            Semantics(
+                              header: true,
+                              child: Text(
                               "login".tr,
                               style: pSemiBold27
+                              ),
                             ),
 
                             SizedBox(height: 10.h),

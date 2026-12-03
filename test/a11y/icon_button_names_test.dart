@@ -34,6 +34,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:store_go_app/translations/ar.dart';
+import 'package:store_go_app/translations/en.dart';
+import 'package:store_go_app/translations/translation_service.dart';
+import 'package:store_go_app/view/new_widgets/search_widget.dart';
 import 'package:store_go_app/view/widget/common_button.dart';
 
 import '../support/source_tree.dart';
@@ -130,4 +134,81 @@ void main() {
         reason: 'CommonIconButton must NOT match -- matching it is what caused '
             '36 analyzer errors the first time round');
   });
+
+  // ── A NAME THAT EXISTS IS NOT A NAME THAT IS TRUE ──────────────────────────
+  //
+  // Everything above asks whether a control HAS a name. Nothing asked whether
+  // the name says what the control does, and the gap was not hypothetical: the
+  // search row's suffix control was named `search` while its `onPressed` is
+  // `onClear`, which at all four call sites -- products_screen,
+  // customer_screen, order_screen and wallet_screen -- runs
+  // clearSearch/resetSearch. So a merchant using a screen reader was told
+  // "Search" and, on activating it, lost what they had typed.
+  //
+  // MEASURED: reverting that one name to `search` leaves this directory, the
+  // translation suite and the RTL suite ALL GREEN (559 passed) -- the header
+  // of this very file says a user "could not tell the close button from the
+  // clear button from the delete button", and the clear button was the one
+  // telling them the wrong thing. A WRONG name is worse than a missing one,
+  // because a missing name at least reads as "button" and invites a look.
+  //
+  // Driven rather than grepped, and in both locales, because the name reaches
+  // the tree through IconButton's tooltip and is spoken, never drawn: no
+  // screenshot and no source scan can catch it.
+  for (final (String locale, Locale value) in const <(String, Locale)>[
+    ('English', Locale('en', 'US')),
+    ('Arabic', Locale('ar', 'AE')),
+  ]) {
+    testWidgets('the search row names its clear control for what it does in $locale',
+        (tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      final TextEditingController controller = TextEditingController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          designSize: const Size(360, 800),
+          builder: (_, __) => GetMaterialApp(
+            translations: TranslationService(),
+            locale: value,
+            fallbackLocale: TranslationService.fallbackLocale,
+            home: Scaffold(
+              body: Builder(
+                builder: (BuildContext context) => SearchRowWidget(
+                  context: context,
+                  controller: controller,
+                  onClear: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final Map<String, String> copy =
+          value.languageCode == 'ar' ? ar : en;
+
+      // PREMISE: the two names really are different strings in this locale, or
+      // the assertion below could not tell them apart and would pass on the bug.
+      expect(copy['clear_search'], isNot(copy['search']),
+          reason: 'clear_search and search must differ in $locale, or this case '
+              'cannot distinguish the right name from the wrong one');
+
+      final String wrongName = copy['search']!;
+      expect(
+        find.byTooltip(copy['clear_search']!),
+        findsOneWidget,
+        reason: 'the control that clears the field must say so. It was named '
+            '"$wrongName" until this was measured.',
+      );
+      expect(
+        find.byTooltip(copy['search']!),
+        findsNothing,
+        reason: 'and it must not be announced as the thing it is not',
+      );
+
+      handle.dispose();
+    });
+  }
 }

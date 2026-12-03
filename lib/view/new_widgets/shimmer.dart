@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
 import 'package:store_go_app/utils/colors.dart';
 
 class ShimmerColors {
@@ -126,8 +127,36 @@ class AppShimmerState extends State<AppShimmer>
     );
   }
 
+  /// A SKELETON SCREEN IS SILENT, AND SILENCE IS INDISTINGUISHABLE FROM AN EMPTY SCREEN.
+  ///
+  /// Every bone here is a `Container` with a colour and no child, so it contributes no
+  /// semantics node at all -- which is correct for a bone and wrong for the surface. A
+  /// merchant using TalkBack who opened orders, products, the dashboard, a detail screen or
+  /// the tax table while it was still fetching met a surface with nothing on it to read, and
+  /// had no way to tell "still loading" from "you have no orders".
+  ///
+  /// ONE SITE COVERS ALL SIX TEMPLATES. `ShimmerList`, `ShimmerGrid`, `ShimmerDetails`,
+  /// `ShimmerDashboard` and `ShimmerTable` all wrap their bones in `AppShimmer`, and so does
+  /// every hand-rolled skeleton a screen builds from `ShimmerCard` -- so the label belongs
+  /// here rather than five times over.
+  ///
+  /// `container: true` AND `liveRegion: true` ARE THE SHAPE ALREADY USED BY THIS APP for
+  /// `EmptyState`, `ErrorState`, `StaleDataNotice` (`error_empty_state.dart`) and the toast
+  /// (`common_snak_bar_widget.dart`), and by Flutter's own `SnackBar`. `container` gives the
+  /// flag a node of its own; `liveRegion` is what makes the transition announce rather than
+  /// wait to be found by a swipe.
+  ///
+  /// THE BONES ARE EXPLICITLY EXCLUDED rather than left to contribute nothing by accident.
+  /// They contribute nothing TODAY because they are bare `Container`s -- the moment one gains
+  /// an `Icon` with a label or a placeholder `Text`, a reader would start spelling out the
+  /// skeleton. `ExcludeSemantics` states the intent, which "a Container has no label" does not.
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) => Semantics(
+        container: true,
+        liveRegion: true,
+        label: 'loading_content'.tr,
+        child: ExcludeSemantics(child: widget.child),
+      );
 }
 
 class _SlidingGradientTransform extends GradientTransform {

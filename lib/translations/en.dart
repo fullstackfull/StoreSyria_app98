@@ -929,4 +929,19 @@ const Map<String, String> en = {
       'This version of the app asked for help the server does not recognise. Update the app, or open the documentation centre.',
   'help_not_in_your_language': 'This guide is not available in your language yet.',
   'help_failed': 'Help could not be loaded',
+  // ------------------------------------------------------------------------------------------------
+  // G4 ACCESSIBLE NAMES. These are spoken by TalkBack and VoiceOver and are never painted on
+  // screen, so they are the one group of strings a sighted reviewer cannot proof-read from a
+  // capture. They exist in BOTH maps for the same reason every other key does -- `.tr` returns the
+  // KEY when a translation is missing, which would read a raw identifier aloud in Arabic.
+  // ------------------------------------------------------------------------------------------------
+  'remove_image': 'Remove image',
+  'change_photo': 'Change photo',
+  'choose_cover_image': 'Choose cover image',
+  'add_product_images': 'Add product images',
+  'clear_search': 'Clear search',
+  'loading_content': 'Loading content',
+  'store_logo': 'Store logo',
+  'image_failed_to_load': 'Image failed to load',
+  'no_image_for_this_item': 'No image for this item',
 };

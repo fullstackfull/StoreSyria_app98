@@ -26,8 +26,11 @@ Widget SearchRowWidget({
     onChanged: onChanged,
     textInputAction: TextInputAction.search,
     suffix: IconButton(
-      // Accessible name: this control has no visible text.
-      tooltip: 'search'.tr,
+      // Accessible name: this control has no visible text -- and the name it HAD was wrong.
+      // It said 'search' while `onPressed` is `onClear`, which at all four call sites
+      // (products, customers, orders, wallet) runs clearSearch/resetSearch. A wrong name is
+      // worse than none: the user is told the opposite of what activating the control does.
+      tooltip: 'clear_search'.tr,
       onPressed: onClear,
       splashRadius: 20,
       icon: Icon(

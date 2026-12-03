@@ -243,7 +243,11 @@ class _AddNewDeliveryBoyWidgetState extends State<AddNewDeliveryBoyWidget>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              // A MODAL SHEET IS A ROUTE; this line is its name, and it is the only thing
+              // that distinguishes the add, edit and change-password forms from each other.
+              Semantics(
+                header: true,
+                child: Text(
           widget.isChangePassword
           ? 'change_password'.tr
               : widget.isUpdate
@@ -253,6 +257,7 @@ class _AddNewDeliveryBoyWidgetState extends State<AddNewDeliveryBoyWidget>
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: textColor,
+                ),
                 ),
               ),
               const SizedBox(height: 4),
