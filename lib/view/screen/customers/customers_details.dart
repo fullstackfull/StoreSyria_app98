@@ -308,7 +308,12 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             children: [
               Text(customer.name ?? 'no_name'.tr, style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.w800, color: textColor), maxLines: 1, overflow: TextOverflow.ellipsis),
               SizedBox(height: 14.h),
-              /// P05-08 — THE HEADLINE IS LIFETIME VALUE, AND THE LABEL WAS WRONG BEFORE IT.
+              /// P05-08 — THE TWO FIGURES FROM THE FINANCIAL RECORD, UNDER THE PANEL'S NAMES FOR
+              /// THEM: `Payments collected` and `Net retained after refunds`. The headline figure
+              /// IS this customer's lifetime value -- `PHASE-05-METRIC-DEFINITIONS.md` §15.3
+              /// defines it as collected payments over an unbounded window -- and the server's own
+              /// `payments_collected_note` says so on screen, in the merchant's language. What it
+              /// is not is a figure this client gets to name by itself; see `_ledgerGroup`.
               ///
               /// This slot printed `customer.totalSpend` under `'total_payments'.tr` -- "Total
               /// Payments" / "إجمالي المدفوعات". That is the name of a DIFFERENT figure.
@@ -318,7 +323,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
               ///
               /// Nothing moved server-side: `total_spend`, its saved segments and the API key are
               /// unchanged, and it is still rendered below -- under its own name.
-              ..._ledgerHeadline(customer: customer, textColor: textColor, subColor: subColor),
+              ..._ledgerGroup(customer: customer, textColor: textColor, subColor: subColor),
               SizedBox(height: 18.h),
               Row(
                 children: [
@@ -430,7 +435,24 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
     return InkWell(borderRadius: BorderRadius.circular(16.r), onTap: onTap, child: content);
   }
 
-  /// P05-08 — the lifetime-value headline, as zero, one or more lines.
+  /// P05-08 — THE TWO LEDGER FIGURES AS A GROUP, under the panel's own heading for them.
+  ///
+  /// THE LABELS ARE THE WEB PANEL'S AND NOT THIS CLIENT'S, which is the 2026-12-03 change here.
+  /// The collected figure was labelled `lifetime_value` -- "Lifetime value" / "القيمة الدائمة" --
+  /// a name no web surface uses. That was not a shade of wording: `order_value_note`, printed a
+  /// few lines below by the server, NAMES the figure that answers *what is this customer worth*
+  /// by the panel's label for it ("A customer's lifetime value is the **Payments collected**
+  /// figure" / "القيمة الدائمة للزبون هي رقم **المدفوعات المُحصَّلة**"), so the screen sent the
+  /// merchant to read a figure whose name was nowhere on it. The figure, the key and the value
+  /// are untouched; only the name is. `lifetime value` is still SAID on screen, by the server's
+  /// own `payments_collected_note`, which is where the definition belongs.
+  ///
+  /// AND `net_retained` IS NOW RENDERED. It has shipped in the payload since `GAP-156` and this
+  /// client parsed it and drew nothing, so the only money on screen was the figure that INCLUDES
+  /// amounts later refunded, with no sign that a smaller net one existed. They are different
+  /// metrics -- the owner instruction quoted in the web's `timeline.blade.php` is "never silently
+  /// label either one as the other" -- which is why they sit under one heading with two names
+  /// rather than reading as two views of one quantity.
   ///
   /// NULL IS NOT ZERO, AND THIS IS THE WHOLE POINT OF THE METHOD. `ledger.available` is false
   /// when a figure was WITHHELD -- no ledger row, or money in several currencies, which the
@@ -443,7 +465,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
   /// per customer and name the other currencies and the amounts involved, so there is no fixed
   /// string to put in `ar.dart` and a client-side copy would be a second, drifting statement of
   /// a rule that already exists once. `ar`/`en` carry only the LABELS.
-  List<Widget> _ledgerHeadline({
+  List<Widget> _ledgerGroup({
     required CustomerProfile customer,
     required Color textColor,
     required Color subColor,
@@ -452,13 +474,23 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
     final shown = ledger.hasPaymentsCollected;
 
     return <Widget>[
+      /// WHERE THESE TWO NUMBERS COME FROM, which is what keeps them apart from the order-value
+      /// figure further down. The panel prints the same heading over the same pair.
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          'from_the_financial_record'.tr,
+          style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: subColor),
+        ),
+      ),
+      SizedBox(height: 6.h),
       Row(
         children: [
           Icon(Icons.trending_up_rounded, size: 16.sp, color: subColor),
           SizedBox(width: 6.w),
           Flexible(
             child: Text(
-              'lifetime_value'.tr,
+              'payments_collected'.tr,
               style: TextStyle(fontSize: 13.sp, color: subColor),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -533,6 +565,70 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
           ),
         ),
       ],
+
+      /// NET RETAINED, the second figure from the same records and the smaller one whenever
+      /// anything was given back. Secondary in size, not in standing: a merchant reading
+      /// *collected* alone cannot tell how much of it the store still has.
+      ///
+      /// DRAWN ONLY WHEN THE SERVER HAS SOMETHING TO SAY ABOUT IT -- a figure, or the sentence
+      /// explaining why there is none. A row that carries no `ledger` object at all (an older
+      /// server, or a shape this client does not recognise) gets no retained block, because
+      /// "Not shown" under a heading the server never sent would be this client inventing a
+      /// refusal; the collected headline above already states, once, that the money is not
+      /// available.
+      if (ledger.hasNetRetained || ledger.netRetainedNote != null)
+        ..._figureBlock(
+          label: 'net_retained_after_refunds'.tr,
+          value: ledger.hasNetRetained ? ledger.netRetained : null,
+          note: ledger.netRetainedNote,
+          textColor: textColor,
+          subColor: subColor,
+        ),
+    ];
+  }
+
+  /// A secondary money figure: its name, the figure or the refusal, and the server's sentence.
+  ///
+  /// `value == null` IS A REFUSAL AND RENDERS AS A WORD, never as a zero -- the same rule the
+  /// headline follows, in the same subdued ink, for the same reason: `0.00` would state that
+  /// nothing was kept, which is not what an unreadable figure means.
+  List<Widget> _figureBlock({
+    required String label,
+    required String? value,
+    required String? note,
+    required Color textColor,
+    required Color subColor,
+    double gap = 14,
+  }) {
+    final shown = value != null && value.isNotEmpty;
+
+    return <Widget>[
+      SizedBox(height: gap.h),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          label,
+          style: TextStyle(fontSize: 12.sp, color: subColor),
+        ),
+      ),
+      SizedBox(height: 2.h),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          shown ? value : 'figure_withheld'.tr,
+          style: TextStyle(
+            fontSize: shown ? 16.sp : 14.sp,
+            fontWeight: FontWeight.w700,
+            color: shown ? textColor : subColor,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      if (note != null) ...[
+        SizedBox(height: 4.h),
+        Text(note, style: TextStyle(fontSize: 11.sp, color: subColor, height: 1.45)),
+      ],
     ];
   }
 
@@ -543,35 +639,21 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
     required Color textColor,
     required Color subColor,
   }) {
-    final note = customer.ledger.orderValueNote;
     final value = customer.totalSpend;
 
+    /// OMITTED RATHER THAN REFUSED, and that is the one way this figure differs from the two
+    /// above. `total_spend` absent from the response means the server did not send it, not that
+    /// something was withheld -- there is nothing to explain, so there is no "Not shown".
     if (value == null || value.isEmpty) return const <Widget>[];
 
-    return <Widget>[
-      SizedBox(height: 16.h),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Text(
-          'order_value'.tr,
-          style: TextStyle(fontSize: 12.sp, color: subColor),
-        ),
-      ),
-      SizedBox(height: 2.h),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Text(
-          value,
-          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: textColor),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-      if (note != null) ...[
-        SizedBox(height: 4.h),
-        Text(note, style: TextStyle(fontSize: 11.sp, color: subColor, height: 1.45)),
-      ],
-    ];
+    return _figureBlock(
+      label: 'order_value'.tr,
+      value: value,
+      note: customer.ledger.orderValueNote,
+      textColor: textColor,
+      subColor: subColor,
+      gap: 16,
+    );
   }
 
   Widget _summaryStat({required IconData icon, required String label, required String value, required Color textColor, required Color subColor}) {
