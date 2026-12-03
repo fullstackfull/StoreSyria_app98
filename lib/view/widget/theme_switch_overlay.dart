@@ -88,8 +88,14 @@ class _ThemeSwitchOverlayState extends State<ThemeSwitchOverlay>
           key: ThemeSwitchOverlay._boundaryKey,
           child: widget.child,
         ),
+        // THE OUTGOING FRAME IS A PHOTOGRAPH OF THE SCREEN, held while the new theme is
+        // revealed through a growing circle. It is already `IgnorePointer` for touch; this is
+        // the same statement for the semantics tree. Without it a `RawImage` of the WHOLE
+        // previous screen sits over the real one for the length of the animation and
+        // contributes an `image: true` node covering it.
         if (oldFrame != null)
-          IgnorePointer(
+          ExcludeSemantics(
+            child: IgnorePointer(
             child: AnimatedBuilder(
               animation: _progress,
               builder: (context, _) => ClipPath(
@@ -97,6 +103,7 @@ class _ThemeSwitchOverlayState extends State<ThemeSwitchOverlay>
                 child: RawImage(image: oldFrame, fit: BoxFit.fill),
               ),
             ),
+          ),
           ),
       ],
     );

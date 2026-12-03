@@ -62,12 +62,20 @@ Future<DateTimeRange?> showDateRangeBottomSheet({
 
                 SizedBox(height: 20.h),
 
-                Text(
+                // THE SHEET'S NAME, AND THE ONLY SENTENCE ON IT THAT SAYS WHAT IT IS FOR.
+                // A modal sheet is a route of its own, so a screen-reader user arrives with no
+                // context but what the sheet carries; `header: true` is what makes this
+                // reachable by the "next heading" gesture instead of by swiping through the
+                // drag handle first.
+                Semantics(
+                  header: true,
+                  child: Text(
                   'date_filter.select_range'.tr,
                   style: TextStyle(
                     fontSize: 20.sp,
                     fontWeight: FontWeight.w800,
                     color: textColor,
+                  ),
                   ),
                 ),
 
@@ -242,7 +250,14 @@ class _DatePickerField extends StatelessWidget {
     final subTextColor = isDark ? DarkThemeColor.cSecondaryText : AppColor.cFont;
     final borderColor = isDark ? DarkThemeColor.cBorder : AppColor.cBorder;
 
-    return GestureDetector(
+    /// IT LOOKS LIKE A LABELLED VALUE AND IT IS A BUTTON. The two fields read "From" over a
+    /// date and "To" over a date, so a screen reader announced two pieces of text -- nothing
+    /// said either one could be opened, and the date picker behind them is the only way to
+    /// change the range. `button: true` is the whole repair; the name already comes from the
+    /// label and the date the field paints.
+    return Semantics(
+      button: true,
+      child: GestureDetector(
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
@@ -291,6 +306,7 @@ class _DatePickerField extends StatelessWidget {
           ],
         ),
       ),
+      ),
     );
   }
 }
@@ -320,7 +336,13 @@ Widget sectionHeaderWithFilterWidget({
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
+                    // THE LIST'S OWN HEADING, on the orders screen and the products screen.
+                    // Both screens take their screen title from `simpleAppBar`; this is the
+                    // heading of the list BELOW it, which is what a merchant is actually
+                    // looking at.
+                    Semantics(
+                      header: true,
+                      child: Text(
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -330,6 +352,7 @@ Widget sectionHeaderWithFilterWidget({
                         fontWeight: FontWeight.w800,
                         letterSpacing: -.3,
                         color: accent,
+                      ),
                       ),
                     ),
                     SizedBox(height: 2.h),
@@ -357,7 +380,11 @@ Widget sectionHeaderWithFilterWidget({
 
       if (isFilter) ...[
         SizedBox(width: 8.w),
-        GestureDetector(
+        // It paints a calendar glyph and the current range, so it HAS a name -- what it
+        // lacked was anything saying it could be pressed to change that range.
+        Semantics(
+          button: true,
+          child: GestureDetector(
           onTap: onFilterTap,
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
@@ -385,6 +412,7 @@ Widget sectionHeaderWithFilterWidget({
               ],
             ),
           ),
+        ),
         ),
       ],
     ],

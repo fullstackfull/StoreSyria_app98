@@ -180,7 +180,13 @@ Widget cardButton({
   /// short of Apple HIG's 44 in the other direction. Measured by `androidTapTargetGuideline`
   /// against the wallet screen, in both languages. The painted button keeps its 46 -- the
   /// contrast work recorded below chose that box -- and only the hit area grows.
-  return Material(
+  // WITHDRAW AND ADD FUNDS ARE THE MERCHANT'S TWO MONEY ACTIONS, and each was a word in a
+  // coloured box: the label is there, the fact that it is pressable was not. Both open a
+  // sheet that moves real money, so "is this a button or a heading" is not a cosmetic
+  // question.
+  return Semantics(
+    button: true,
+    child: Material(
     color: Colors.transparent,
     child: InkWell(
       onTap: onTap,
@@ -226,6 +232,7 @@ Widget cardButton({
       ),
         ),
       ),
+    ),
     ),
   );
 }

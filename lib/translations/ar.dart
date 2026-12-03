@@ -960,4 +960,7 @@ const Map<String, String> ar = {
   'profile_photo': 'الصورة الشخصية',
   'store_logo': 'شعار المتجر',
   'more_options': 'خيارات إضافية',
+  'image_failed_to_load': 'تعذَّر تحميل الصورة',
+  'no_image_for_this_item': 'لا صورة لهذا العنصر',
+  'category_photo': 'صورة التصنيف',
 };

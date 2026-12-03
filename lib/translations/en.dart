@@ -942,4 +942,7 @@ const Map<String, String> en = {
   'profile_photo': 'Profile photo',
   'store_logo': 'Store logo',
   'more_options': 'More options',
+  'image_failed_to_load': 'Image failed to load',
+  'no_image_for_this_item': 'No image for this item',
+  'category_photo': 'Category photo',
 };

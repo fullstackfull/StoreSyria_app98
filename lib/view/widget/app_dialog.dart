@@ -210,7 +210,14 @@ class AppDialog {
                           // TITLE
                           // =====================================
 
-                          Text(
+                          // A DIALOG IS A ROUTE, so a screen-reader user arrives with only
+                          // what the dialog itself carries -- and this app's confirm dialog
+                          // is the surface that asks before a delete. `header: true` names it
+                          // as the heading of that route rather than as one of three
+                          // indistinguishable paragraphs.
+                          Semantics(
+                            header: true,
+                            child: Text(
                             title ?? 'delete'.tr,
                             textAlign: TextAlign.center,
 
@@ -219,6 +226,7 @@ class AppDialog {
                               fontWeight: FontWeight.w700,
                               color: titleColor,
                               letterSpacing: -.2,
+                            ),
                             ),
                           ),
 
@@ -514,11 +522,13 @@ class AppButton extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (isIcon && image != null) ...[
+              // Decorative: the button's own `text` is right beside it and is the name.
               Image.asset(
                 image!,
                 width: 20.w,
                 height: 20.h,
                 color: tintIcon ? btnTextColor : null,
+                excludeFromSemantics: true,
               ),
               SizedBox(width: 8.w),
             ],

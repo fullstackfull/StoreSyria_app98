@@ -54,7 +54,28 @@ Widget commonDropdownButtonWidget<T>({
           style: pMedium12.copyWith(color: labelColor),
         ),
         verticalSpace(8),
-        DropdownButtonFormField<T>(
+        // THE SAME DEFECT `app_txt_field.dart` WAS REPAIRED FOR, ON THE OTHER HALF OF EVERY
+        // FORM IN THIS APP -- and the reasoning there is reused rather than re-derived
+        // (`test/a11y/field_accessible_name_test.dart` carries it in full).
+        //
+        // The visible label is a SIBLING `Text` in a plain `Column`, which does no semantics
+        // merging, and the field itself is given only `hintText`. So nothing associates the
+        // two: the dropdown reached a screen reader named by its placeholder at best, and
+        // once a value was chosen the hint is not rendered at all and the control had no name
+        // whatsoever. Shipping tax, status, country, currency and charge-type pickers.
+        //
+        // DELIBERATELY NO `button: true` HERE, for the reason that file measured about
+        // `textField: true`: `DropdownButton` already sets it, two nodes carrying the same
+        // flag conflict, and the conflict forces the control to form its own node -- which is
+        // exactly how the label fails to arrive. One property, nothing else.
+        //
+        // `labelText: labelText` in the `InputDecoration` is NOT used, also for that file's
+        // reason: it renders as a floating Material label inside the border, so every field
+        // would show its label twice unless the sibling `Text` were deleted, and that would
+        // change the form language on ten screens.
+        Semantics(
+          label: (labelText == null || labelText.trim().isEmpty) ? null : labelText,
+          child: DropdownButtonFormField<T>(
           initialValue: value,
           items: list!.map((data) {
             return DropdownMenuItem<T>(
@@ -121,6 +142,7 @@ Widget commonDropdownButtonWidget<T>({
               borderRadius: BorderRadius.circular(16),
               borderSide: BorderSide(color: accentColor, width: 1.4),
             ),
+          ),
           ),
         ),
       ],

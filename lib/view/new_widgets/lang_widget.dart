@@ -16,7 +16,20 @@ Widget languageOption({
   required VoidCallback onTap,
   bool isLoading = false,
 }) {
-  return Material(
+  /// WHICH LANGUAGE IS ON? THE CHECK GLYPH HAS NO LABEL AND THE TINT HAS NO VOICE.
+  ///
+  /// The selected row is marked by a green tint, green text and a filled circle holding
+  /// `Icons.check` -- and an `Icon` with no `semanticLabel` contributes no label, so the two
+  /// rows reached a screen reader as "English" and "Arabic" with nothing to separate them.
+  /// This is the control that switches the app's own language, so getting it wrong leaves a
+  /// merchant in a locale they cannot read.
+  ///
+  /// `inMutuallyExclusiveGroup` is true because exactly one language is ever active.
+  return Semantics(
+    selected: selected,
+    inMutuallyExclusiveGroup: true,
+    button: true,
+    child: Material(
     color: Colors.transparent,
     child: InkWell(
       onTap: isLoading ? null : onTap,
@@ -107,6 +120,7 @@ Widget languageOption({
         ),
       ),
     ),
+    ),
   );
 }
 
@@ -157,9 +171,14 @@ Widget languageSelector({
         // ================= ENGLISH =================
         languageOption(
           title: 'english'.tr,
+          // DECORATIVE, AND SAID SO RATHER THAN LEFT TO CHANCE. `Image` with no
+          // `semanticLabel` still contributes an `image: true` flag to the enclosing node, so
+          // the row announced itself as an image as well as a button. The row is already named
+          // "English" beside it, so a label here would be a second name for one thing.
           flag: Image.asset(
             "assets/images/en.png",
             width: 22.w,
+            excludeFromSemantics: true,
           ),
 
           // إذا Local Language نستخدم لغة التطبيق
@@ -207,6 +226,7 @@ Widget languageSelector({
           flag: Image.asset(
             "assets/images/sy.png",
             width: 20.w,
+            excludeFromSemantics: true,
           ),
 
           selected: isLocalLanguage
@@ -354,7 +374,14 @@ Widget currencyOption({
   required VoidCallback onTap,
   bool isLoading = false,
 }) {
-  return Material(
+  /// SAME DEFECT, SAME REPAIR, ON THE STORE'S CURRENCY. The selected currency differs from
+  /// the others by tint, border width and an unlabelled check -- so a merchant using a screen
+  /// reader heard the same thing for the active currency and every inactive one.
+  return Semantics(
+    selected: selected,
+    inMutuallyExclusiveGroup: true,
+    button: true,
+    child: Material(
     color: Colors.transparent,
     child: InkWell(
       onTap: isLoading ? null : onTap,
@@ -493,6 +520,7 @@ Widget currencyOption({
         ),
       ),
     ),
+    ),
   );
 }
 
@@ -512,7 +540,14 @@ Widget mainCard({
       ? DarkThemeColor.cText
       : AppColor.cText;
 
-  return Material(
+  /// THE CHEVRON IS THE ONLY THING THAT SAYS WHETHER THIS CARD IS OPEN, and it is an
+  /// unlabelled `Icon` that merely points a different way. `expanded:` is the flag the
+  /// platforms speak for exactly this: TalkBack says "expanded"/"collapsed" and offers the
+  /// matching action, instead of leaving the state to be inferred from a glyph.
+  return Semantics(
+    button: true,
+    expanded: isExpanded,
+    child: Material(
     color: Colors.transparent,
     child: InkWell(
       onTap: onTap,
@@ -617,6 +652,7 @@ Widget mainCard({
           ],
         ),
       ),
+    ),
     ),
   );
 }
