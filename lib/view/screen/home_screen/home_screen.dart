@@ -365,10 +365,17 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                                 ),
                               ),
                               horizontalSpace(8),
-                              Text(
+                              // A SECTION HEADING, so "next heading" walks the dashboard's
+                              // sections instead of every figure on it. The 4x18 bar beside it
+                              // is a `Container` with a colour and no child, which contributes
+                              // no semantics node at all -- decorative by construction.
+                              Semantics(
+                                header: true,
+                                child: Text(
                                 'Overview'.tr,
                                 style: pBold16.copyWith(
                                     color: isDark ? Colors.white : AppColor.themeNavyBlueColor),
+                                ),
                               ),
                             ],
                           ),

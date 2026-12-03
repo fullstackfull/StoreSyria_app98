@@ -173,7 +173,12 @@ Widget allProductsListItemWidget({
     );
   }
 
-  return Material(
+  // THE PRODUCT CARD. It paints the name, the price, the stock pill and the out-of-stock
+  // overlay, so it names itself; `button: true` is the missing half -- nothing said the card
+  // opens the product.
+  return Semantics(
+    button: true,
+    child: Material(
     color: Colors.transparent,
     child: InkWell(
       onTap: onTap,
@@ -211,6 +216,9 @@ Widget allProductsListItemWidget({
                         opacity: isOutOfStock ? .45 : 1,
                         child: Padding(
                           padding: EdgeInsets.all(8.w),
+                          // DECORATIVE. The card already carries the product's name and
+                          // price; `productNetworkImage` names only its FAILURE states, which
+                          // is the one thing the card cannot say in words.
                           child: Hero(
                             tag: 'product_image_$productId',
                             child: isValidImageUrl
@@ -473,6 +481,7 @@ Widget allProductsListItemWidget({
           ],
         ),
       ),
+    ),
     ),
   );
 }

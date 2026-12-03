@@ -156,10 +156,17 @@ class _NotificationScreenState extends State<NotificationScreen> with AutomaticK
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  "notifications".tr,
-                  style: pSemiBold18.copyWith(color: _textColor(isDark)),
-                  overflow: TextOverflow.ellipsis,
+                // ...nor that bar's HEADING. `simpleAppBar` marks its title `header: true`; a
+                // screen that draws its own bar has to say so itself, or a screen-reader user
+                // lands here with nothing to jump to and has to swipe through the chrome to
+                // learn which surface they are on.
+                Semantics(
+                  header: true,
+                  child: Text(
+                    "notifications".tr,
+                    style: pSemiBold18.copyWith(color: _textColor(isDark)),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 SizedBox(height: 2.h),
                 Obx(() {

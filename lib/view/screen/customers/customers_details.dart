@@ -427,7 +427,13 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
       child: child,
     );
     if (onTap == null) return content;
-    return InkWell(borderRadius: BorderRadius.circular(16.r), onTap: onTap, child: content);
+    // The card's own `child` carries the words; what was missing is that some of these cards
+    // open something and most do not, and nothing distinguished the two.
+    return Semantics(
+      button: true,
+      child: InkWell(
+          borderRadius: BorderRadius.circular(16.r), onTap: onTap, child: content),
+    );
   }
 
   /// P05-08 — the lifetime-value headline, as zero, one or more lines.

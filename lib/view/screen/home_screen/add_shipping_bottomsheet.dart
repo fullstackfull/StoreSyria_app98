@@ -109,10 +109,14 @@ class _AddShippingWidgetState extends State<AddShippingWidget> {
                   style: pRegular12,
                 ),
                 verticalSpace(10),
-                Text(
+                // A MODAL SHEET IS A ROUTE; this line is its name.
+                Semantics(
+                  header: true,
+                  child: Text(
                   "Add Shipping".tr,
                   style: pRegular18.copyWith(
                     color: AppColor.cGreenFont,
+                  ),
                   ),
                 ),
                 verticalSpace(10),

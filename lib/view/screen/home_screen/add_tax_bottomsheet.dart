@@ -111,10 +111,14 @@ class _AddTaxWidgetState extends State<AddTaxWidget> {
                     style: pRegular12,
                   ),
                   verticalSpace(10),
-                  Text(
+                  // A MODAL SHEET IS A ROUTE; this line is its name.
+                  Semantics(
+                    header: true,
+                    child: Text(
                     "Add Tax".tr,
                     style: pRegular18.copyWith(
                       color: AppColor.cGreenFont,
+                    ),
                     ),
                   ),
                   verticalSpace(10),
