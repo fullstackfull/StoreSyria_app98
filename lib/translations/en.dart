@@ -179,6 +179,19 @@ const Map<String, String> en = {
   'undo_picking': 'Undo picking',
   'reopen_the_parcel': 'Reopen the parcel',
 
+  // P04-FL-02 / P04-P4-03. THE SHEET DREW SEVEN STATUSES FROM EVERY STATE AND
+  // the server refuses 28 of those moves, so these two sentences cover the
+  // cases where the sheet now offers nothing and would otherwise look broken.
+  //
+  // `order_status_closed` says the same thing as the server's own
+  // `FulfilmentStateMachine::MESSAGE_SETTLED` ("This order is closed, so its
+  // status cannot be changed."), so a merchant who sees a hidden control and a
+  // merchant who hits the refusal read one fact. It is NOT the server's string
+  // read off the wire: no request is made when every move is hidden, so there
+  // is nothing to print but the app's own.
+  'order_status_closed': 'This order is closed, so its status cannot be changed.',
+  'current_order_status': 'Current status',
+
   // P02-K8 / parity gap G8. WHICH PATH CREATED THE ORDER. The three values
   // `App\Models\Order::SOURCES` declares, named with the server's own three
   // English phrases byte for byte, so the web panel and the app share one
