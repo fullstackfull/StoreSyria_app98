@@ -54,15 +54,32 @@
 // job: it refuses a baseline that has outlived its gap, not only a gap that
 // grows.
 //
-// GetX's `.tr` returns the KEY ITSELF when a translation is missing, so each of
-// those 44 keys shows the merchant a raw identifier like `stock_status`, or an
-// untranslated English fragment like `Please fill all field`, in BOTH languages.
-// (This sentence used to say 47 and cite `cost_price`. The count was stale, and
-// `cost_price` now HAS copy in both maps -- see the 2026-11-02 note below.)
-// It is not a crash and it is not a security problem, which is why it is a
-// ratchet rather than a hard failure: filling the gap needs real Arabic and
-// English copy, which is the owner's to approve, not something to invent in a
-// security pass.
+// GetX's `.tr` returns the KEY ITSELF when a translation is missing, so an
+// untranslated key shows the merchant a raw identifier like `stock_status`, or
+// an untranslated English fragment like `Please fill all field`, in BOTH
+// languages. It is not a crash and it is not a security problem, which is why
+// this is a ratchet rather than a hard failure: filling a gap needs real Arabic
+// and English copy, which is the owner's to approve, not something to invent in
+// a security pass.
+//
+// THERE IS NO SUCH KEY TODAY, AND THIS PARAGRAPH SAID THERE WERE 44 UNTIL
+// 2026-12-04 -- in the PRESENT TENSE, as a statement of current harm ("each of
+// those 44 keys shows the merchant a raw identifier"). `knownUntranslatedKeys`
+// was emptied on 2026-12-01 by supplying copy for fourteen real gaps and
+// retiring one phantom, and `knownOneSidedKeys` was emptied on 2026-11-29. Both
+// sets ARE asserted, in both directions, by the tests below -- so the figure to
+// read is the set, not this prose.
+//
+// WHY THIS SENTENCE OUTLIVED THE FIX, which is the lesson rather than the
+// number. The warning above the table does its job for the TABLE: it says those
+// five numbers are a dated snapshot and must not be quoted. This sentence was
+// not in the table. It was ordinary prose stating a consequence, phrased in the
+// present tense, and no reader scanning for "a figure" would have flagged it --
+// the very next commit to empty the baseline left it behind, and it then said a
+// merchant was seeing 44 raw identifiers when the answer was none. A dated
+// snapshot is safe because it is dated; an undated consequence drawn from one is
+// not. (It had already been corrected once, from 47, which is recorded here
+// because being corrected once is no protection against going stale again.)
 //
 // HOW THE RATCHET WORKS. The baselines below are the gap as it stood. These
 // tests fail if the gap GROWS -- a newly added `.tr` key with no translation,
