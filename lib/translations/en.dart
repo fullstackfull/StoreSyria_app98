@@ -1034,4 +1034,33 @@ const Map<String, String> en = {
   // recording it chose, which nothing can verify.
   "cod_attribution_confirmed": "confirmed by them",
   "cod_attribution_reported": "as reported",
+  // ═══════════════════════════════════════════════════════════════════════════════════════════════
+  // `P04-RET-02` -- THE RETURN WINDOW. OWNER DECISION 10, 2026-12-05.
+  //
+  // WHOLE SENTENCES, NOT FRAGMENTS. Each of the five states says what it means on its own, because
+  // the tile carries meaning in words and not in colour, and because an order's return entitlement
+  // is the one thing on this screen a merchant must not have to infer. The server computes every
+  // figure; these strings only state it.
+  //
+  // THE TWO "NOT RECORDED" SENTENCES ARE DELIBERATELY NOT APOLOGIES. A missing delivery date means
+  // the platform will NOT refuse the return -- *"do not invent a delivery date for historical
+  // orders where evidence is missing"* -- so the sentence says the return is accepted, not that
+  // something went wrong.
+  // ═══════════════════════════════════════════════════════════════════════════════════════════════
+  "return_window": "Return window",
+  "return_window_days_left": "Open. @count days left to request a return.",
+  "return_window_last_day": "Open. Today is the last day to request a return.",
+  "return_window_open_unknown_days": "Open for returns.",
+  "return_window_closed_on": "Closed on @date.",
+  "return_window_closed_unknown_date": "Closed.",
+  "return_window_not_started":
+      "Not started. The window opens when this order is delivered.",
+  "return_window_date_not_recorded":
+      "No delivery date was recorded, so no window is applied and a return is accepted.",
+  "return_window_not_recorded":
+      "No return policy was recorded for this order, so a return is accepted.",
+  // THE CARVE-OUT, AND IT IS A STATEMENT OF WHAT THE SETTING CANNOT DO. `PROTECTED_REASONS` is a
+  // constant server-side, consulted before any window, so this holds however short the window is.
+  "return_window_statutory_note":
+      "Defective, incorrect or misdescribed goods are still returnable after this date.",
 };

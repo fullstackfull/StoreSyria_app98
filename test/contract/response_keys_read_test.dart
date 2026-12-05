@@ -60,10 +60,22 @@ void main() {
 
       expect(
         d.values.fold<int>(0, (a, b) => a + b.length),
-        17,
-        reason: 'the count is stated so a silent addition cannot pass. It moved 7 -> 17 on '
-            '2026-12-05 with `P04-FL-03`, the owner-approved COD collection state on '
-            '`vieworder` -- ten keys, each asserted through the real model below.',
+        // 7 -> 22 on 2026-12-05, and the arithmetic is the whole reason this note exists. TWO
+        // lanes raised this same declaration on the same day from the same base of 7: `P04-FL-03`
+        // added the ten owner-approved `cod_*` keys on `vieworder` and declared 17, and
+        // `P04-RET-02` (owner Decision 10) added the five `return_window_*` keys the merchant's
+        // return-window tile reads and declared 12. NEITHER FIGURE IS WRONG ON ITS OWN BRANCH AND
+        // NEITHER IS RIGHT HERE. Resolved by the integrator as 7 + 10 + 5 = 22 and then CHECKED
+        // against the merged `client-endpoints.json` by running this case, rather than trusted as
+        // a sum -- which is the only thing that distinguishes this from the kind of arithmetic
+        // that has twice given a wrong answer in the sibling repository's Blade census.
+        //
+        // The figure is a DECLARATION that moves with the declaration beside it, not a
+        // measurement of the tree: adding a key without adding a case below is what it refuses.
+        22,
+        reason: 'the count is stated so a silent addition cannot pass. 7 -> 17 (P04-FL-03, ten '
+            'cod_* keys) and 7 -> 12 (P04-RET-02, five return_window_* keys) were declared '
+            'independently on two branches; 22 is both, re-checked on the merged tree.',
       );
     });
 
@@ -100,6 +112,11 @@ void main() {
         'cod_collector_type',
         'cod_collector_type_label',
         'cod_collector_attribution',
+        'return_window_state',
+        'return_window_days',
+        'return_window_closes_on',
+        'return_window_days_left',
+        'return_window_open',
       ]);
 
       final detail = OrderDetailData.fromJson(<String, dynamic>{
@@ -204,6 +221,57 @@ void main() {
       }
     });
 
+    /// `vieworder` -- the return-window tile (`P04-RET-02`, owner Decision 10).
+    ///
+    /// THESE FIVE ARE EXACTLY THE SHAPE THIS FILE EXISTS FOR. The design for an order with no
+    /// recorded policy is to draw NOTHING -- `ReturnWindow.notRecorded` returns an empty widget
+    /// list -- so dropping `return_window_state` server-side removes the tile from every merchant's
+    /// screen and leaves the order detail looking entirely normal. No test in either repository
+    /// would notice without this declaration.
+    test('vieworder: the five return-window keys survive OrderDetailData.fromJson', () {
+      final detail = OrderDetailData.fromJson(<String, dynamic>{
+        'id': 1,
+        'return_window_state': 'open',
+        'return_window_days': 14,
+        'return_window_closes_on': '2026-03-24',
+        'return_window_days_left': 4,
+        'return_window_open': true,
+      });
+
+      expect(detail.returnWindowState, 'open');
+      expect(detail.returnWindowDays, 14);
+      expect(detail.returnWindowClosesOn, '2026-03-24');
+      expect(detail.returnWindowDaysLeft, 4);
+      expect(detail.returnWindowOpen, isTrue);
+
+      // The server sends JSON numbers today. A STRINGIFIED payload must parse to the same figures
+      // rather than to null, because `days_left` is what the open-window sentence prints -- and
+      // `return_window_open` is read as `"1"` as well as `true` for the same reason.
+      final asStrings = OrderDetailData.fromJson(<String, dynamic>{
+        'id': 1,
+        'return_window_state': 'closed',
+        'return_window_days': '14',
+        'return_window_closes_on': '2026-03-24',
+        'return_window_days_left': '0',
+        'return_window_open': '0',
+      });
+
+      expect(asStrings.returnWindowDays, 14);
+      expect(asStrings.returnWindowDaysLeft, 0);
+      expect(asStrings.returnWindowOpen, isFalse);
+
+      // AND A VALUE THAT IS NOT A NUMBER IS NULL, NOT ZERO. Zero days left means "today is the
+      // last day" to `ReturnWindow.sentenceFor`, so coercing an unreadable figure to 0 would state
+      // a deadline the server never sent.
+      final unusable = OrderDetailData.fromJson(<String, dynamic>{
+        'id': 1,
+        'return_window_state': 'open',
+        'return_window_days_left': 'soon',
+      });
+
+      expect(unusable.returnWindowDaysLeft, isNull);
+    });
+
     /// THE TEETH. Every case above would still pass if the model ignored the key and something
     /// else happened to supply the value, so each reader is checked against a response that does
     /// NOT carry it: the field must come back null rather than a default. This is what makes the
@@ -216,6 +284,11 @@ void main() {
       expect(bare.fulfilmentStageLabel, isNull);
       expect(bare.fulfilmentPickedAt, isNull);
       expect(bare.fulfilmentPackedAt, isNull);
+      expect(bare.returnWindowState, isNull);
+      expect(bare.returnWindowDays, isNull);
+      expect(bare.returnWindowClosesOn, isNull);
+      expect(bare.returnWindowDaysLeft, isNull);
+      expect(bare.returnWindowOpen, isNull);
 
       // An absent ledger is WITHHELD, never zero -- P05-08 rule 1, asserted here too because
       // this is the file a server-side reader will open to see what the app expects.

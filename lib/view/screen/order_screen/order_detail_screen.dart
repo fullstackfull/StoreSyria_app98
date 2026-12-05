@@ -13,6 +13,7 @@ import 'package:store_go_app/view/widget/common_space_divider_widget.dart';
 import '../../../core/controller/delivery_boy/delivery_boy_controller.dart';
 import '../../../core/model/cod_collection.dart';
 import '../../../core/model/fulfilment_stage.dart';
+import '../../../core/model/return_window.dart';
 import '../../../core/model/order_detail_model.dart';
 import '../../new_widgets/customer_contact.dart';
 import '../../new_widgets/delivery_boy_bottom_sheet.dart';
@@ -635,6 +636,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             isDark: isDark,
           ),
 
+          // ─────────────────────────────
+          // RETURN WINDOW (P04-RET-02, owner Decision 10)
+          // ─────────────────────────────
+          //
+          // RETURNS A LIST so an order with no recorded policy gains NO TILE AND NO SPACING, which
+          // is the same shape `_fulfilmentStamps` uses and for the same reason. A row reading
+          // "unknown" would invite a merchant to refuse a return the platform actually allows.
+          ..._returnWindowTile(
+            detail: detail,
+            primaryText: primaryText,
+            secondaryText: headerLabel,
+            accentColor: accentColor,
+          ),
+
           Container(
             width: double.infinity,
             padding: EdgeInsets.symmetric(
@@ -1108,6 +1123,116 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
         ],
       ),
+    ];
+  }
+
+  /// `P04-RET-02` -- THE RETURN WINDOW, as zero or one tile. OWNER DECISION 10, 2026-12-05.
+  ///
+  /// *"Expose the policy consistently through the storefront, merchant interface and Flutter where
+  /// applicable."* This is the Flutter limb. The storefront shows the shopper the same five states
+  /// through `front_end/pages/partials/return-window.blade.php`, and the merchant web panel through
+  /// `order/view.blade.php`; all three read ONE service, so they cannot answer differently about one
+  /// order.
+  ///
+  /// RETURNS A LIST, SO `policy_not_recorded` DRAWS NOTHING. That state is every order placed
+  /// before this feature existed and every order in an environment where the snapshot migration has
+  /// not been run -- the server never enforces a window it did not record, because the ruling
+  /// forbids retrospective denial of existing legitimate return rights. A tile saying "unknown"
+  /// would misinform the merchant about a return they are obliged to accept.
+  ///
+  /// THE CLOSED STATE CARRIES THE STATUTORY NOTE AND IS THE ONLY STATE THAT DOES. *"Do not use the
+  /// setting to remove mandatory rights relating to defective, incorrect or otherwise protected
+  /// goods."* Server-side those three reasons are a CONSTANT consulted before any window, so a
+  /// closed window still accepts them; a merchant reading "closed" with nothing beside it would
+  /// reasonably conclude the opposite.
+  ///
+  /// MEANING IS CARRIED IN THE SENTENCE, NOT IN THE COLOUR. The tile reuses the measured
+  /// `headerLabel`/`primaryText` pair the fulfilment tile above it uses -- whose numbers are in
+  /// `_buildOrderHeader`'s own note (**5.83:1** on this tile fill in light mode, against the
+  /// **3.73:1** the screen's default `secondaryText` measured there) -- and adds no new colour, so
+  /// a closed window is legible in both themes and readable to somebody who cannot tell them apart.
+  List<Widget> _returnWindowTile({
+    required OrderDetailData detail,
+    required Color primaryText,
+    required Color secondaryText,
+    required Color accentColor,
+  }) {
+    final String state = ReturnWindow.stateOf(detail.returnWindowState);
+
+    if (!ReturnWindow.isWorthShowing(state)) return const <Widget>[];
+
+    final String sentence = ReturnWindow.sentenceFor(
+      state,
+      daysLeft: detail.returnWindowDaysLeft,
+      closesOn: detail.returnWindowClosesOn,
+    );
+
+    return <Widget>[
+      Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+        decoration: BoxDecoration(
+          color: accentColor.withValues(alpha: .045),
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(color: accentColor.withValues(alpha: .09)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 30.w,
+                  height: 30.w,
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: .09),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.assignment_return_outlined,
+                    size: 16.sp,
+                    color: accentColor,
+                  ),
+                ),
+
+                SizedBox(width: 9.w),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "return_window".tr,
+                        style: TextStyle(fontSize: 12.sp, color: secondaryText),
+                      ),
+                      SizedBox(height: 2.h),
+                      Text(
+                        sentence,
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w700,
+                          color: primaryText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            if (ReturnWindow.isEnforced(state))
+              Padding(
+                padding: EdgeInsets.only(top: 6.h),
+                child: Text(
+                  ReturnWindow.statutoryNote,
+                  style: TextStyle(fontSize: 11.sp, color: secondaryText),
+                ),
+              ),
+          ],
+        ),
+      ),
+
+      SizedBox(height: 16.h),
     ];
   }
 

@@ -132,7 +132,12 @@
       "cod_collection_collected_at",
       "cod_collector_type",
       "cod_collector_type_label",
-      "cod_collector_attribution"
+      "cod_collector_attribution",
+      "return_window_state",
+      "return_window_days",
+      "return_window_closes_on",
+      "return_window_days_left",
+      "return_window_open"
     ],
     "customerlist": [
       "ledger"

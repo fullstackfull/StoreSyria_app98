@@ -92,6 +92,29 @@ class OrderDetailData {
   /// [CodCollectionStates.notApplicable], which claims nothing about cash. So a caller reads
   /// [CodCollectionState.isApplicable] rather than testing this field for null.
   CodCollectionState? codCollection;
+  /// `P04-RET-02` -- THE RETURN WINDOW, OWNER DECISION 10, 2026-12-05.
+  ///
+  /// Five additive keys on `api/admin/vieworder`, published in
+  /// `test/contract/client-endpoints.json` and parsed through this model by
+  /// `test/contract/response_keys_read_test.dart`, because their ABSENCE WOULD BLANK A TILE while
+  /// leaving the screen looking entirely normal -- the design for an order with no recorded policy
+  /// is to draw nothing at all.
+  ///
+  /// [returnWindowState] is the STABLE key the screen branches on, one of `ReturnWindow.states`.
+  /// The other four are the figures it prints. NONE IS DERIVED HERE: the server computes the window
+  /// from the terms SNAPSHOTTED onto the order at creation, against `orders.delivery_date` -- a
+  /// `date` column MySQL truncates and SQLite does not -- and repo A verifies the arithmetic on a
+  /// real MariaDB. A second count on a phone, against a clock the merchant can set, would be a
+  /// third answer nobody verified. See `ReturnWindow`'s own header.
+  ///
+  /// NONE OF THESE DISPLACES ANYTHING. [returnDate] still reports exactly what it always did: it is
+  /// the stamped column for a return that HAPPENED, and this is the policy that governs one that
+  /// has not -- repo A's `ReturnDateIsTheStampedColumnTest` holds the distinction.
+  String? returnWindowState;
+  int? returnWindowDays;
+  String? returnWindowClosesOn;
+  int? returnWindowDaysLeft;
+  bool? returnWindowOpen;
 
   OrderDetailData(
       {this.id,
@@ -127,6 +150,11 @@ class OrderDetailData {
       this.fulfilmentPickedAt,
       this.fulfilmentPackedAt,
       this.codCollection,
+      this.returnWindowState,
+      this.returnWindowDays,
+      this.returnWindowClosesOn,
+      this.returnWindowDaysLeft,
+      this.returnWindowOpen,
       this.finalPrice});
 
   OrderDetailData.fromJson(Map<String, dynamic> json) {
@@ -211,6 +239,31 @@ class OrderDetailData {
     // `P04-FL-03`. Built unconditionally, so the field is never null and no caller has to
     // null-check a state object whose whole purpose is to answer "what does the server say".
     codCollection = CodCollectionState.fromOrderDetail(json);
+
+    // `P04-RET-02`. THE SAME `?.toString()` POSTURE AS THE FOUR ABOVE, and the two numbers go
+    // through `int.tryParse` on the stringified value rather than a cast: `window_days` and
+    // `days_left` are computed server-side and arrive as JSON numbers today, but the one thing
+    // this client must never do with them is throw inside `build` -- `days_left` is the figure the
+    // open-window sentence prints. `null` for an unusable value, and `ReturnWindow.sentenceFor`
+    // falls back to its dateless sentence for exactly that.
+    //
+    // `return_window_open` is read as a BOOLEAN AND AS A STRING, because PHP's `json_encode` sends
+    // `true` while a payload that has been through a form or a string cast sends `"1"`. The screen
+    // does not branch on it -- `ReturnWindow.stateOf(returnWindowState)` decides everything -- so
+    // this is parsed for completeness and for the published contract, not for a decision.
+    returnWindowState = json['return_window_state']?.toString();
+    returnWindowDays = int.tryParse(json['return_window_days']?.toString() ?? '');
+    returnWindowClosesOn = json['return_window_closes_on']?.toString();
+    returnWindowDaysLeft = int.tryParse(json['return_window_days_left']?.toString() ?? '');
+    final dynamic rawReturnWindowOpen = json['return_window_open'];
+    if (rawReturnWindowOpen is bool) {
+      returnWindowOpen = rawReturnWindowOpen;
+    } else if (rawReturnWindowOpen == null) {
+      returnWindowOpen = null;
+    } else {
+      returnWindowOpen =
+          <String>['1', 'true'].contains(rawReturnWindowOpen.toString().toLowerCase());
+    }
     if (json['notes'] != null && json['notes'] is List) {
       notes = <Note>[];
       json['notes'].forEach((v) {
@@ -274,6 +327,11 @@ class OrderDetailData {
     if (codCollection != null) {
       data.addAll(codCollection!.toJson());
     }
+    data['return_window_state'] = returnWindowState;
+    data['return_window_days'] = returnWindowDays;
+    data['return_window_closes_on'] = returnWindowClosesOn;
+    data['return_window_days_left'] = returnWindowDaysLeft;
+    data['return_window_open'] = returnWindowOpen;
     if (this.notes != null) {
       data['notes'] = this.notes!.map((v) => v.toJson()).toList();
     }
