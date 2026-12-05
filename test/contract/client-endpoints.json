@@ -122,7 +122,12 @@
       "fulfilment_stage",
       "fulfilment_stage_label",
       "fulfilment_picked_at",
-      "fulfilment_packed_at"
+      "fulfilment_packed_at",
+      "return_window_state",
+      "return_window_days",
+      "return_window_closes_on",
+      "return_window_days_left",
+      "return_window_open"
     ],
     "customerlist": [
       "ledger"

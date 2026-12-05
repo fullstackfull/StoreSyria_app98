@@ -107,6 +107,17 @@ Map<String, dynamic> orderDetailResponse({
   String fulfilmentStageLabel = 'لم يبدأ',
   String? fulfilmentPickedAt,
   String? fulfilmentPackedAt,
+
+  /// `P04-RET-02`, owner Decision 10. THE RETURN WINDOW, DEFAULTED TO THE SHAPE EVERY EXISTING
+  /// ORDER REALLY HAS: `policy_not_recorded` with no figures, which is what the server answers for
+  /// an order placed before the policy was snapshotted and in any environment where the snapshot
+  /// migration has not been run. The screen draws NOTHING for it, so every capture already in this
+  /// suite keeps the frame it had -- which is the point of the default, not a convenience.
+  String returnWindowState = 'policy_not_recorded',
+  int? returnWindowDays,
+  String? returnWindowClosesOn,
+  int? returnWindowDaysLeft,
+  bool returnWindowOpen = false,
 }) =>
     {
       'status': 1,
@@ -142,6 +153,11 @@ Map<String, dynamic> orderDetailResponse({
         'fulfilment_stage_label': fulfilmentStageLabel,
         'fulfilment_picked_at': fulfilmentPickedAt,
         'fulfilment_packed_at': fulfilmentPackedAt,
+        'return_window_state': returnWindowState,
+        'return_window_days': returnWindowDays,
+        'return_window_closes_on': returnWindowClosesOn,
+        'return_window_days_left': returnWindowDaysLeft,
+        'return_window_open': returnWindowOpen,
         'order_status_message': 'Your order is being prepared.',
         'order_reward_point': 24.0,
         'is_review': isReview,
