@@ -969,4 +969,50 @@ const Map<String, String> en = {
   'store_logo': 'Store logo',
   'image_failed_to_load': 'Image failed to load',
   'no_image_for_this_item': 'No image for this item',
+
+  // `P04-FL-03` / `J57` -- THE COD CASH-COLLECTION WORKFLOW.
+  //
+  // Repo A's `P04-COD-01` promoted `cod_collection_events`, which closed the payment-status door
+  // this app writes through: a merchant marking a COD order Paid is now refused until the cash
+  // collection is recorded. These are the strings of the surface that records it.
+  "record_cash_collection": "Record cash collection",
+  "cod_collection_required": "Cash collection required",
+  "cod_not_now": "Not now",
+  "cod_order_reference": "Order",
+  "cod_who_collected": "Who collected the cash?",
+  "cod_collector_merchant": "The store",
+  "cod_collector_courier": "A courier",
+  "cod_collector_delivery_company": "A delivery company",
+  "cod_recorded_against_you": "Recorded against your own account.",
+  "cod_collector_unknown":
+      "Your account could not be identified, so a store collection cannot be recorded. Choose the courier or the delivery company that collected the cash.",
+  "cod_collector_required": "Say who collected the cash before recording it.",
+  "cod_prior_pending":
+      "A collection you recorded in this session is still pending confirmation, so this order is not settled yet.",
+  "cod_which_courier": "Which courier",
+  "cod_select_courier": "Select the courier who collected",
+  "cod_no_couriers": "This store has no couriers yet, so a courier collection cannot be recorded.",
+  "cod_which_company": "Delivery company reference",
+  "cod_company_id_hint": "Enter the delivery company's number",
+  "cod_amount_collected": "Amount collected",
+  "cod_order_total": "Order total",
+  "cod_collected_at": "Collected at",
+  "cod_evidence": "Supporting evidence",
+  "cod_evidence_hint": "Receipt, waybill or signature number",
+  "cod_evidence_required": "Enter the supporting evidence for this collection",
+  // NOT "at least one digit". The floor is store configuration on the server and this app does not
+  // know it, so naming a number here would be a second copy that drifts. The server's refusal
+  // states the number it actually applied.
+  "cod_evidence_help":
+      "Include a reference a later reader can look up, such as a receipt or waybill number.",
+  "cod_recording_is_not_settlement":
+      "Recording a collection does not mark the order paid. Payment is settled separately.",
+  // TWO SENTENCES, CHOSEN BY THE SERVER'S ANSWER -- owner ruling `J270`: "An unconfirmed
+  // collection may remain pending, but must not be represented as settled." A courier collection
+  // the merchant entered stays pending until that courier confirms it.
+  "cod_collection_recorded_and_settles":
+      "Cash collection recorded. You may now mark this order paid.",
+  "cod_collection_recorded_pending":
+      "Cash collection recorded, and pending confirmation. It does not settle this order yet.",
+  "failed_to_record_cod_collection": "Could not record the cash collection",
 };

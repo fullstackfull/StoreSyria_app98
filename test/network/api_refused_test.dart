@@ -122,4 +122,155 @@ void main() {
       );
     });
   });
+
+  /// `P04-FL-03` / `J57`. THE ENDPOINT THIS APP USES TO WRITE AN ORDER STATUS DOES NOT SEND
+  /// `status` AT ALL, AND THE PREDICATE ABOVE THEREFORE FAILED OPEN ON EVERY ONE OF ITS REFUSALS.
+  ///
+  /// MEASURED, on repo A's `Api\DashboardController::updateStatus()` -- the handler behind
+  /// `API.updateOrderStatusUrl`. All twelve of its `response()->json([...])` exits key the outcome
+  /// on **`success`**, and none of them writes a `status` key:
+  ///
+  ///   HTTP 200  `success: false`  'Validation failed.'                      (a 200! not a 422)
+  ///   HTTP 200  `success: false`  'Only a pending order can be cancelled.'
+  ///   HTTP 200  `success: false`  'A pending order cannot be returned.'
+  ///   HTTP 200  `success: false`  `FulfilmentStateMachine`'s refusal        (owner `H2`/`H4`)
+  ///   HTTP 200  `success: false`  `CodSettlementRule`'s refusal             (owner `J57`)
+  ///   HTTP 200  `success: true`   'Order already has the requested statuses.'
+  ///   HTTP 200  `success: true`   'Order updated successfully.'
+  ///   HTTP 403/404/422/500        the four that land in `onFailure` correctly
+  ///
+  /// So the five HTTP-200 refusals arrive in `onSuccess` and `apiRefused` answered **false** for
+  /// each: `OrderController.updateOrderStatus` then set `success = true`, wrote the requested
+  /// status onto `orderDetail`, re-fetched the list and showed a GREEN toast. A merchant was told
+  /// an order they could not cancel had been cancelled.
+  ///
+  /// This is strictly worse than a generic failure message, which is what makes it worth a group of
+  /// its own: the app did not merely fail to explain the refusal, it reported the opposite outcome.
+  /// `order_status_transitions.dart`'s own docblock asserted the protection -- *"answers HTTP 200
+  /// with `success: false` ... which `OrderController.updateOrderStatus` already detects
+  /// (`apiRefused`)"* -- and it was a comment claiming a guard that did not exist.
+  ///
+  /// THE ASYMMETRY IS UNCHANGED AND IS WHY THIS IS SAFE: an explicit `success: false` is a
+  /// refusal, an explicit `success: true` is not, and a body carrying NEITHER key behaves exactly
+  /// as it does today. Nothing starts refusing on absence.
+  group('the `success` envelope, which is what the order-status endpoint really sends', () {
+    test('the COD evidence refusal -- `J57`, the reason this group exists', () {
+      expect(
+        apiRefused(<String, dynamic>{
+          'success': false,
+          'message': 'Record the cash collection before marking this order paid.',
+          'data': <String, dynamic>{
+            'order_id': 41,
+            'product_order_id': '#1041',
+            'delivered_status': 1,
+            'delivered_status_name': 'Delivered',
+            'payment_status': 'Unpaid',
+            'updated_at': '2026-12-05T09:00:00.000000Z',
+          },
+        }),
+        isTrue,
+        reason: 'A COD order refused the Paid transition must not read as a '
+            'success: the app writes the requested status onto the detail '
+            'model and toasts green when it does.',
+      );
+    });
+
+    test('the pending-confirmation refusal -- `J270`', () {
+      expect(
+        apiRefused(<String, dynamic>{
+          'success': false,
+          'message': 'This order has a recorded cash collection that is not '
+              'yet confirmed, so it cannot be marked paid.',
+          'data': <String, dynamic>{'order_id': 41},
+        }),
+        isTrue,
+      );
+    });
+
+    test('the fulfilment state machine refusal -- owner `H2`/`H4`', () {
+      expect(
+        apiRefused(<String, dynamic>{
+          'success': false,
+          'message': 'This order cannot be moved to that status.',
+          'data': <String, dynamic>{'order_id': 41},
+        }),
+        isTrue,
+      );
+    });
+
+    test('a validation failure that arrives as HTTP 200, so lands here too', () {
+      expect(
+        apiRefused(<String, dynamic>{
+          'success': false,
+          'message': 'Validation failed.',
+          'errors': <String, dynamic>{'payment_status': <String>['bad']},
+        }),
+        isTrue,
+      );
+    });
+
+    test('and its string spellings, as a form post can deliver them', () {
+      expect(apiRefused(<String, dynamic>{'success': 'false'}), isTrue);
+      expect(apiRefused(<String, dynamic>{'success': 0}), isTrue);
+      expect(apiRefused(<String, dynamic>{'success': '0'}), isTrue);
+    });
+
+    test('the success envelope of the SAME endpoint is not a refusal', () {
+      expect(
+        apiRefused(<String, dynamic>{
+          'success': true,
+          'message': 'Order updated successfully.',
+          'data': <String, dynamic>{
+            'order_id': 41,
+            'delivered_status': 1,
+            'payment_status': 'Paid',
+          },
+        }),
+        isFalse,
+      );
+    });
+
+    test('including its no-op success, which is a success and not a refusal', () {
+      // `Order already has the requested statuses.` -- HTTP 200, `success: true`.
+      // Reading this as a refusal would make an idempotent retry look broken.
+      expect(
+        apiRefused(<String, dynamic>{
+          'success': true,
+          'message': 'Order already has the requested statuses.',
+          'data': <String, dynamic>{'order_id': 41},
+        }),
+        isFalse,
+      );
+    });
+
+    test('and its string and numeric spellings', () {
+      expect(apiRefused(<String, dynamic>{'success': 'true'}), isFalse);
+      expect(apiRefused(<String, dynamic>{'success': 1}), isFalse);
+      expect(apiRefused(<String, dynamic>{'success': '1'}), isFalse);
+    });
+
+    test('a body with neither key still behaves exactly as it does today', () {
+      expect(
+        apiRefused(<String, dynamic>{'data': <String, dynamic>{'id': 7}}),
+        isFalse,
+        reason: 'Failing open on absence is the whole design. Adding a second '
+            'key to read must not change that.',
+      );
+      expect(apiRefused(<String, dynamic>{'success': null}), isFalse);
+    });
+
+    test('an unrecognised `success` value is not a refusal either', () {
+      expect(apiRefused(<String, dynamic>{'success': 'maybe'}), isFalse);
+      expect(apiRefused(<String, dynamic>{'success': 2}), isFalse);
+    });
+
+    test('`status` still wins when both are present', () {
+      // No endpoint sends both today. If one ever does, `status` is the key
+      // `ApiResponser` owns and the one 22 hand-written call sites already read.
+      expect(
+        apiRefused(<String, dynamic>{'status': 0, 'success': true}),
+        isTrue,
+      );
+    });
+  });
 }

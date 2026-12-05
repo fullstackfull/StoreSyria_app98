@@ -119,6 +119,10 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             orderController.orderList.refresh();
             customerController.customerOrdersList.refresh();
           },
+          /// `P04-FL-03` / `J57`. Wired here too, so a merchant working from a CUSTOMER's order
+          /// list is not the one surface where a refused COD settlement is a dead end.
+          getOrderId: (model) => model.id,
+          getOrderTotal: (model) => model.finalPrice,
         );
       },
       orderId: order.orderId.toString(),

@@ -1609,6 +1609,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     onUpdated: () {
                       setState(() {});
                     },
+                    /// `P04-FL-03` / `J57`. THE TWO THE CASH-COLLECTION REMEDY NEEDS. A COD
+                    /// order refused the Paid transition can now be fixed from the refusal
+                    /// itself; `getOrderId` is the NUMERIC `orders.id`, which the recording
+                    /// endpoint keys on, not the human `product_order_id` above.
+                    getOrderId: (model) => model.id,
+                    getOrderTotal: (model) => model.finalPrice,
                   );
                 },
               ),

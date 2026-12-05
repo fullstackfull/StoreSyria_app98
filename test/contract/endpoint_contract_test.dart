@@ -136,6 +136,7 @@ void main() {
     // repo A declares `POST api/admin/orders/fulfilment-stage` inside its
     // `Route::prefix('admin')` group with `custom.auth` + `AdminApiLog`, and its generated
     // manifest was regenerated from this file in the same pass (94 -> 95 endpoints).
+    'recordCodCollectionUrl': '/orders/cod-collection',
     'updateFulfilmentStageUrl': '/orders/fulfilment-stage',
     'updateOrderStatusUrl': '/orders/update-status',
     'updatePassDeliveryBoyUrl': '/deliveryboysReset-password',
@@ -234,6 +235,7 @@ void main() {
     'orderListUrl': API.orderListUrl,
     'paymentTypesUrl': API.paymentTypesUrl,
     'productListUrl': API.productListUrl,
+    'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'reviewListUrl': API.reviewListUrl,
     'searchCustomerUrl': API.searchCustomerUrl,
     'searchDataUrl': API.searchDataUrl,
@@ -677,9 +679,26 @@ void main() {
       // `delivered_status` every installed copy of this app already
       // understands. The server could already REPORT the stage on `vieworder`
       // and had no token-authenticated way to MOVE one.
-      expect(expectedEndpoints.length, 86);
+      //
+      // 86 -> 87 endpoints on 2026-12-05 [`P04-FL-03` / `J57`], fragments
+      // unchanged at 18. The regeneration question this counter exists to force
+      // is ASKED AND NOT YET ANSWERED, and it is recorded that way rather than
+      // claimed: repo A declares the route on branch `claude/w11-e-cod`, which
+      // is NOT MERGED, so its manifest cannot be regenerated from here and the
+      // integrator carries it. This app's half is complete and this count is
+      // what makes the other half's absence visible.
+      //
+      // THE DELTA:
+      //   recordCodCollectionUrl  /orders/cod-collection   POST, api/admin
+      //
+      // The COD cash-collection recording door. The same promotion that created
+      // it also closed the payment-status door this app has always used, so
+      // without this endpoint a merchant is told to record a collection in an
+      // app with nowhere to record one -- which is the locked door owner ruling
+      // `J57` refused in terms.
+      expect(expectedEndpoints.length, 87);
       expect(expectedFragments.length, 18);
-      expect((published['endpoints'] as Map).length, 86);
+      expect((published['endpoints'] as Map).length, 87);
       expect((published['fragments'] as Map).length, 18);
     });
   });

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:store_go_app/config/repository/order_repository.dart';
 import 'package:store_go_app/config/repository/search_repository.dart';
+import 'package:store_go_app/core/model/cod_collection.dart';
 import 'package:store_go_app/core/model/order_detail_model.dart';
 import 'package:store_go_app/core/model/order_model.dart';
 import 'package:store_go_app/core/model/product_model.dart';
@@ -76,6 +77,24 @@ class OrderController extends GetxController implements StoreAware {
   /// and sharing a flag would disable the status sheet's confirm button while a pick was in
   /// flight and vice versa.
   RxBool isUpdatingFulfilmentStage = false.obs;
+  /// `P04-FL-03` / `J57`. A FLAG OF ITS OWN, for the reason the one above gives: this writes
+  /// `cod_collection_events` and never `orders`, and sharing a flag with the status sheet would
+  /// disable one workflow while the other was in flight.
+  RxBool isRecordingCodCollection = false.obs;
+
+  /// THE LAST RECORDED COLLECTION FOR THE ORDER ON SCREEN, so the detail screen can show a
+  /// PENDING collection as pending -- owner ruling `J270`: *"An unconfirmed collection may remain
+  /// pending, but must not be represented as settled."*
+  ///
+  /// SESSION STATE, AND THE LIMIT IS STATED RATHER THAN HIDDEN. `api/admin/vieworder` carries no
+  /// key about a cash collection -- measured on repo A's `Order::order_detail_array()` -- so there
+  /// is nothing to re-read and this is forgotten when the app restarts or the merchant opens
+  /// another order. Adding a key to that shipped payload is a public API contract change, which
+  /// CLAUDE.md §2 puts in the escalate-to-owner set and which `ORD-008` has already had refused
+  /// once on compatibility grounds. So the honest behaviour is to show what this session recorded
+  /// and claim nothing when it does not know.
+  final Rxn<CodCollectionOutcome> lastCodCollection = Rxn<CodCollectionOutcome>();
+
   RxBool isCreatingOrderNote = false.obs;
   RxBool isDeletingOrderNote = false.obs;
   RxBool isDeletingOrder = false.obs;
@@ -710,11 +729,28 @@ class OrderController extends GetxController implements StoreAware {
 
   // ==================== Update Order Status ====================
 
+  /// `P04-FL-03`. OPTIONAL: HANDLE THE SERVER'S REFUSAL YOURSELF, AND OFFER THE REMEDY.
+  ///
+  /// WHY A HOOK RATHER THAN A RICHER RETURN TYPE. This method answers a `bool` to two call sites in
+  /// `payment_status_bottom_sheet.dart`, and widening the return type would change both plus every
+  /// future caller for the benefit of one. The hook is additive: a caller that passes nothing
+  /// behaves exactly as before.
+  ///
+  /// IT RETURNS WHETHER IT HANDLED THE REFUSAL. `true` means the caller has put the server's
+  /// sentence in front of the merchant itself -- in a dialog that also offers the way to fix it --
+  /// so this method skips its own toast rather than saying the same thing twice. `false` or no
+  /// callback at all leaves the toast exactly where it was.
+  ///
+  /// IT IS NOT CALLED FOR A TRANSPORT FAILURE. A refused write and a failed request are different
+  /// facts: the first has a sentence from the server that names a rule, the second has nothing to
+  /// act on, and offering "record the cash collection" to a merchant whose request never arrived
+  /// would be inventing a diagnosis.
   Future<bool> updateOrderStatus({
     required String productOrderId,
     required int deliveredStatus,
     required String paymentStatus,
     String? note,
+    bool Function(String message)? onRefused,
   }) async {
     isUpdatingOrderStatus.value = true;
     final cleanId = productOrderId.startsWith('#')
@@ -736,9 +772,19 @@ class OrderController extends GetxController implements StoreAware {
           /* WS K. The backend refuses at HTTP 200, so a refusal lands HERE and not in `onFailure`. Without this the merchant got a green success toast — and, worse, the local state below was mutated as though the write had happened. */
           if (apiRefused(data)) {
             success = false;
+
+            final String refusal = apiMessage(
+              data,
+              fallback: 'failed_to_update_order_status'.tr,
+            );
+
+            /* `P04-FL-03`. The caller may present the refusal itself, with the remedy beside it.
+               When it does, this does not toast the same sentence a second time. */
+            if (onRefused?.call(refusal) ?? false) return;
+
             commonToast(
               type: AppSnackBarType.error,
-              apiMessage(data, fallback: 'failed_to_update_order_status'.tr),
+              refusal,
             );
             return;
           }
@@ -873,6 +919,92 @@ class OrderController extends GetxController implements StoreAware {
     }
 
     return success;
+  }
+
+  // ==================== COD Cash Collection (`P04-FL-03` / `J57`) ====================
+
+  /// Record the verified cash collection for one COD order.
+  ///
+  /// WHAT A MERCHANT CAN DO BECAUSE OF THIS. `P04-COD-01` promoted `cod_collection_events`, which
+  /// turned `CodSettlementRule`'s gate on and closed the payment-status door this app has always
+  /// used. Without this method a merchant is refused the Paid transition with *"Record the cash
+  /// collection before marking this order paid."* in an app that has nowhere to record one --
+  /// which is the locked door owner ruling `J57` refused in terms.
+  ///
+  /// IT RETURNS THE SERVER'S OWN OUTCOME AND NEVER ASSUMES IT. A recorded collection is not
+  /// automatically a settlement: a merchant-entered COURIER collection stays **pending** until
+  /// that courier confirms it through `Api\CodCourierConfirmationController`, and `J270` forbids
+  /// representing that as settled. So the response's `settles` and `settlement_pending_reason`
+  /// are read back from the store of record and surfaced, and [CodCollectionOutcome] fails CLOSED
+  /// when it cannot read them.
+  ///
+  /// THE REFUSAL LANDS IN `onSuccess`, as every write on this API does: `ApiResponser::error()`
+  /// answers HTTP **200** with `{status: 0}`, so `apiRefused` is what tells a refusal from a
+  /// success and `apiMessage` prints the server's own sentence -- which here names the field and
+  /// the rule, and is the only thing that lets a merchant fix their own entry.
+  ///
+  /// A POLICY DENIAL IS A 403 AND LANDS IN `onFailure`, where `failureMessage` keeps the server's
+  /// wording for an `unauthorized` reason: a staff member without `Manage Order` is told they lack
+  /// the right rather than that the recording "failed". **No 401 is introduced on this path** --
+  /// this app force-clears its session on any 401, so one here would sign a merchant out for
+  /// pressing a button they were not allowed to press.
+  Future<CodCollectionOutcome?> recordCodCollection({
+    required CodCollectionRequest request,
+  }) async {
+    isRecordingCodCollection.value = true;
+    CodCollectionOutcome? outcome;
+
+    try {
+      final result = await orderRepository.recordCodCollection(request: request);
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'failed_to_record_cod_collection'.tr),
+            );
+            return;
+          }
+
+          outcome = CodCollectionOutcome.fromResponse(data);
+          lastCodCollection.value = outcome;
+
+          /// TWO SENTENCES, CHOSEN BY THE SERVER'S ANSWER AND NOT BY THE REQUEST. `J270`. A
+          /// collection that settles may now be marked paid; one that does not is pending a
+          /// courier's confirmation, and telling the merchant it was "recorded" alone would let
+          /// them read it as settled -- which is what the ruling forbids.
+          commonToast(
+            type: outcome!.settles
+                ? AppSnackBarType.success
+                : AppSnackBarType.warning,
+            outcome!.settles
+                ? 'cod_collection_recorded_and_settles'.tr
+                : 'cod_collection_recorded_pending'.tr,
+          );
+        },
+        onFailure: (reason, message, validationErrors) {
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(
+              reason,
+              message,
+              'failed_to_record_cod_collection'.tr,
+            ),
+          );
+        },
+      );
+    } catch (e) {
+      commonToast(
+        type: AppSnackBarType.error,
+        'failed_to_record_cod_collection'.tr,
+      );
+      AppLog.d('❌ recordCodCollection Error: $e');
+    } finally {
+      isRecordingCodCollection.value = false;
+    }
+
+    return outcome;
   }
 
   // ==================== Create Order Note ====================

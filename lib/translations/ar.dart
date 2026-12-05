@@ -987,4 +987,41 @@ const Map<String, String> ar = {
   'store_logo': 'شعار المتجر',
   'image_failed_to_load': 'تعذَّر تحميل الصورة',
   'no_image_for_this_item': 'لا صورة لهذا العنصر',
+
+  // `P04-FL-03` / `J57` -- سير عمل تحصيل النقد للدفع عند الاستلام.
+  //
+  // الترجمة العربية هي لغة المنتج الأساسية، ولا لاحقة إنجليزية على أي سلسلة هنا.
+  "record_cash_collection": "تسجيل تحصيل نقدي",
+  "cod_collection_required": "مطلوب تسجيل التحصيل النقدي",
+  "cod_not_now": "ليس الآن",
+  "cod_order_reference": "الطلب",
+  "cod_who_collected": "من حصّل المبلغ؟",
+  "cod_collector_merchant": "المتجر",
+  "cod_collector_courier": "مندوب توصيل",
+  "cod_collector_delivery_company": "شركة توصيل",
+  "cod_recorded_against_you": "سيُسجّل باسم حسابك.",
+  "cod_collector_unknown":
+      "لم نتمكّن من تحديد حسابك، لذلك لا يمكن تسجيل تحصيل باسم المتجر. اختر المندوب أو شركة التوصيل التي استلمت المبلغ.",
+  "cod_collector_required": "حدِّد من استلم المبلغ قبل تسجيل التحصيل.",
+  "cod_prior_pending":
+      "هناك تحصيل سجَّلته في هذه الجلسة ما زال بانتظار التأكيد، لذلك لم تُسوَّ هذه الطلبية بعد.",
+  "cod_which_courier": "أي مندوب",
+  "cod_select_courier": "اختر المندوب الذي حصّل المبلغ",
+  "cod_no_couriers": "لا يوجد مندوبو توصيل في هذا المتجر، لذلك لا يمكن تسجيل تحصيل مندوب.",
+  "cod_which_company": "رقم شركة التوصيل",
+  "cod_company_id_hint": "أدخل رقم شركة التوصيل",
+  "cod_amount_collected": "المبلغ المحصّل",
+  "cod_order_total": "إجمالي الطلب",
+  "cod_collected_at": "وقت التحصيل",
+  "cod_evidence": "إثبات التحصيل",
+  "cod_evidence_hint": "رقم إيصال أو بوليصة أو توقيع",
+  "cod_evidence_required": "أدخل إثبات هذا التحصيل",
+  "cod_evidence_help": "أضف مرجعاً يمكن الرجوع إليه لاحقاً، مثل رقم إيصال أو بوليصة.",
+  "cod_recording_is_not_settlement":
+      "تسجيل التحصيل لا يجعل الطلب مدفوعاً. تسوية الدفع تتم بشكل منفصل.",
+  "cod_collection_recorded_and_settles":
+      "تم تسجيل التحصيل النقدي. يمكنك الآن تعليم الطلب كمدفوع.",
+  "cod_collection_recorded_pending":
+      "تم تسجيل التحصيل النقدي، وهو بانتظار التأكيد. لا يسوّي هذا الطلب بعد.",
+  "failed_to_record_cod_collection": "تعذّر تسجيل التحصيل النقدي",
 };

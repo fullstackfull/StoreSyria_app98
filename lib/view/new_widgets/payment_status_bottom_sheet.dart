@@ -2,12 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../core/controller/order_controller/order_controller.dart';
+import '../../core/model/cod_collection.dart';
 import '../../core/model/order_status_transitions.dart';
 import '../../utils/colors.dart';
 import '../widget/app_dialog.dart';
 import '../widget/common_space_divider_widget.dart';
+import 'cod_collection_bottom_sheet.dart';
 import 'order_status_badge.dart';
 
+/// `P04-FL-03` / `J57`. OPTIONAL: THE NUMERIC `orders.id` AND THE ORDER'S TOTAL.
+///
+/// WHAT THEY UNLOCK. Repo A's `P04-COD-01` closed the Paid transition for a COD order with no
+/// recorded cash collection, so this sheet's Confirm now gets refused with *"Record the cash
+/// collection before marking this order paid."* -- a refusal whose remedy lives behind
+/// `showCodCollectionSheet`, which needs an order id and a total this sheet's four required
+/// getters do not carry. With both supplied, a refused Paid transition offers the way to fix it;
+/// without them the merchant still sees the server's own sentence and nothing else changes.
+///
+/// `getOrderId` IS THE NUMERIC `orders.id`, which the order payloads carry as `id` -- NOT the
+/// human `product_order_id` that `getProductOrderId` returns. The recording endpoint keys on the
+/// first and the status endpoint on the second; they are different identifiers.
+///
+/// OPTIONAL RATHER THAN REQUIRED because three surfaces open this sheet with three different
+/// models, and a required parameter would be a breaking change to each for a remedy that only
+/// applies to a COD order being settled.
 void showPaymentStatusBottomSheet<T>(
     BuildContext context,
     T model, {
@@ -16,8 +34,24 @@ void showPaymentStatusBottomSheet<T>(
       required int Function(T model) getDeliveredStatus,
       required void Function(T model, String newPaymentStatus) setPaymentStatus,
       VoidCallback? onUpdated,
+      int? Function(T model)? getOrderId,
+      String? Function(T model)? getOrderTotal,
     }) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
+
+  /// THE CALLER'S CONTEXT, CAPTURED BEFORE THE SHEET EXISTS -- and the only one that is still
+  /// mounted when the server's refusal comes back.
+  ///
+  /// MEASURED, not defensive. Confirm calls `Get.back()` BEFORE it awaits `updateOrderStatus`,
+  /// so by the time `onRefused` runs this sheet's route is gone and the `context` the
+  /// `StatefulBuilder` hands its builder -- which SHADOWS this parameter, so writing `context`
+  /// inside it silently means the dead one -- reports `mounted == false`.
+  /// `showGeneralDialog` tolerated that and the remedy dialog appeared, so the defect looked
+  /// fixed; `showModalBottomSheet` does not, and threw `Null check operator used on a null value`
+  /// out of `Navigator.of()`. `AppDialog.showCustomDialog` wraps `onConfirm` in
+  /// `try { ... } catch (e) {}`, so the throw was SWALLOWED: the merchant pressed "Record cash
+  /// collection", nothing happened, and no error was shown anywhere.
+  final BuildContext hostContext = context;
 
   OrderController orderController = Get.find<OrderController>();
 
@@ -196,6 +230,18 @@ void showPaymentStatusBottomSheet<T>(
                                   paymentStatus:
                                   newPaymentStatus,
                                   note: null,
+                                  onRefused: (message) =>
+                                      _offerCashCollection<T>(
+                                    // NOT the builder's `context`: see `hostContext` above.
+                                    context: hostContext,
+                                    model: model,
+                                    message: message,
+                                    askedForPaid: tempIsPaid,
+                                    getOrderId: getOrderId,
+                                    getOrderTotal: getOrderTotal,
+                                    getProductOrderId: getProductOrderId,
+                                    onRecorded: onUpdated,
+                                  ),
                                 );
 
                                 if (success) {
@@ -951,4 +997,111 @@ class _BouncyBottomSheet extends StatelessWidget {
       child: child,
     );
   }
+}
+
+
+/// `P04-FL-03` / `J57` -- A REFUSED *Paid* TRANSITION, WITH THE WAY TO FIX IT BESIDE IT.
+///
+/// WHY THIS EXISTS AT ALL. `P04-COD-01` turned `CodSettlementRule`'s gate on, so a COD order with
+/// no recorded cash collection is refused the Paid transition with the server's own sentence. Owner
+/// ruling `J57` refuses exactly the shape where that is all that happens: *"Complete the approved
+/// collection and settlement workflow rather than declaring the functionality complete through a
+/// disabled door alone."* A refusal whose remedy is unreachable from the surface that shows it is
+/// that ruling's own failure mode, one client over -- and until this slice the app had nowhere to
+/// record a collection at all.
+///
+/// IT ONLY OFFERS THE REMEDY ON A *Paid* TRANSITION, which is measured rather than assumed. On
+/// repo A's `Api\DashboardController::updateStatus()` the refusals that answer **HTTP 200** -- the
+/// only ones that reach here, since the rest are a 403, 404, 422 or 500 and land in `onFailure` --
+/// are the two order-state rules and the fulfilment state machine, all three inside
+/// `if ($deliveredStatusChanges)`, plus the COD settlement gate. So for a payment-only change to
+/// `Paid` the COD gate is the one that can fire.
+///
+/// AND IT CLAIMS NOTHING ABOUT *WHY*. The dialog's body is the SERVER's sentence, verbatim, never
+/// a local guess at which rule refused -- so if repo A ever refuses a Paid transition for another
+/// reason, the merchant reads that reason and the offer is a door they can decline. Deciding the
+/// cause from a translated sentence would be the opposite trade.
+///
+/// IT RETURNS TRUE WHEN IT PRESENTED THE REFUSAL, which is what tells
+/// `OrderController.updateOrderStatus` to skip its own toast rather than say the same thing twice.
+bool _offerCashCollection<T>({
+  required BuildContext context,
+  required T model,
+  required String message,
+  required bool askedForPaid,
+  required String Function(T model) getProductOrderId,
+  int? Function(T model)? getOrderId,
+  String? Function(T model)? getOrderTotal,
+  VoidCallback? onRecorded,
+}) {
+  if (!askedForPaid) return false;
+
+  final int? orderId = getOrderId?.call(model);
+  final String? total = getOrderTotal?.call(model);
+
+  /// NO ID OR NO TOTAL MEANS NO OFFER, and the merchant keeps the plain toast. The recording door
+  /// needs the numeric `orders.id`, and the amount must settle the order's own total -- so an
+  /// offer without either would open a sheet that cannot succeed.
+  if (orderId == null || orderId <= 0 || total == null || total.trim().isEmpty) {
+    return false;
+  }
+
+  /// AND NO OFFER TO RECORD A COLLECTION THIS SESSION HAS ALREADY RECORDED. `J270`.
+  ///
+  /// The server now has TWO sentences for this door. `MESSAGE_EVIDENCE_REQUIRED` says *"Record
+  /// the cash collection before marking this order paid."*; `MESSAGE_CONFIRMATION_PENDING` says
+  /// the collection IS recorded and is waiting on a confirmation. Its own docblock names the
+  /// failure this guards: *"a merchant can record a courier's collection, be refused the
+  /// settlement because the courier has not confirmed it, and be told to record the thing they
+  /// have just recorded."* Offering the recording sheet there would invite a SECOND event
+  /// against the same cash.
+  ///
+  /// DECIDED FROM WHAT THIS APP KNOWS, NEVER FROM THE SENTENCE. Reading which rule refused out of
+  /// the message would be a client parsing prose the server sends through `__()` and may
+  /// translate -- the offer would silently come back the day it is. `lastCodCollection` is this
+  /// session's own record of what it posted, so it cannot be wrong about what it says.
+  ///
+  /// IT IS SESSION-SCOPED AND THEREFORE INCOMPLETE, which is the same trade the server made for
+  /// the same reason: after a restart, or from another device, the offer appears again and the
+  /// merchant reads the server's sentence beside it. Slightly off beats actively wrong, and the
+  /// sheet itself then says a pending collection is pending.
+  final CodCollectionOutcome? recorded =
+      Get.find<OrderController>().lastCodCollection.value;
+
+  if (recorded != null && recorded.orderId == orderId && !recorded.settles) {
+    return false;
+  }
+
+  AppDialog.showCustomDialog(
+    context: context,
+    title: 'cod_collection_required'.tr,
+    // THE SERVER'S WORDING. It is the only thing that says which rule refused, and it is the
+    // server's to word -- see `CodSettlementRule`'s two sentences.
+    message: message,
+    icon: Icons.payments_outlined,
+    confirmText: 'record_cash_collection'.tr,
+    cancelText: 'cod_not_now'.tr,
+    showConfirmLoading: false,
+
+    /// CLOSED HERE, NOT BY THE DIALOG. `AppDialog` pops AFTER `onConfirm` returns, and
+    /// `Navigator.pop` always takes the TOP route -- which by then is the recording sheet this
+    /// callback just pushed. So the dialog would have closed the sheet and stayed open itself.
+    popOnConfirm: false,
+    onConfirm: () async {
+      if (!context.mounted) return;
+
+      // The dialog is the top route at this instant, so this pops the dialog.
+      Navigator.of(context).pop();
+
+      showCodCollectionSheet(
+        context: context,
+        orderId: orderId,
+        productOrderId: getProductOrderId(model),
+        orderTotal: total,
+        onRecorded: onRecorded,
+      );
+    },
+  );
+
+  return true;
 }

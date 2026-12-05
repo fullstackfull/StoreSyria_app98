@@ -128,6 +128,7 @@ const List<String> coveredUiFiles = <String>[
     'lib/view/new_widgets/balance_bottomsheet.dart',
     'lib/view/new_widgets/balance_card.dart',
     'lib/view/new_widgets/category_widget.dart',
+    'lib/view/new_widgets/cod_collection_bottom_sheet.dart',
     'lib/view/new_widgets/coupon_widget.dart',
     'lib/view/new_widgets/customer_contact.dart',
     'lib/view/new_widgets/customer_picker_bottom_sheet.dart',

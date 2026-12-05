@@ -162,6 +162,30 @@ class API {
   // every installed phone.
   static String updateFulfilmentStageUrl = '/orders/fulfilment-stage';
 
+  // `P04-FL-03` / `J57` -- RECORD THE CASH COLLECTION FOR A COD ORDER.
+  //
+  // THE ENDPOINT THAT UNLOCKS A REFUSAL THIS APP ALREADY SHOWS. Repo A's
+  // `P04-COD-01` promoted the `cod_collection_events` migration, which flipped
+  // `CodSettlementRule::mechanismIsAvailable()` to true -- and that predicate
+  // gates `Api\DashboardController::updateStatus()`, i.e.
+  // `updateOrderStatusUrl` above, the only endpoint this app has ever written a
+  // payment status through. So a merchant marking a COD order Paid is now
+  // refused with "Record the cash collection before marking this order paid.",
+  // and until this slice there was nowhere in the app to record one.
+  //
+  // A SEPARATE ENDPOINT, like `updateFulfilmentStageUrl` and for the same
+  // reason the note above gives: this one writes `cod_collection_events` and
+  // never touches `orders`, while `updateOrderStatusUrl` writes
+  // `orders.delivered_status`, stamps dates, restocks a cancellation and
+  // reverses a wallet entitlement. Putting a collection payload on the shipped
+  // endpoint would put two axes behind one request shape every installed copy
+  // of this app already sends.
+  //
+  // IT TAKES NO STORE ID, and that is the endpoint's design: the server derives
+  // the store from the ORDER row after `OrderPolicy::recordCashCollection` has
+  // authorised the caller. See `CodCollectionRequest` for the whole body.
+  static String recordCodCollectionUrl = '/orders/cod-collection';
+
   // SUPPORT-002 -- contextual help and platform announcements.
   //
   // Both are GETs under /api/admin, carrying `custom.auth` and `AdminApiLog`

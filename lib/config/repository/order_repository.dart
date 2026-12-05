@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:store_go_app/network/network.dart';
 import 'package:store_go_app/utils/base_api.dart';
 import 'package:store_go_app/utils/prefer.dart';
+import '../../core/model/cod_collection.dart';
 import '../../core/model/create_order_model.dart';
 import '../../network/result.dart';
 import 'package:store_go_app/utils/app_log.dart';
@@ -129,6 +130,36 @@ class OrderRepository {
 
     var response = await NetworkHttps.postRequest(endPoint, body);
     AppLog.d("updateFulfilmentStage response==========>$response");
+    return response;
+  }
+
+  /// `P04-FL-03` / `J57` -- record the verified cash collection for one COD order.
+  ///
+  /// THE BODY IS [CodCollectionRequest.toJson] AND NOTHING IS ADDED TO IT HERE. The shape is
+  /// provisional -- repo A's `Api\CodCollectionRecordingController` is under review and
+  /// `collector_id` / `collector_type` are what the reviewer is examining -- so it is spelled in
+  /// exactly one place and a contract change is one edit in that file.
+  ///
+  /// **NO `store_id`, DELIBERATELY**, which is the same note `updateFulfilmentStage` below carries
+  /// and the authorised `ORD-008` pattern: the server derives the store from the ORDER row after
+  /// `OrderPolicy::recordCashCollection` has authorised the caller, because a tenant predicate
+  /// built from caller-supplied input only compares the caller's own two values. Sending one would
+  /// be ignored at best and misleading at worst. `orderId` is the numeric `orders.id` the detail
+  /// payload carries as `id` -- not the human `product_order_id` that `updateOrderStatus` sends.
+  ///
+  /// THE REFUSALS ARRIVE AT HTTP 200 and the controller reads them with `apiRefused`: the endpoint
+  /// answers `{status: 0}` for an unverifiable event and `{status: 'error'}` with HTTP **403** for
+  /// a policy denial -- never 401, because this app force-clears its session on any 401 and a
+  /// merchant pressing a button they are not allowed to press must not be signed out.
+  recordCodCollection({required CodCollectionRequest request}) async {
+    String endPoint = API.recordCodCollectionUrl;
+
+    final body = request.toJson();
+
+    AppLog.d("recordCodCollection body==========>$body");
+
+    var response = await NetworkHttps.postRequest(endPoint, body);
+    AppLog.d("recordCodCollection response==========>$response");
     return response;
   }
 

@@ -606,6 +606,11 @@ class _OrderScreenState extends State<OrderScreen>
                                 onUpdated: () {
                                   orderController.orderList.refresh();
                                 },
+                                /// `P04-FL-03` / `J57`. The numeric `orders.id` and the order's
+                                /// own total, which the cash-collection remedy needs -- see
+                                /// `showPaymentStatusBottomSheet`.
+                                getOrderId: (model) => model.id,
+                                getOrderTotal: (model) => model.finalPrice,
                               );
                             },
                             orderId: order.productOrderId ?? '',
