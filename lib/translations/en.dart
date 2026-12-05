@@ -1015,4 +1015,23 @@ const Map<String, String> en = {
   "cod_collection_recorded_pending":
       "Cash collection recorded, and pending confirmation. It does not settle this order yet.",
   "failed_to_record_cod_collection": "Could not record the cash collection",
+
+  // `P04-FL-03`, owner-approved 2026-12-05 -- THE AUTHORITATIVE COD COLLECTION STATE, read back
+  // from `api/admin/vieworder` rather than remembered for one session. The six states are the
+  // server's `App\Support\Orders\CodCollectionState` and are pinned by
+  // `test/models/cod_collection_state_test.dart`.
+  "cod_collection_status": "Cash collection",
+  "cod_state_not_applicable": "Not paid in cash on delivery",
+  "cod_state_unavailable": "Cash collection recording is not available yet",
+  "cod_state_awaiting_collection": "No cash collection recorded yet",
+  "cod_state_pending_confirmation": "Recorded, awaiting confirmation",
+  "cod_state_collection_verified": "Recorded and confirmed",
+  "cod_state_settled": "Confirmed and settled",
+  "cod_collected_by": "Collected by",
+  "cod_collected_amount": "Amount collected",
+  // `J410` -- whose word the collector is. "Confirmed by them" is a collection the platform
+  // derived from an authenticated courier's own confirmation; "as reported" is a label the person
+  // recording it chose, which nothing can verify.
+  "cod_attribution_confirmed": "confirmed by them",
+  "cod_attribution_reported": "as reported",
 };

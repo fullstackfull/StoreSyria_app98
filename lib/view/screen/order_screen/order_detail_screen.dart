@@ -11,6 +11,7 @@ import 'package:store_go_app/view/screen/order_screen/invoice_pdf_view.dart';
 import 'package:store_go_app/view/widget/common_appbar_widget.dart';
 import 'package:store_go_app/view/widget/common_space_divider_widget.dart';
 import '../../../core/controller/delivery_boy/delivery_boy_controller.dart';
+import '../../../core/model/cod_collection.dart';
 import '../../../core/model/fulfilment_stage.dart';
 import '../../../core/model/order_detail_model.dart';
 import '../../new_widgets/customer_contact.dart';
@@ -623,6 +624,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
           SizedBox(height: 16.h),
 
+          // ─────────────────────────────
+          // CASH COLLECTION (P04-FL-03)
+          // ─────────────────────────────
+          ..._buildCodCollectionTile(
+            detail: detail,
+            primaryText: primaryText,
+            secondaryText: headerLabel,
+            accentColor: accentColor,
+            isDark: isDark,
+          ),
+
           Container(
             width: double.infinity,
             padding: EdgeInsets.symmetric(
@@ -925,6 +937,178 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     } catch (_) {
       return null;
     }
+  }
+
+  /// `P04-FL-03` -- WHAT THE SERVER REALLY HAS ON RECORD FOR THIS ORDER'S CASH.
+  ///
+  /// OWNER-APPROVED ON 2026-12-05: *"A merchant must be able to reopen an order and see its actual
+  /// recorded collection status. Distinguish pending evidence, verified collection and settlement
+  /// where applicable."*
+  ///
+  /// WHAT IT REPLACES. Until the server grew these keys, the only thing this app knew about a
+  /// recorded collection was `OrderController.lastCodCollection`, which its own docstring described
+  /// as *"forgotten when the app restarts or the merchant opens another order"*. A merchant who
+  /// recorded a collection and reopened the order saw nothing -- and the natural reading of nothing
+  /// is that the first attempt did not take.
+  ///
+  /// **A LIST, NOT A WIDGET, SO A CARD ORDER GETS NO ROW AT ALL.** `isApplicable` is false for a
+  /// gateway order AND for a payload from a server that does not send the keys, which is the same
+  /// answer for a merchant: say nothing about cash. An empty `SizedBox` would still cost the 16.h
+  /// spacer and leave a gap nobody can explain.
+  ///
+  /// THE LABEL IS TRANSLATED CLIENT-SIDE and `stateLabel` is not printed, which is the rule
+  /// `_buildFulfilmentStageTile` already follows: the admin API does not run `SetLocate`, so the
+  /// server's rendered string arrives in the application default language rather than the
+  /// merchant's. The one string taken VERBATIM from the server is
+  /// [CodCollectionState.settlementPendingReason], because it names which confirmation is
+  /// outstanding and this app has no vocabulary for that.
+  ///
+  /// COLOURS ARE THE CARD'S OWN INK. `primaryText` and `secondaryText` are the pair
+  /// `_buildOrderHeader` measured, so this tile inherits that measurement rather than introducing a
+  /// third pair -- the 1.00:1 white-on-white defect this repository records came from a tile that
+  /// chose its own.
+  List<Widget> _buildCodCollectionTile({
+    required OrderDetailData detail,
+    required Color primaryText,
+    required Color secondaryText,
+    required Color accentColor,
+    required bool isDark,
+  }) {
+    final CodCollectionState? cod = detail.codCollection;
+
+    if (cod == null || !cod.isApplicable) return const <Widget>[];
+
+    final String? attribution =
+        cod.isRecorded ? CodCollectionAttribution.labelFor(cod.collectorAttribution) : null;
+
+    return <Widget>[
+      Container(
+        key: const Key('cod-collection-tile'),
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+        decoration: BoxDecoration(
+          color: accentColor.withValues(alpha: .045),
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(color: accentColor.withValues(alpha: .09)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 30.w,
+                  height: 30.w,
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: .09),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.payments_outlined,
+                    size: 16.sp,
+                    color: accentColor,
+                  ),
+                ),
+                SizedBox(width: 9.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'cod_collection_status'.tr,
+                        style: TextStyle(fontSize: 12.sp, color: secondaryText),
+                      ),
+                      SizedBox(height: 2.h),
+                      Text(
+                        CodCollectionStates.labelFor(cod.state),
+                        key: const Key('cod-collection-state-label'),
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w700,
+                          color: primaryText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            /// WHO, WHEN AND HOW MUCH -- each row behind its OWN value rather than behind the
+            /// state, which is the rule `_fulfilmentStamps` records: reading the state to decide
+            /// which rows to draw prints an empty value for whichever one is absent.
+            if (cod.collectorType != null)
+              ..._codRow(
+                'cod_collected_by'.tr,
+                attribution == null
+                    ? CodCollector.labelFor(cod.collectorType!)
+                    : '${CodCollector.labelFor(cod.collectorType!)} · $attribution',
+                primaryText,
+                secondaryText,
+              ),
+            if (cod.amount != null)
+              ..._codRow(
+                'cod_collected_amount'.tr,
+                '${detail.currencySymbol ?? ''}${cod.amount}',
+                primaryText,
+                secondaryText,
+              ),
+            if (cod.collectedAt != null)
+              ..._codRow(
+                'cod_collected_at'.tr,
+                cod.collectedAt!,
+                primaryText,
+                secondaryText,
+              ),
+
+            /// THE SERVER'S OWN REASON, VERBATIM. It is the only thing that says which confirmation
+            /// is outstanding, and this app has no vocabulary for the distinction.
+            if (cod.settlementPendingReason != null) ...<Widget>[
+              SizedBox(height: 8.h),
+              Text(
+                cod.settlementPendingReason!,
+                key: const Key('cod-collection-pending-reason'),
+                style: TextStyle(fontSize: 11.sp, color: secondaryText),
+              ),
+            ],
+          ],
+        ),
+      ),
+      SizedBox(height: 16.h),
+    ];
+  }
+
+  /// One label-and-value row of the cash-collection tile.
+  List<Widget> _codRow(
+    String label,
+    String value,
+    Color primaryText,
+    Color secondaryText,
+  ) {
+    return <Widget>[
+      SizedBox(height: 8.h),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(fontSize: 11.sp, color: secondaryText),
+          ),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w600,
+                color: primaryText,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ];
   }
 
   Widget _buildFulfilmentStageTile({

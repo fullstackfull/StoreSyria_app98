@@ -122,7 +122,17 @@
       "fulfilment_stage",
       "fulfilment_stage_label",
       "fulfilment_picked_at",
-      "fulfilment_packed_at"
+      "fulfilment_packed_at",
+      "cod_collection_state",
+      "cod_collection_state_label",
+      "cod_collection_recording_available",
+      "cod_collection_settles",
+      "cod_collection_settlement_pending_reason",
+      "cod_collection_amount",
+      "cod_collection_collected_at",
+      "cod_collector_type",
+      "cod_collector_type_label",
+      "cod_collector_attribution"
     ],
     "customerlist": [
       "ledger"

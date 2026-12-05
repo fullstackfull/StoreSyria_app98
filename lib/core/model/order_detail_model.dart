@@ -1,6 +1,8 @@
 import 'package:store_go_app/utils/app_log.dart';
 import 'package:store_go_app/network/result.dart';
 
+import 'cod_collection.dart';
+
 
 String myPaymnetType = '';
 
@@ -75,6 +77,22 @@ class OrderDetailData {
   String? fulfilmentPickedAt;
   String? fulfilmentPackedAt;
 
+  /// `P04-FL-03` -- THE AUTHORITATIVE COD COLLECTION STATE, a third dimension beside [orderStatus]
+  /// and [fulfilmentStage].
+  ///
+  /// Ten additive keys the server sends on `api/admin/vieworder`, owner-approved on 2026-12-05 as a
+  /// public API contract change. **NONE OF THEM DISPLACES ANYTHING**: recording a cash collection
+  /// writes a separate table and never `orders`, so [orderStatus] and [paymentStatus] report exactly
+  /// what they always did -- the server's
+  /// `CodCollectionStateContractTest::test_not_one_existing_key_of_the_detail_payload_moves`
+  /// asserts the whole payload minus these ten, in both directions.
+  ///
+  /// NEVER NULL after [OrderDetailData.fromJson], even against a server that sends none of the
+  /// keys: [CodCollectionState.fromOrderDetail] then answers
+  /// [CodCollectionStates.notApplicable], which claims nothing about cash. So a caller reads
+  /// [CodCollectionState.isApplicable] rather than testing this field for null.
+  CodCollectionState? codCollection;
+
   OrderDetailData(
       {this.id,
       this.isGuest,
@@ -108,6 +126,7 @@ class OrderDetailData {
       this.fulfilmentStageLabel,
       this.fulfilmentPickedAt,
       this.fulfilmentPackedAt,
+      this.codCollection,
       this.finalPrice});
 
   OrderDetailData.fromJson(Map<String, dynamic> json) {
@@ -189,6 +208,9 @@ class OrderDetailData {
     fulfilmentStageLabel = json['fulfilment_stage_label']?.toString();
     fulfilmentPickedAt = json['fulfilment_picked_at']?.toString();
     fulfilmentPackedAt = json['fulfilment_packed_at']?.toString();
+    // `P04-FL-03`. Built unconditionally, so the field is never null and no caller has to
+    // null-check a state object whose whole purpose is to answer "what does the server say".
+    codCollection = CodCollectionState.fromOrderDetail(json);
     if (json['notes'] != null && json['notes'] is List) {
       notes = <Note>[];
       json['notes'].forEach((v) {
@@ -246,6 +268,12 @@ class OrderDetailData {
     data['fulfilment_stage_label'] = fulfilmentStageLabel;
     data['fulfilment_picked_at'] = fulfilmentPickedAt;
     data['fulfilment_packed_at'] = fulfilmentPackedAt;
+    // `P04-FL-03`. Spread rather than nested, so the round trip through `toJson` reproduces the
+    // server's own flat payload -- which is what `response_shape_resilience_test.dart` compares.
+    // Without `this.` for the reason the four lines above give.
+    if (codCollection != null) {
+      data.addAll(codCollection!.toJson());
+    }
     if (this.notes != null) {
       data['notes'] = this.notes!.map((v) => v.toJson()).toList();
     }

@@ -582,10 +582,14 @@ class _CodCollectionSheetState extends State<_CodCollectionSheet> {
   /// claims nothing, and the most natural reading of a blank form is that the first attempt did
   /// not take.
   ///
-  /// SESSION-SCOPED AND STATED AS SUCH, in its own words: `api/admin/vieworder` carries no key
-  /// about a cash collection, so there is nothing to re-read after a restart. Its ABSENCE
-  /// therefore claims nothing at all -- which is why it says *recorded in this session* rather
-  /// than *no collection recorded*.
+  /// SESSION-SCOPED AND STATED AS SUCH, and the reason CHANGED on 2026-12-05 without changing
+  /// the behaviour. This said *"`api/admin/vieworder` carries no key about a cash collection, so
+  /// there is nothing to re-read after a restart"*; under `P04-FL-03` that endpoint now carries the
+  /// authoritative state and the order detail screen draws it. What this notice still covers is the
+  /// WINDOW the server cannot: a collection recorded since the last detail fetch, which is the
+  /// common case for a merchant who records one and immediately reopens this sheet. Its ABSENCE
+  /// therefore still claims nothing at all -- which is why it says *recorded in this session*
+  /// rather than *no collection recorded*.
   ///
   /// IT NEVER FIRES FOR A SETTLED ONE. `settles == true` is not a pending state and has its own
   /// sentence at the moment it happens.

@@ -107,6 +107,22 @@ Map<String, dynamic> orderDetailResponse({
   String fulfilmentStageLabel = 'لم يبدأ',
   String? fulfilmentPickedAt,
   String? fulfilmentPackedAt,
+
+  /// `P04-FL-03`. THE TEN `cod_*` KEYS, AND THE DEFAULT IS **OMIT THEM**, which is a deliberate
+  /// choice between two real server shapes rather than an oversight.
+  ///
+  /// A server that has run the `cod_collection_events` migration sends all ten on every order; one
+  /// that has not, and any build older than 2026-12-05, sends none. **Both are shapes this client
+  /// must survive**, and the second is the safe default here for a reason that is about THIS
+  /// FIXTURE rather than about the product: it is shared by the golden captures and by every
+  /// order-detail screen test, and the keys draw a new tile. Defaulting them ON would have moved
+  /// every golden in the suite as a side effect of a fixture edit -- so the default drives the
+  /// no-keys path (which `CodCollectionState.fromOrderDetail` reads as `not_applicable`, i.e. draw
+  /// nothing) and `cod_collection_state_test.dart` plus `cod_collection_state_tile_test.dart`
+  /// drive the ten explicitly.
+  ///
+  /// Pass [cod] built with [codCollectionKeys] to get the migrated shape.
+  Map<String, dynamic>? cod,
 }) =>
     {
       'status': 1,
@@ -185,7 +201,40 @@ Map<String, dynamic> orderDetailResponse({
         'return_price': null,
         'return_date': null,
         'return_status_message': null,
+        ...?cod,
       },
+    };
+
+/// `P04-FL-03` -- the ten `cod_*` keys as the server really sends them, for [orderDetailResponse].
+///
+/// The defaults are the commonest live shape: a cash-on-delivery order whose collection nobody has
+/// recorded yet, on a server that CAN record one. `cod_collection_state_label` carries an ARABIC
+/// value even in the English fixtures for the reason [orderDetailResponse]'s `fulfilmentStageLabel`
+/// does -- the admin API does not run `SetLocate`, so the server's rendered sentence arrives in the
+/// application default language, and a screen that printed it would be showing the defect.
+Map<String, dynamic> codCollectionKeys({
+  String state = 'awaiting_collection',
+  String stateLabel = 'لم يُسجَّل أي تحصيل نقدي لهذا الطلب بعد.',
+  bool recordingAvailable = true,
+  bool settles = false,
+  String? settlementPendingReason,
+  String? amount,
+  String? collectedAt,
+  String? collectorType,
+  String? collectorTypeLabel,
+  String? collectorAttribution,
+}) =>
+    <String, dynamic>{
+      'cod_collection_state': state,
+      'cod_collection_state_label': stateLabel,
+      'cod_collection_recording_available': recordingAvailable,
+      'cod_collection_settles': settles,
+      'cod_collection_settlement_pending_reason': settlementPendingReason,
+      'cod_collection_amount': amount,
+      'cod_collection_collected_at': collectedAt,
+      'cod_collector_type': collectorType,
+      'cod_collector_type_label': collectorTypeLabel,
+      'cod_collector_attribution': collectorAttribution,
     };
 
 /// An order with nothing bought -- the shape a screen must survive rather than crash on.

@@ -1024,4 +1024,18 @@ const Map<String, String> ar = {
   "cod_collection_recorded_pending":
       "تم تسجيل التحصيل النقدي، وهو بانتظار التأكيد. لا يسوّي هذا الطلب بعد.",
   "failed_to_record_cod_collection": "تعذّر تسجيل التحصيل النقدي",
+
+  // `P04-FL-03` -- حالة التحصيل النقدي الموثوقة كما يرويها الخادم.
+  "cod_collection_status": "التحصيل النقدي",
+  "cod_state_not_applicable": "لم يُدفع نقداً عند التسليم",
+  "cod_state_unavailable": "تسجيل التحصيل النقدي غير متاح بعد",
+  "cod_state_awaiting_collection": "لم يُسجَّل أي تحصيل نقدي بعد",
+  "cod_state_pending_confirmation": "مسجَّل، بانتظار التأكيد",
+  "cod_state_collection_verified": "مسجَّل ومؤكَّد",
+  "cod_state_settled": "مؤكَّد ومُسوَّى",
+  "cod_collected_by": "حصّله",
+  "cod_collected_amount": "المبلغ المحصَّل",
+  // `J410` -- بشهادة مَن نُسب التحصيل.
+  "cod_attribution_confirmed": "بتأكيد منه",
+  "cod_attribution_reported": "حسب الإفادة",
 };
