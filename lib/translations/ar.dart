@@ -581,7 +581,7 @@ const Map<String, String> ar = {
   'password_copied': 'تم نسخ كلمة المرور',
   "manage_your_store_details": "إدارة تفاصيل متجرك",
   "wallet": "المحفظة",
-  'current_balance': 'الرصيد الحالي',
+  'available_balance': 'الرصيد المتاح',
   'add_funds': 'إضافة رصيد',
   'delivery_man_added_successfully': "تمت إضافة مندوب التوصيل بنجاح",
   'disabled': "معطلة",
