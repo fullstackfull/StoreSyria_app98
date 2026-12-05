@@ -86,13 +86,21 @@ class OrderController extends GetxController implements StoreAware {
   /// PENDING collection as pending -- owner ruling `J270`: *"An unconfirmed collection may remain
   /// pending, but must not be represented as settled."*
   ///
-  /// SESSION STATE, AND THE LIMIT IS STATED RATHER THAN HIDDEN. `api/admin/vieworder` carries no
-  /// key about a cash collection -- measured on repo A's `Order::order_detail_array()` -- so there
-  /// is nothing to re-read and this is forgotten when the app restarts or the merchant opens
-  /// another order. Adding a key to that shipped payload is a public API contract change, which
-  /// CLAUDE.md §2 puts in the escalate-to-owner set and which `ORD-008` has already had refused
-  /// once on compatibility grounds. So the honest behaviour is to show what this session recorded
-  /// and claim nothing when it does not know.
+  /// **SESSION STATE, AND NO LONGER THE ONLY SOURCE -- CORRECTED 2026-12-05.** This paragraph said
+  /// *"`api/admin/vieworder` carries no key about a cash collection ... so there is nothing to
+  /// re-read and this is forgotten when the app restarts or the merchant opens another order"*, and
+  /// went on to explain that adding one *"is a public API contract change, which CLAUDE.md §2 puts
+  /// in the escalate-to-owner set"*. **THE OWNER APPROVED IT ON 2026-12-05** (`P04-FL-03`), so the
+  /// detail payload now carries ten `cod_*` keys and
+  /// [OrderDetailData.codCollection] is the AUTHORITATIVE state -- drawn by the order detail
+  /// screen's cash-collection tile and asserted by `test/screens/cod_collection_state_tile_test
+  /// .dart`.
+  ///
+  /// THIS FIELD IS KEPT, AND NOT AS A LEFTOVER. It is still the only thing that knows about a
+  /// collection recorded SINCE the last detail fetch -- between the write and the next
+  /// `vieworder` -- which is exactly the window the recording sheet reopens in. The server state is
+  /// the authority once it has been fetched; this is the fallback until then, and its absence still
+  /// claims nothing.
   final Rxn<CodCollectionOutcome> lastCodCollection = Rxn<CodCollectionOutcome>();
 
   RxBool isCreatingOrderNote = false.obs;

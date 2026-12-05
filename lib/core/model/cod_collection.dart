@@ -254,3 +254,250 @@ class CodCollectionOutcome {
     return text == 'true' || text == '1';
   }
 }
+
+/// `P04-FL-03` -- THE AUTHORITATIVE COLLECTION STATE OF ONE ORDER, AS THE SERVER REPORTS IT.
+/// =================================================================================================
+///
+/// THE OWNER APPROVED THE SERVER HALF ON 2026-12-05 and this is its client: *"Expose the
+/// authoritative COD collection state through the existing authorized order-detail endpoint. ... A
+/// merchant must be able to reopen an order and see its actual recorded collection status.
+/// Distinguish pending evidence, verified collection and settlement where applicable."*
+///
+/// -------------------------------------------------------------------------------------------------
+///  WHAT THIS REPLACES, AND IT WAS A DISCLOSURE IN THIS APP'S OWN SOURCE
+/// -------------------------------------------------------------------------------------------------
+///
+/// `OrderController.lastCodCollection` said: *"`api/admin/vieworder` carries no key about a cash
+/// collection ... so there is nothing to re-read and this is forgotten when the app restarts or the
+/// merchant opens another order."* That was true and is no longer: the ten `cod_*` keys arrive on
+/// every order-detail payload, so a merchant reopening an order sees what is really recorded.
+///
+/// **THE SESSION FIELD IS NOT DELETED AND THAT IS DELIBERATE.** It is still the only thing that
+/// knows about a collection recorded *since the last detail fetch*, i.e. between the write and the
+/// next `vieworder`. This state is the authority when it is present; that field is the fallback
+/// while the screen has not refetched. [CodCollectionState.isApplicable] is how a caller tells
+/// "the server said nothing about COD" from "the server said there is no collection".
+///
+/// -------------------------------------------------------------------------------------------------
+///  IT FAILS CLOSED ON EVERY BOOLEAN, FOR THE REASON [CodCollectionOutcome] GIVES
+/// -------------------------------------------------------------------------------------------------
+///
+/// Owner ruling `J270`: *"An unconfirmed collection may remain pending, but must not be represented
+/// as settled."* So an absent, null or unrecognised [settles] reads as **pending**, and an
+/// unrecognised [state] reads as [CodCollectionStates.notApplicable] -- which claims nothing about
+/// cash rather than claiming a collection exists. A server that adds a seventh state therefore makes
+/// this app quieter, never wronger.
+class CodCollectionState {
+  const CodCollectionState({
+    required this.state,
+    required this.stateLabel,
+    required this.recordingAvailable,
+    required this.settles,
+    required this.settlementPendingReason,
+    required this.amount,
+    required this.collectedAt,
+    required this.collectorType,
+    required this.collectorTypeLabel,
+    required this.collectorAttribution,
+  });
+
+  /// One of [CodCollectionStates.all]. The STABLE key the UI branches on.
+  final String state;
+
+  /// The server's rendered sentence. Kept, and NOT what the UI prints: the admin API does not run
+  /// `SetLocate`, so it can arrive in the application default language rather than the merchant's --
+  /// the same reason this app translates `order_status` client-side instead of printing
+  /// `order_status_text`, recorded on [OrderDetailData.fulfilmentStageLabel].
+  final String stateLabel;
+
+  /// Whether this environment can record a collection at all. False where the server's
+  /// `cod_collection_events` migration has not been run, which is production until the owner runs it.
+  final bool recordingAvailable;
+
+  /// Whether the server will now accept a Paid transition for this order.
+  final bool settles;
+
+  /// WHICH rule holds the settlement, when [settles] is false. One of the server's
+  /// `CodSettlementRule::REASON_*` sentences, which an operator reading a support ticket can match
+  /// against the log. Shown verbatim because it is the only thing that says which confirmation is
+  /// outstanding.
+  final String? settlementPendingReason;
+
+  /// The amount collected, as the server formatted it (two places). A String, like `finalPrice`:
+  /// re-rounding money in a client is the client inventing a figure.
+  final String? amount;
+
+  /// WHEN the cash changed hands, as stored. The same shape `fulfilment_picked_at` arrives in.
+  final String? collectedAt;
+
+  /// One of [CodCollector.all], or null when nothing is recorded.
+  final String? collectorType;
+
+  /// The server's rendered name for that kind. Not printed for the reason [stateLabel] gives;
+  /// [CodCollector.labelFor] is what the UI uses.
+  final String? collectorTypeLabel;
+
+  /// `J410` -- WHOSE WORD THE COLLECTOR TYPE IS.
+  ///
+  /// [CodCollectionAttribution.confirmed] when the PLATFORM wrote the type (a courier's own
+  /// confirmation, whose door reads neither the type nor the recorder from its caller), and
+  /// [CodCollectionAttribution.reported] when a caller chose the label.
+  ///
+  /// The server's register names the residual this exists for: *"a merchant whose courier took the
+  /// cash can still record it as a `merchant` collection ... so the cost is the accuracy of the
+  /// collector-liability trail."* Nothing can detect the mislabelling; the PROVENANCE of the label
+  /// is a fact the platform holds. Showing it stops this app presenting a self-attested courier
+  /// collection as a courier confirmation.
+  final String? collectorAttribution;
+
+  /// Did the server say anything about cash on delivery for this order?
+  ///
+  /// False for a card order and for a payload from a server that does not send these keys, which
+  /// are the same answer for a client: say nothing about cash.
+  bool get isApplicable => state != CodCollectionStates.notApplicable;
+
+  /// Is there a collection on the record?
+  bool get isRecorded =>
+      state == CodCollectionStates.pendingConfirmation ||
+      state == CodCollectionStates.collectionVerified ||
+      state == CodCollectionStates.settled;
+
+  /// Should the merchant be prompted to record one? True only where a door exists to do it in.
+  bool get needsRecording =>
+      state == CodCollectionStates.awaitingCollection && recordingAvailable;
+
+  /// Read the ten `cod_*` keys off an order-detail payload.
+  ///
+  /// EVERY KEY IS OPTIONAL HERE even though the server always sends all ten, because a client that
+  /// required them would break against an older server -- and the fallbacks are the quiet ones.
+  factory CodCollectionState.fromOrderDetail(Map<String, dynamic> json) {
+    final String raw =
+        json['cod_collection_state']?.toString().trim().toLowerCase() ?? '';
+
+    return CodCollectionState(
+      state: CodCollectionStates.all.contains(raw)
+          ? raw
+          : CodCollectionStates.notApplicable,
+      stateLabel: json['cod_collection_state_label']?.toString() ?? '',
+      recordingAvailable: _flag(json['cod_collection_recording_available']),
+      settles: _flag(json['cod_collection_settles']),
+      settlementPendingReason:
+          _text(json['cod_collection_settlement_pending_reason']),
+      amount: _text(json['cod_collection_amount']),
+      collectedAt: _text(json['cod_collection_collected_at']),
+      collectorType: _text(json['cod_collector_type']),
+      collectorTypeLabel: _text(json['cod_collector_type_label']),
+      collectorAttribution: _text(json['cod_collector_attribution']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'cod_collection_state': state,
+        'cod_collection_state_label': stateLabel,
+        'cod_collection_recording_available': recordingAvailable,
+        'cod_collection_settles': settles,
+        'cod_collection_settlement_pending_reason': settlementPendingReason,
+        'cod_collection_amount': amount,
+        'cod_collection_collected_at': collectedAt,
+        'cod_collector_type': collectorType,
+        'cod_collector_type_label': collectorTypeLabel,
+        'cod_collector_attribution': collectorAttribution,
+      };
+
+  /// Only an explicit true is true -- the same rule [CodCollectionOutcome] applies, and for the
+  /// same owner ruling: absence must not claim that money has settled.
+  static bool _flag(dynamic value) {
+    if (value is bool) return value;
+    if (value is num) return value == 1;
+
+    final String text = value?.toString().trim().toLowerCase() ?? '';
+
+    return text == 'true' || text == '1';
+  }
+
+  /// An empty or whitespace-only string is a null: the server sends JSON null, but a proxy or an
+  /// older build can send `""`, and an empty sentence rendered in a card is worse than no card.
+  static String? _text(dynamic value) {
+    final String text = value?.toString().trim() ?? '';
+
+    return text.isEmpty ? null : text;
+  }
+}
+
+/// THE SIX STATES, transcribed from the server's `App\Support\Orders\CodCollectionState`.
+///
+/// Transcribed rather than fetched because no endpoint publishes the vocabulary, and pinned by
+/// `test/models/cod_collection_state_test.dart` so the transcription cannot drift silently -- the
+/// same arrangement [CodCollector] has.
+class CodCollectionStates {
+  const CodCollectionStates._();
+
+  /// Not a cash-on-delivery order. The gateway holds the money.
+  static const String notApplicable = 'not_applicable';
+
+  /// Cash on delivery, and the server environment cannot record a collection yet.
+  static const String unavailable = 'unavailable';
+
+  /// Pending evidence: nothing recorded, and the recording door is open.
+  static const String awaitingCollection = 'awaiting_collection';
+
+  /// Recorded and not settling -- the owner's *"may remain pending"*.
+  static const String pendingConfirmation = 'pending_confirmation';
+
+  /// An authoritative collection. The order may now be marked paid.
+  static const String collectionVerified = 'collection_verified';
+
+  /// The collection settles and the order is recorded paid.
+  static const String settled = 'settled';
+
+  static const List<String> all = <String>[
+    notApplicable,
+    unavailable,
+    awaitingCollection,
+    pendingConfirmation,
+    collectionVerified,
+    settled,
+  ];
+
+  /// The merchant-facing sentence, in the merchant's own language.
+  static String labelFor(String state) {
+    switch (state) {
+      case unavailable:
+        return 'cod_state_unavailable'.tr;
+      case awaitingCollection:
+        return 'cod_state_awaiting_collection'.tr;
+      case pendingConfirmation:
+        return 'cod_state_pending_confirmation'.tr;
+      case collectionVerified:
+        return 'cod_state_collection_verified'.tr;
+      case settled:
+        return 'cod_state_settled'.tr;
+      case notApplicable:
+      default:
+        return 'cod_state_not_applicable'.tr;
+    }
+  }
+}
+
+/// `J410` -- whether the platform DERIVED the collector type or a caller CLAIMED it.
+class CodCollectionAttribution {
+  const CodCollectionAttribution._();
+
+  /// The platform wrote the type. A courier's own confirmation.
+  static const String confirmed = 'confirmed';
+
+  /// A caller labelled the collection. Their word, not a platform finding.
+  static const String reported = 'reported';
+
+  /// The merchant-facing sentence for an attribution, or null when there is nothing to attribute.
+  static String? labelFor(String? attribution) {
+    switch (attribution) {
+      case confirmed:
+        return 'cod_attribution_confirmed'.tr;
+      case reported:
+        return 'cod_attribution_reported'.tr;
+      default:
+        return null;
+    }
+  }
+}

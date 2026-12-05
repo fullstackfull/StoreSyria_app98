@@ -60,8 +60,10 @@ void main() {
 
       expect(
         d.values.fold<int>(0, (a, b) => a + b.length),
-        7,
-        reason: 'the count is stated so a silent addition cannot pass',
+        17,
+        reason: 'the count is stated so a silent addition cannot pass. It moved 7 -> 17 on '
+            '2026-12-05 with `P04-FL-03`, the owner-approved COD collection state on '
+            '`vieworder` -- ten keys, each asserted through the real model below.',
       );
     });
 
@@ -88,6 +90,16 @@ void main() {
         'fulfilment_stage_label',
         'fulfilment_picked_at',
         'fulfilment_packed_at',
+        'cod_collection_state',
+        'cod_collection_state_label',
+        'cod_collection_recording_available',
+        'cod_collection_settles',
+        'cod_collection_settlement_pending_reason',
+        'cod_collection_amount',
+        'cod_collection_collected_at',
+        'cod_collector_type',
+        'cod_collector_type_label',
+        'cod_collector_attribution',
       ]);
 
       final detail = OrderDetailData.fromJson(<String, dynamic>{
@@ -102,6 +114,56 @@ void main() {
       expect(detail.fulfilmentStageLabel, 'تم التغليف');
       expect(detail.fulfilmentPickedAt, '2026-11-28 09:15:00');
       expect(detail.fulfilmentPackedAt, '2026-11-29 14:40:00');
+    });
+
+    /// `vieworder` — the cash-collection tile (`P04-FL-03`, owner-approved 2026-12-05).
+    ///
+    /// THE SAME HAZARD AS `order_source`, ON A MONEY PATH. The ten keys are added in
+    /// `Api\DashboardController::ViewOrder()` and NOT in `Order::order_detail()`, the shared
+    /// builder — so a refactor that moved the enrichment, or a `select()` on the order lookup,
+    /// would blank the whole tile while leaving an order screen that looks entirely normal. A
+    /// merchant would then read "no collection recorded" for a collection they recorded.
+    test('vieworder: the ten cash-collection keys survive OrderDetailData.fromJson', () {
+      final detail = OrderDetailData.fromJson(<String, dynamic>{
+        'id': 1,
+        'currency_symbol': '\u0024',
+        'cod_collection_state': 'pending_confirmation',
+        'cod_collection_state_label': 'مسجَّل، بانتظار التأكيد',
+        'cod_collection_recording_available': true,
+        'cod_collection_settles': false,
+        'cod_collection_settlement_pending_reason':
+            'a courier collection must be confirmed by that courier, and this event was '
+                'entered by somebody else',
+        'cod_collection_amount': '250.00',
+        'cod_collection_collected_at': '2026-12-01 09:00:00',
+        'cod_collector_type': 'courier',
+        'cod_collector_type_label': 'The delivery driver',
+        'cod_collector_attribution': 'reported',
+      });
+
+      final cod = detail.codCollection;
+
+      expect(cod, isNotNull,
+          reason: 'the app no longer parses the cash-collection block, so the tile cannot be '
+              'drawn and the published dependency is false');
+      expect(cod!.state, 'pending_confirmation');
+      expect(cod.stateLabel, 'مسجَّل، بانتظار التأكيد');
+      expect(cod.recordingAvailable, isTrue);
+      expect(cod.settles, isFalse);
+      expect(cod.settlementPendingReason, contains('confirmed by that courier'));
+      expect(cod.amount, '250.00');
+      expect(cod.collectedAt, '2026-12-01 09:00:00');
+      expect(cod.collectorType, 'courier');
+      expect(cod.collectorTypeLabel, 'The delivery driver');
+      expect(cod.collectorAttribution, 'reported');
+
+      /// AND THE ROUND TRIP, because `toJson` is what
+      /// `response_shape_resilience_test.dart` compares and a spread that dropped a key would
+      /// otherwise be invisible.
+      final round = detail.toJson();
+      for (final key in declared()['vieworder']!.where((k) => k.startsWith('cod_'))) {
+        expect(round.containsKey(key), isTrue, reason: '`toJson` dropped $key');
+      }
     });
 
     /// `customerlist` and `customer/orders` — the money ledger (P05-08). Both branches of
