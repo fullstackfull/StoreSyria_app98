@@ -13,8 +13,10 @@ import 'package:store_go_app/view/widget/common_space_divider_widget.dart';
 import '../../../core/controller/delivery_boy/delivery_boy_controller.dart';
 import '../../../core/model/fulfilment_stage.dart';
 import '../../../core/model/order_detail_model.dart';
+import '../../../core/model/order_shipment.dart';
 import '../../new_widgets/customer_contact.dart';
 import '../../new_widgets/delivery_boy_bottom_sheet.dart';
+import '../../new_widgets/order_shipment_bottom_sheet.dart';
 import '../../new_widgets/order_status_badge.dart';
 import '../../new_widgets/payment_status_bottom_sheet.dart';
 import '../../new_widgets/shimmer.dart';
@@ -623,6 +625,26 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
           SizedBox(height: 16.h),
 
+          // ─────────────────────────────
+          // RECORDED SHIPMENTS (INV-008)
+          // ─────────────────────────────
+          //
+          // BELOW ORD-008'S TILE AND NOT MERGED WITH IT, which is the owner's distinction made
+          // visible: *"preserve existing ORD-008 functionality"* and *"use the existing fulfilment
+          // architecture"*. Picked and packed are a stage the WHOLE order sits at; a shipment is a
+          // parcel with its own lines, quantities, carrier and waybill. Two tiles, in the order the
+          // work happens: a merchant picks, packs, and only then has something to put in a box.
+          _buildShipmentsTile(
+            detail: detail,
+            borderColor: borderColor,
+            primaryText: primaryText,
+            secondaryText: headerLabel,
+            accentColor: accentColor,
+            isDark: isDark,
+          ),
+
+          SizedBox(height: 16.h),
+
           Container(
             width: double.infinity,
             padding: EdgeInsets.symmetric(
@@ -1049,6 +1071,483 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         ],
       ),
     );
+  }
+
+  /// `INV-008` — THE RECORDED SHIPMENTS OF THIS ORDER, AND WHAT IS LEFT TO SHIP.
+  ///
+  /// The owner's ruling asks for *"the intended merchant-facing workflow"* and for the order's
+  /// fulfilment state to be derived *"from authoritative shipment transitions so the two cannot
+  /// silently disagree"*. This tile is the reading half of that: every figure on it is the
+  /// server's — `shipment_fulfilment`, `shipment_remaining`, each line's `remaining`, each
+  /// parcel's `state` — and none of it is computed here.
+  ///
+  /// NOTHING IS DERIVED LOCALLY, DELIBERATELY. A phone that subtracted "shipped" from "ordered"
+  /// itself would disagree with the server the moment a unit is cancelled, returned or exchanged,
+  /// because the withdrawal is `max(returned, exchanged)` and an exchanged unit is a SUBSET of a
+  /// returned one — arithmetic no client should hold a second copy of. `ShipmentPosition` parses
+  /// and fails closed: an unreadable payload reads `unreadable` and this tile says so rather than
+  /// drawing zeroes that look like a fully shipped order.
+  Widget _buildShipmentsTile({
+    required OrderDetailData detail,
+    required Color borderColor,
+    required Color primaryText,
+    required Color secondaryText,
+    required Color accentColor,
+    required bool isDark,
+  }) {
+    final ShipmentPosition position = detail.shipments;
+
+    /* Read inside the enclosing `Obx` (the screen body), so a press repaints without a nested
+       observer — the same posture as the ORD-008 tile above. */
+    final bool isBusy = orderController.isMovingShipmentState.value ||
+        orderController.isRecordingShipment.value;
+
+    return Container(
+      key: const Key('shipments-tile'),
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+      decoration: BoxDecoration(
+        color: accentColor.withValues(alpha: .045),
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: accentColor.withValues(alpha: .09)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30.w,
+                height: 30.w,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: .09),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.local_shipping_outlined,
+                  size: 16.sp,
+                  color: accentColor,
+                ),
+              ),
+
+              SizedBox(width: 9.w),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'shipments'.tr,
+                      style: TextStyle(fontSize: 12.sp, color: secondaryText),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      position.fulfilmentLabel,
+                      key: const Key('shipment-fulfilment-label'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w700,
+                        color: primaryText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          if (!position.readable) ...[
+            SizedBox(height: 10.h),
+
+            /// FAILS CLOSED AND SAYS SO. An unparseable payload is not an order with nothing to
+            /// ship, and a merchant told "fully shipped" by a parse failure would stop packing.
+            Text(
+              'shipment_record_unreadable'.tr,
+              key: const Key('shipment-unreadable'),
+              style: TextStyle(fontSize: 11.sp, color: secondaryText),
+            ),
+          ] else ...[
+            SizedBox(height: 8.h),
+
+            Text(
+              '${'shipment_units_left_to_ship'.tr}: ${position.remaining}',
+              key: const Key('shipment-remaining'),
+              style: TextStyle(fontSize: 11.sp, color: secondaryText),
+            ),
+
+            /// THE RECONCILIATION NOTICE — the visible half of *"so the two cannot silently
+            /// disagree"*.
+            ///
+            /// The server compares the order's own `delivered_status` against what the parcels
+            /// say and sends a verdict. `agrees` prints NOTHING: a notice that fires on the happy
+            /// path is one nobody reads by the second week, which is the reasoning the server's
+            /// `ShipmentState::reconcile()` records for gating the "status unmoved" verdict on a
+            /// DEPARTED parcel rather than on any parcel at all.
+            if (position.diverges) ...[
+              SizedBox(height: 8.h),
+              Container(
+                key: const Key('shipment-reconciliation'),
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  /* `cRed` IS `#FF754C`, A CORAL — read its value, not its name. A 10% wash of
+                     it is the attention tint this app already uses, and the ink above is the
+                     card's own body colour, so the notice carries no contrast of its own. */
+                  color: AppColor.cRed.withValues(alpha: .10),
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      size: 15.sp,
+                      /* The body ink, not the tint: a coral label on a coral wash is the
+                         1.4.3 failure this repository has already measured twice. */
+                      color: primaryText,
+                    ),
+                    SizedBox(width: 7.w),
+                    Expanded(
+                      child: Text(
+                        position.reconciliationLabel,
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w600,
+                          color: primaryText,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            if (position.shipments.isEmpty) ...[
+              SizedBox(height: 10.h),
+              Text(
+                'shipment_none_recorded_yet'.tr,
+                key: const Key('shipment-none-recorded'),
+                style: TextStyle(fontSize: 11.sp, color: secondaryText),
+              ),
+            ] else
+              for (final parcel in position.shipments)
+                _shipmentParcelRow(
+                  parcel: parcel,
+                  detail: detail,
+                  borderColor: borderColor,
+                  primaryText: primaryText,
+                  secondaryText: secondaryText,
+                  isDark: isDark,
+                  isBusy: isBusy,
+                ),
+
+            SizedBox(height: 10.h),
+
+            if (position.canShipMore)
+              _recordShipmentControl(
+                detail: detail,
+                position: position,
+                isDark: isDark,
+                isBusy: isBusy,
+              )
+            else
+              Text(
+                'shipment_nothing_left_to_ship'.tr,
+                key: const Key('shipment-nothing-left'),
+                style: TextStyle(fontSize: 11.sp, color: secondaryText),
+              ),
+
+            SizedBox(height: 8.h),
+
+            /// THE SEPARATION, PRINTED. The web panel carries the same sentence for the same
+            /// reason: a merchant who records a parcel and finds the order still "Confirmed" will
+            /// read a correct screen as a broken one.
+            Text(
+              'shipment_does_not_change_order_status'.tr,
+              style: TextStyle(fontSize: 10.sp, color: secondaryText),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// ONE RECORDED PARCEL: what it is, where it has got to, and its own legitimate next steps.
+  ///
+  /// THE STEPS COME FROM THE SERVER'S MACHINE, TRANSCRIBED. `ShipmentStates` holds the same four
+  /// states and the same FOUR legal moves as `App\Support\Orders\ShipmentState`, and a Dart test
+  /// pins the transcription. A control this app offers that the server refuses is a round trip
+  /// spent on a refusal; a control it HIDES that the server allows is a feature a merchant cannot
+  /// reach. Both halves matter, so the table is copied rather than guessed — and the server is
+  /// still the authority: it re-checks every move and refuses by name.
+  Widget _shipmentParcelRow({
+    required OrderShipment parcel,
+    required OrderDetailData detail,
+    required Color borderColor,
+    required Color primaryText,
+    required Color secondaryText,
+    required bool isDark,
+    required bool isBusy,
+  }) {
+    final List<String> targets = parcel.targets;
+
+    return Container(
+      key: Key('shipment-parcel-${parcel.id}'),
+      margin: EdgeInsets.only(top: 10.h),
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 9.h),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  parcel.reference,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w700,
+                    color: primaryText,
+                  ),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Text(
+                ShipmentStates.labelFor(parcel.state),
+                key: Key('shipment-state-${parcel.id}'),
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w700,
+                  color: primaryText,
+                ),
+              ),
+            ],
+          ),
+
+          if ((parcel.carrier ?? '').trim().isNotEmpty ||
+              (parcel.trackingNumber ?? '').trim().isNotEmpty) ...[
+            SizedBox(height: 3.h),
+            Text(
+              [
+                if ((parcel.carrier ?? '').trim().isNotEmpty) parcel.carrier!.trim(),
+                if ((parcel.trackingNumber ?? '').trim().isNotEmpty)
+                  parcel.trackingNumber!.trim(),
+              ].join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.sp, color: secondaryText),
+            ),
+          ],
+
+          /// WHEN, NOT ONLY WHETHER — the correction ORD-008's read limb already had to make, and
+          /// each row behind its OWN stamp rather than behind the state, because a cancelled
+          /// parcel that was dispatched first carries two.
+          for (final stamp in <List<String>>[
+            <String>['shipment_dispatched_at'.tr, parcel.dispatchedAt ?? ''],
+            <String>['shipment_delivered_at'.tr, parcel.deliveredAt ?? ''],
+            <String>['shipment_cancelled_at'.tr, parcel.cancelledAt ?? ''],
+          ])
+            if (stamp[1].trim().isNotEmpty) ...[
+              SizedBox(height: 3.h),
+              Text(
+                '${stamp[0]}: ${stamp[1]}',
+                style: TextStyle(fontSize: 10.sp, color: secondaryText),
+              ),
+            ],
+
+          SizedBox(height: 8.h),
+
+          if (targets.isEmpty)
+            Text(
+              ShipmentStates.noTargetsReasonFor(parcel.state),
+              key: Key('shipment-no-targets-${parcel.id}'),
+              style: TextStyle(fontSize: 11.sp, color: secondaryText),
+            )
+          else
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 8.h,
+              children: [
+                for (final target in targets)
+                  _shipmentStateControl(
+                    parcel: parcel,
+                    detail: detail,
+                    target: target,
+                    isPrimary: target == targets.first,
+                    borderColor: borderColor,
+                    primaryText: primaryText,
+                    isDark: isDark,
+                    isBusy: isBusy,
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// One control, for one legitimate shipment transition.
+  ///
+  /// THE SAME MEASURED BRAND PAIR AS THE ORD-008 CONTROL, and for the measured reason recorded
+  /// there: `AppColor.cGreenFont` is the brand CYAN at **2.63:1 on white**, an accent and never
+  /// light-mode text, so the filled control takes `StoreSyriaBrand.blue` in light and `cyanOnDark`
+  /// in dark with its ink from `AppButton.labelFor()`. 44dp inside a 48dp box, the same split.
+  Widget _shipmentStateControl({
+    required OrderShipment parcel,
+    required OrderDetailData detail,
+    required String target,
+    required bool isPrimary,
+    required Color borderColor,
+    required Color primaryText,
+    required bool isDark,
+    required bool isBusy,
+  }) {
+    final Color fill =
+        isDark ? StoreSyriaBrand.cyanOnDark : StoreSyriaBrand.blue;
+    final Color label = isPrimary ? AppButton.labelFor(fill) : primaryText;
+    final String text = ShipmentStates.controlLabelFor(target);
+
+    return Semantics(
+      button: true,
+      enabled: !isBusy,
+      label: text,
+      excludeSemantics: true,
+      child: SizedBox(
+        height: kMinInteractiveDimension,
+        child: Center(
+          child: Opacity(
+            opacity: isBusy ? 0.5 : 1,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: Key('shipment-move-${parcel.id}-$target'),
+                borderRadius: BorderRadius.circular(20.r),
+                onTap: isBusy
+                    ? null
+                    : () => _moveShipmentState(detail, parcel, target),
+                child: Container(
+                  constraints: BoxConstraints(minHeight: 44.h),
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isPrimary ? fill : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20.r),
+                    border: Border.all(color: isPrimary ? fill : borderColor),
+                  ),
+                  child: Text(
+                    text,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w700,
+                      color: label,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Open the record-a-parcel sheet.
+  Widget _recordShipmentControl({
+    required OrderDetailData detail,
+    required ShipmentPosition position,
+    required bool isDark,
+    required bool isBusy,
+  }) {
+    final Color fill =
+        isDark ? StoreSyriaBrand.cyanOnDark : StoreSyriaBrand.blue;
+    final String text = 'record_a_shipment'.tr;
+
+    return Semantics(
+      button: true,
+      enabled: !isBusy,
+      label: text,
+      excludeSemantics: true,
+      child: SizedBox(
+        height: kMinInteractiveDimension,
+        child: Center(
+          child: Opacity(
+            opacity: isBusy ? 0.5 : 1,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: const Key('shipment-record-button'),
+                borderRadius: BorderRadius.circular(20.r),
+                onTap: isBusy ? null : () => _openShipmentSheet(detail, position),
+                child: Container(
+                  constraints: BoxConstraints(minHeight: 44.h),
+                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: fill,
+                    borderRadius: BorderRadius.circular(20.r),
+                    border: Border.all(color: fill),
+                  ),
+                  child: Text(
+                    text,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w700,
+                      color: AppButton.labelFor(fill),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// `orders.id`, NOT `product_order_id` — the same distinction `_moveFulfilmentStage` records.
+  /// `detail.orderId` is the human `SY-10427` the status endpoint keys on; both shipment endpoints
+  /// key on `orders.id`, which this payload carries as `id`. A null id means the payload never
+  /// parsed, so the control does nothing rather than spending a request to be told "Order not
+  /// found!".
+  void _openShipmentSheet(OrderDetailData detail, ShipmentPosition position) {
+    final int? orderId = detail.id;
+
+    if (orderId == null || orderId <= 0) return;
+
+    showOrderShipmentSheet(
+      context: context,
+      orderId: orderId,
+      position: position,
+      onRecorded: () {
+        if (mounted) setState(() {});
+      },
+    );
+  }
+
+  Future<void> _moveShipmentState(
+    OrderDetailData detail,
+    OrderShipment parcel,
+    String target,
+  ) async {
+    final int? orderId = detail.id;
+
+    if (orderId == null || orderId <= 0) return;
+
+    final bool ok = await orderController.updateOrderShipmentState(
+      orderId: orderId,
+      shipmentId: parcel.id,
+      state: target,
+    );
+
+    if (ok && mounted) {
+      setState(() {});
+    }
   }
 
   /// One control, for one legitimate step.
