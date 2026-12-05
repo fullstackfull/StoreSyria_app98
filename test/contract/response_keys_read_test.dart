@@ -197,6 +197,8 @@ void main() {
       for (final key in declared()['vieworder']!.where((k) => k.startsWith('cod_'))) {
         expect(round.containsKey(key), isTrue, reason: '`toJson` dropped $key');
       }
+    });
+
     /// `vieworder` — the seven shipment keys (`INV-008`'s read limb).
     ///
     /// SEVEN KEYS AND NOT ONE OBJECT, which is the shape repo A's own contract gate pins
