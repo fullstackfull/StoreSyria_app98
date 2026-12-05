@@ -1,5 +1,6 @@
 import 'package:store_go_app/utils/app_log.dart';
 import 'package:store_go_app/network/result.dart';
+import 'order_shipment.dart';
 
 import 'cod_collection.dart';
 
@@ -115,6 +116,21 @@ class OrderDetailData {
   String? returnWindowClosesOn;
   int? returnWindowDaysLeft;
   bool? returnWindowOpen;
+  /// `INV-008` -- THE RECORDED PARCELS AND WHAT IS STILL SHIPPABLE, A THIRD DIMENSION.
+  ///
+  /// Seven additive keys the server sends on `api/admin/vieworder` and on both shipment-write
+  /// endpoints, read through one class so the read and the writes cannot be parsed two ways.
+  ///
+  /// IT IS NEVER NULL. An order whose payload carries none of the keys -- an older server, or the
+  /// migrations not installed -- gets [ShipmentPosition.empty], which reports `unreadable` and a
+  /// remainder of ZERO. Failing closed is deliberate: a screen that offered the whole order to ship
+  /// again because it could not read the record is how units already gone out get shipped twice.
+  ///
+  /// NONE OF THESE DISPLACES ANYTHING. [orderStatus] reports exactly what it always did for an
+  /// order with parcels against it, because the server never writes `orders` for a shipment -- and
+  /// where the two disagree, [ShipmentPosition.reconciliation] says so rather than either side
+  /// being quietly corrected.
+  ShipmentPosition shipments = ShipmentPosition.empty();
 
   OrderDetailData(
       {this.id,
@@ -264,6 +280,10 @@ class OrderDetailData {
       returnWindowOpen =
           <String>['1', 'true'].contains(rawReturnWindowOpen.toString().toLowerCase());
     }
+    // `INV-008`. The whole map is handed over, because the seven keys are one answer and
+    // `ShipmentPosition` is where their absence is turned into an honest "unreadable" rather than
+    // into seven separate defaults.
+    shipments = ShipmentPosition.fromJson(json);
     if (json['notes'] != null && json['notes'] is List) {
       notes = <Note>[];
       json['notes'].forEach((v) {

@@ -1054,4 +1054,57 @@ const Map<String, String> ar = {
       "لم تُسجَّل سياسة إرجاع لهذا الطلب، لذلك الإرجاع مقبول.",
   "return_window_statutory_note":
       "السلع المعيبة أو الخاطئة أو المخالفة للوصف تبقى قابلة للإرجاع بعد هذا التاريخ.",
+  // ───────────────────────────────────────────────────────────────────────────────────────────────
+  // RECORDED SHIPMENTS (`INV-008`) — owner ruling of 2026-12-05
+  // ───────────────────────────────────────────────────────────────────────────────────────────────
+  //
+  // The same 45 keys as `en.dart`, in the same order, appended at the end for the same reason.
+  // The state and fulfilment labels are `resources/lang/ar.json`'s own strings, so this app and the
+  // web panel say the same Arabic word for the same thing.
+  "shipments": "الشحنات",
+  "shipment_state_draft": "مسودة",
+  "shipment_state_dispatched": "تمّ الإرسال",
+  "shipment_state_delivered": "تم تسليمها",
+  "shipment_state_cancelled": "تم إلغاؤه",
+  "shipment_state_unrecognised": "غير معروف",
+  "shipment_no_further_step": "لا توجد خطوة تالية.",
+  "mark_as_dispatched": "تعليمها كمُرسَلة",
+  "mark_as_delivered": "تعليمها كمُسلَّمة",
+  "cancel_the_shipment": "إلغاء الشحنة",
+  "shipment_nothing_to_ship": "لا يوجد شيء متبقٍّ للشحن",
+  "shipment_not_shipped": "لم تُشحن",
+  "shipment_partially_shipped": "مشحونة جزئياً",
+  "shipment_fully_shipped": "مشحونة بالكامل",
+  "shipment_record_unreadable": "تعذّرت قراءة سجل الشحنات",
+  "record_a_shipment": "تسجيل شحنة",
+  "record_the_shipment": "تسجيل الشحنة",
+  "shipment_units_left_to_ship": "الوحدات المتبقية للشحن",
+  "shipment_none_recorded_yet": "لا توجد شحنة مسجّلة على هذا الطلب بعد.",
+  "shipment_nothing_left_to_ship": "لا يوجد شيء متبقٍّ للشحن في هذا الطلب.",
+  "shipment_does_not_change_order_status": "تسجيل الشحنة لا يغيّر حالة الطلب.",
+  "shipment_what_is_in_the_parcel": "ما يوجد في هذه الشحنة",
+  "shipment_line": "بند الطلب",
+  "shipment_ordered": "المطلوب",
+  "shipment_withdrawn": "تم سحبه",
+  "shipment_already_shipped": "تم شحنها",
+  "shipment_remaining": "المتبقي",
+  "shipment_in_this_parcel": "في هذه الشحنة",
+  "shipment_choose_at_least_one_line": "اختر بنداً واحداً على الأقل، وعدد وحداته في هذه الشحنة.",
+  "shipment_take_one_out": "إخراج وحدة واحدة من هذه الشحنة",
+  "shipment_put_one_in": "إضافة وحدة واحدة إلى هذه الشحنة",
+  "shipment_reference": "المرجع",
+  "shipment_reference_hint": "رقمك الخاص لهذه الشحنة",
+  "shipment_reference_help":
+      "اتركه فارغاً ليُنشأ تلقائياً. ولا يجوز أن يتكرر مع مرجع شحنة أخرى في متجرك.",
+  "shipment_carrier": "شركة التوصيل",
+  "shipment_carrier_hint": "من يقوم بالتوصيل",
+  "shipment_tracking_number": "رقم التتبّع",
+  "shipment_tracking_hint": "الرقم الذي منحته شركة التوصيل",
+  "shipment_dispatched_at": "وقت الإرسال",
+  "shipment_delivered_at": "وقت التسليم",
+  "shipment_cancelled_at": "وقت الإلغاء",
+  "shipment_recorded": "تم تسجيل الشحنة",
+  "failed_to_record_shipment": "تعذّر تسجيل الشحنة",
+  "shipment_updated": "تم تحديث الشحنة",
+  "failed_to_update_shipment": "تعذّر تحديث الشحنة",
 };

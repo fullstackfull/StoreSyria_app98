@@ -58,24 +58,32 @@ void main() {
               'below. Every published key must be parsed through its real model here, or the '
               'list becomes a derived record that nothing checks.');
 
+      // 7 -> 14 on 2026-12-05 [`INV-008`]: the seven shipment keys `ShipmentPayload::forOrder()`
+      // adds to `vieworder`. Each one is parsed through `OrderDetailData.fromJson` below and each
+      // is checked against a payload that does NOT carry it, so the published list cannot become
+      // a derived record that nothing checks.
       expect(
         d.values.fold<int>(0, (a, b) => a + b.length),
-        // 7 -> 22 on 2026-12-05, and the arithmetic is the whole reason this note exists. TWO
+        // 7 -> 29 on 2026-12-05, and the arithmetic is the whole reason this note exists. THREE
         // lanes raised this same declaration on the same day from the same base of 7: `P04-FL-03`
-        // added the ten owner-approved `cod_*` keys on `vieworder` and declared 17, and
-        // `P04-RET-02` (owner Decision 10) added the five `return_window_*` keys the merchant's
-        // return-window tile reads and declared 12. NEITHER FIGURE IS WRONG ON ITS OWN BRANCH AND
-        // NEITHER IS RIGHT HERE. Resolved by the integrator as 7 + 10 + 5 = 22 and then CHECKED
-        // against the merged `client-endpoints.json` by running this case, rather than trusted as
-        // a sum -- which is the only thing that distinguishes this from the kind of arithmetic
-        // that has twice given a wrong answer in the sibling repository's Blade census.
+        // added the ten owner-approved `cod_*` keys on `vieworder` and declared 17, `P04-RET-02`
+        // (owner Decision 10) added the five `return_window_*` keys the merchant's return-window
+        // tile reads and declared 12, and `INV-008` (Decision 8) added the seven `shipment_*` keys
+        // and declared 14. NO FIGURE IS WRONG ON ITS OWN BRANCH AND NONE IS RIGHT HERE.
+        //
+        // Resolved by the integrator as 7 + 10 + 5 + 7 = 29 and then CHECKED against the merged
+        // `client-endpoints.json` by RUNNING this case, rather than trusted as a sum -- which is
+        // the only thing that distinguishes this from the kind of arithmetic that has twice given
+        // a wrong answer in the sibling repository's Blade census, and once here: a first pass at
+        // this very note summed three lane deltas that disagreed with the measurement.
         //
         // The figure is a DECLARATION that moves with the declaration beside it, not a
         // measurement of the tree: adding a key without adding a case below is what it refuses.
-        22,
+        29,
         reason: 'the count is stated so a silent addition cannot pass. 7 -> 17 (P04-FL-03, ten '
-            'cod_* keys) and 7 -> 12 (P04-RET-02, five return_window_* keys) were declared '
-            'independently on two branches; 22 is both, re-checked on the merged tree.',
+            'cod_* keys), 7 -> 12 (P04-RET-02, five return_window_* keys) and 7 -> 14 (INV-008, '
+            'seven shipment_* keys) were declared independently on three branches; 29 is all '
+            'three, re-checked by running this case on the merged tree.',
       );
     });
 
@@ -95,7 +103,8 @@ void main() {
       expect(order.toJson()['order_source'], 'pos');
     });
 
-    /// `vieworder` — the picked/packed fulfilment tile (ORD-008's read limb).
+    /// `vieworder` — the picked/packed fulfilment tile (ORD-008's read limb) and the shipments
+    /// panel (`INV-008`'s).
     test('vieworder: the four fulfilment keys survive OrderDetailData.fromJson', () {
       expect(declared()['vieworder'], <String>[
         'fulfilment_stage',
@@ -117,6 +126,13 @@ void main() {
         'return_window_closes_on',
         'return_window_days_left',
         'return_window_open',
+        'shipment_fulfilment',
+        'shipment_fulfilment_label',
+        'shipment_remaining',
+        'shipment_lines',
+        'shipments',
+        'shipment_reconciliation',
+        'shipment_reconciliation_label',
       ]);
 
       final detail = OrderDetailData.fromJson(<String, dynamic>{
@@ -181,6 +197,74 @@ void main() {
       for (final key in declared()['vieworder']!.where((k) => k.startsWith('cod_'))) {
         expect(round.containsKey(key), isTrue, reason: '`toJson` dropped $key');
       }
+    /// `vieworder` — the seven shipment keys (`INV-008`'s read limb).
+    ///
+    /// SEVEN KEYS AND NOT ONE OBJECT, which is the shape repo A's own contract gate pins
+    /// (`Inv008ShipmentsAreAdditiveForOldClientsContractTest`): the position is FLAT on `data`
+    /// rather than nested under a `shipments` object, because the payload is what installed copies
+    /// of this app already parse and a nested object would have been a second decision to defend.
+    ///
+    /// `shipment_lines` IS A LIST AND `line_key` TRAVELS INSIDE EACH ENTRY. A map keyed by line
+    /// would change JSON TYPE between an array and an object depending on whether the order's keys
+    /// happen to be 0..n -- `json_encode` of a PHP array with a gap emits an object -- so a
+    /// partially returned order would arrive in a different shape from a whole one and a strict
+    /// client would stop parsing it.
+    test('vieworder: the seven shipment keys survive OrderDetailData.fromJson', () {
+      final detail = OrderDetailData.fromJson(<String, dynamic>{
+        'id': 1,
+        'shipment_fulfilment': 'partially_shipped',
+        'shipment_fulfilment_label': 'مشحونة جزئياً',
+        'shipment_remaining': 2,
+        'shipment_reconciliation': 'agrees',
+        'shipment_reconciliation_label': 'The order status and the recorded shipments agree.',
+        'shipments': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'id': 7,
+            'reference': 'SH-1042-1',
+            'state': 'dispatched',
+            'carrier': 'Al-Furat Express',
+            'tracking_number': 'AF-99881',
+            'dispatched_at': '2026-12-05 09:10:00',
+            'lines': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'line_key': '0',
+                'product_id': 31,
+                'variant_id': 0,
+                'quantity': 1,
+              },
+            ],
+          },
+        ],
+        'shipment_lines': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'line_key': '0',
+            'product_id': 31,
+            'variant_id': 0,
+            'name': 'Olive oil 1L',
+            'ordered': 3,
+            'withdrawn': 0,
+            'shipped': 1,
+            'remaining': 2,
+          },
+        ],
+      });
+
+      expect(detail.shipments.fulfilment, 'partially_shipped');
+      expect(detail.shipments.remaining, 2);
+      expect(detail.shipments.reconciliation, 'agrees');
+      expect(detail.shipments.reconciliationLabel,
+          'The order status and the recorded shipments agree.');
+      expect(detail.shipments.shipments.single.reference, 'SH-1042-1');
+      expect(detail.shipments.shipments.single.lines.single.quantity, 1);
+      expect(detail.shipments.lines.single.lineKey, '0');
+      expect(detail.shipments.lines.single.remaining, 2);
+
+      // `shipment_fulfilment_label` IS DECLARED AND DELIBERATELY NOT RENDERED. The admin API never
+      // runs `SetLocate`, so it arrives in the application default language; the panel resolves the
+      // KEY instead. It is published because the SERVER must keep sending it -- a second client,
+      // or a web surface reading the same payload, has no client-side catalogue -- and because a
+      // reader of this file needs to know which of the two the app uses and why.
+      expect(detail.shipments.fulfilmentLabel, isNotEmpty);
     });
 
     /// `customerlist` and `customer/orders` — the money ledger (P05-08). Both branches of
@@ -289,6 +373,20 @@ void main() {
       expect(bare.returnWindowClosesOn, isNull);
       expect(bare.returnWindowDaysLeft, isNull);
       expect(bare.returnWindowOpen, isNull);
+
+      // THE SHIPMENT POSITION FAILS CLOSED RATHER THAN TO NULL, which is a different default and
+      // the only safe one: a parse that answered `nothing_to_ship` or `fully_shipped` would tell a
+      // merchant their order was finished, and they would stop packing. `unreadable` is the one
+      // honest reading of a payload that carries none of the seven keys -- the shape every server
+      // with the tables absent or switched off really sends, since the migration is
+      // development-and-test only until an owner authorises it.
+      expect(bare.shipments.readable, isFalse);
+      expect(bare.shipments.fulfilment, 'unreadable');
+      expect(bare.shipments.canShipMore, isFalse);
+      expect(bare.shipments.remaining, 0);
+      expect(bare.shipments.shipments, isEmpty);
+      expect(bare.shipments.lines, isEmpty);
+      expect(bare.shipments.diverges, isFalse);
 
       // An absent ledger is WITHHELD, never zero -- P05-08 rule 1, asserted here too because
       // this is the file a server-side reader will open to see what the app expects.

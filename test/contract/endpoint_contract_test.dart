@@ -137,7 +137,13 @@ void main() {
     // `Route::prefix('admin')` group with `custom.auth` + `AdminApiLog`, and its generated
     // manifest was regenerated from this file in the same pass (94 -> 95 endpoints).
     'recordCodCollectionUrl': '/orders/cod-collection',
+    // `INV-008`, 2026-12-05. The two shipment doors, added on BOTH sides in the same change: repo A
+    // declares `POST api/admin/orders/shipment` and `POST api/admin/orders/shipment-state` inside
+    // the single `Route::prefix('admin')->as('admin.')->group(...)` declaration with
+    // `custom.auth` + `AdminApiLog`.
+    'recordOrderShipmentUrl': '/orders/shipment',
     'updateFulfilmentStageUrl': '/orders/fulfilment-stage',
+    'updateOrderShipmentStateUrl': '/orders/shipment-state',
     'updateOrderStatusUrl': '/orders/update-status',
     'updatePassDeliveryBoyUrl': '/deliveryboysReset-password',
     'updatePasswordUrl': '/updatepassword',
@@ -236,6 +242,7 @@ void main() {
     'paymentTypesUrl': API.paymentTypesUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
+    'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
     'reviewListUrl': API.reviewListUrl,
     'searchCustomerUrl': API.searchCustomerUrl,
     'searchDataUrl': API.searchDataUrl,
@@ -253,6 +260,7 @@ void main() {
     'updateCustomerUrl': API.updateCustomerUrl,
     'updateDeliveryBoyUrl': API.updateDeliveryBoyUrl,
     'updateFulfilmentStageUrl': API.updateFulfilmentStageUrl,
+    'updateOrderShipmentStateUrl': API.updateOrderShipmentStateUrl,
     'updateOrderStatusUrl': API.updateOrderStatusUrl,
     'updatePassDeliveryBoyUrl': API.updatePassDeliveryBoyUrl,
     'updatePasswordUrl': API.updatePasswordUrl,
@@ -696,9 +704,45 @@ void main() {
       // without this endpoint a merchant is told to record a collection in an
       // app with nowhere to record one -- which is the locked door owner ruling
       // `J57` refused in terms.
-      expect(expectedEndpoints.length, 87);
+      //
+      // ── A MISSING LINE, AND IT COST A FINDING ───────────────────────────────
+      //
+      // THE TWO BLOCKS ABOVE BOTH SAY "86 -> 87", AND BOTH ARE CORRECT: `8a1a3c7`
+      // ("Drop the duplicate deleteProductUrl, and move both counts with it")
+      // sits BETWEEN them and took the count 87 -> 86, leaving no delta line of
+      // its own. So the real sequence is 84 -> 86 -> 87 -> 86 -> 87, and reading
+      // the two blocks side by side makes it look off by one.
+      //
+      // A REMOVAL IS A CENSUS EDIT TOO, which is the half nobody expects: it
+      // reads as a tidy-up rather than as a change to a counted set, and this
+      // repository has recorded the same class landing on an integrator three
+      // censuses at a time. A provisional "one of these comments is off by one"
+      // finding was raised against this block and is WITHDRAWN here -- the
+      // instrument was the git history of the file, not a comparison of two
+      // comments, and that is the cheap check worth copying.
+      //
+      // 87 -> 89 endpoints on 2026-12-05 [`INV-008`], fragments unchanged at 18,
+      // and the regeneration question this counter exists to force is ASKED AND
+      // NOT YET ANSWERED, recorded that way rather than claimed: repo A declares
+      // both routes on branch `claude/m-e-ship`, which is NOT MERGED, so its
+      // manifest cannot be regenerated from here and the integrator carries it.
+      // This app's half is complete and this count is what makes the other
+      // half's absence visible.
+      //
+      // THE DELTA:
+      //   recordOrderShipmentUrl       /orders/shipment         POST, api/admin
+      //   updateOrderShipmentStateUrl  /orders/shipment-state   POST, api/admin
+      //
+      // Recorded shipments: a parcel with its own lines, quantities, carrier and
+      // waybill, and the four-state machine that moves it. TWO endpoints and not
+      // one, because recording a parcel and moving an existing parcel's state
+      // are different writes with different refusals -- and BOTH are separate
+      // from `/orders/update-status` and from `/orders/fulfilment-stage`, which
+      // is what keeps a partially shipped order reporting a `delivered_status`
+      // every installed copy of this app already understands.
+      expect(expectedEndpoints.length, 89);
       expect(expectedFragments.length, 18);
-      expect((published['endpoints'] as Map).length, 87);
+      expect((published['endpoints'] as Map).length, 89);
       expect((published['fragments'] as Map).length, 18);
     });
   });

@@ -3,6 +3,7 @@ import 'package:store_go_app/network/network.dart';
 import 'package:store_go_app/utils/base_api.dart';
 import 'package:store_go_app/utils/prefer.dart';
 import '../../core/model/cod_collection.dart';
+import '../../core/model/order_shipment.dart';
 import '../../core/model/create_order_model.dart';
 import '../../network/result.dart';
 import 'package:store_go_app/utils/app_log.dart';
@@ -160,6 +161,66 @@ class OrderRepository {
 
     var response = await NetworkHttps.postRequest(endPoint, body);
     AppLog.d("recordCodCollection response==========>$response");
+    return response;
+  }
+
+  /// `INV-008` -- RECORD ONE PARCEL against an order: which lines, and how many units of each.
+  ///
+  /// THE BODY IS [ShipmentRecordRequest.toJson] AND NOTHING IS ADDED TO IT HERE, so the shape is
+  /// spelled in exactly one place and a contract change is one edit in that file -- the position
+  /// `recordCodCollection` above takes and for the same reason.
+  ///
+  /// **NO `store_id`**, the authorised `ORD-008` pattern: the server derives the store from the
+  /// ORDER row after `OrderPolicy::updateStatus` has authorised the caller, because a tenant
+  /// predicate built from caller-supplied input only compares the caller's own two values. Sending
+  /// one would be ignored at best and misleading at worst. `orderId` is the numeric `orders.id` the
+  /// detail payload carries as `id` -- not the human `product_order_id` that `updateOrderStatus`
+  /// sends.
+  ///
+  /// THE REFUSALS ARRIVE AT HTTP 200 and the controller reads them with `apiRefused`: the endpoint
+  /// answers `{status: 0}` with a sentence for each of thirteen outcomes -- an over-ship, a closed
+  /// order, a line that is not on the order, a duplicate reference -- and `{status: 'error'}` with
+  /// HTTP **403** for a policy denial, never 401, because this app force-clears its session on any
+  /// 401 and a merchant pressing a button they are not allowed to press must not be signed out.
+  recordOrderShipment({required ShipmentRecordRequest request}) async {
+    String endPoint = API.recordOrderShipmentUrl;
+
+    final body = request.toJson();
+
+    AppLog.d("recordOrderShipment body==========>$body");
+
+    var response = await NetworkHttps.postRequest(endPoint, body);
+    AppLog.d("recordOrderShipment response==========>$response");
+    return response;
+  }
+
+  /// `INV-008` -- MOVE ONE PARCEL'S STATE: dispatch it, deliver it, or cancel it.
+  ///
+  /// BOTH IDS ARE SENT, and the second is not redundant: the server requires the parcel to belong to
+  /// THIS order and not merely to this store, because within one store a merchant could otherwise
+  /// move another order's parcel and the audit trail would name the wrong order.
+  ///
+  /// THE STATE IS SENT AS THE SERVER'S OWN LITERAL (`ShipmentStates`), unvalidated here beyond that:
+  /// the server owns the transition vocabulary and words all four refusals, naming both states
+  /// ("A shipment cannot go from Draft to Delivered."), and a second copy of that rule in this app
+  /// is how a screen starts refusing a move the server allows.
+  updateOrderShipmentState({
+    required int orderId,
+    required int shipmentId,
+    required String state,
+  }) async {
+    String endPoint = API.updateOrderShipmentStateUrl;
+
+    var body = {
+      'order_id': orderId,
+      'shipment_id': shipmentId,
+      'state': state,
+    };
+
+    AppLog.d("updateOrderShipmentState body==========>$body");
+
+    var response = await NetworkHttps.postRequest(endPoint, body);
+    AppLog.d("updateOrderShipmentState response==========>$response");
     return response;
   }
 

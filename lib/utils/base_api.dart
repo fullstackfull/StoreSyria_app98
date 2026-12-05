@@ -186,6 +186,46 @@ class API {
   // authorised the caller. See `CodCollectionRequest` for the whole body.
   static String recordCodCollectionUrl = '/orders/cod-collection';
 
+  // `INV-008` -- RECORDED SHIPMENTS: CREATE A PARCEL, AND MOVE ITS STATE.
+  //
+  // OWNER RULING, 2026-12-05: *"Approve implementing proper recorded
+  // shipments with an independent shipment data model ... Support order-line
+  // quantities and partial fulfilment ... Complete the intended
+  // merchant-facing workflow and Flutter parity where required by the
+  // original plan."*
+  //
+  // WHY THE APP NEEDS THEM AT ALL, which is the `J57` argument one more time:
+  // the recording surface shipped first as a `routes/web.php` door inside the
+  // `auth` group, i.e. SESSION ONLY. A merchant standing in their own
+  // warehouse with a phone -- which is where parcels are actually packed --
+  // would have been told to record the parcel in an app with nowhere to
+  // record it.
+  //
+  // TWO ENDPOINTS AND NOT ONE WITH A MODE FLAG. Recording a parcel is bounded
+  // by what the order has LEFT to ship (after cancelled, returned and
+  // exchanged units are withdrawn); moving a parcel is bounded by what state
+  // the parcel is IN. Different writes, different refusal sets.
+  //
+  // NEITHER TOUCHES `orders`. The order-level shipping position is DERIVED on
+  // every read from the rows themselves and is stored in no column, which is
+  // what makes the two unable to disagree -- and it is why a partially shipped
+  // order still reports a `delivered_status` every installed copy of this app
+  // understands. `getOrderLabel`'s `default:` renders 'status_unrecognised'
+  // for anything outside 0..8, so these are NOT new values of that column,
+  // exactly as `updateFulfilmentStageUrl` above is not.
+  //
+  // DECLARED HERE AND NOT AS LITERALS IN THE REPOSITORY -- the lesson the
+  // three order endpoints above record: a path written inline is outside repo
+  // A's generated manifest, so a server-side rename passes CI and 404s on
+  // every installed phone.
+  //
+  // NEITHER TAKES A STORE ID: the server derives the store from the ORDER row
+  // after `OrderPolicy::updateStatus` has authorised the caller, because a
+  // tenant predicate built from caller-supplied input only compares the
+  // caller's own two values.
+  static String recordOrderShipmentUrl = '/orders/shipment';
+  static String updateOrderShipmentStateUrl = '/orders/shipment-state';
+
   // SUPPORT-002 -- contextual help and platform announcements.
   //
   // Both are GETs under /api/admin, carrying `custom.auth` and `AdminApiLog`

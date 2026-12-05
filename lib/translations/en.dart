@@ -1063,4 +1063,64 @@ const Map<String, String> en = {
   // constant server-side, consulted before any window, so this holds however short the window is.
   "return_window_statutory_note":
       "Defective, incorrect or misdescribed goods are still returnable after this date.",
+  // ───────────────────────────────────────────────────────────────────────────────────────────────
+  // RECORDED SHIPMENTS (`INV-008`) — owner ruling of 2026-12-05
+  // ───────────────────────────────────────────────────────────────────────────────────────────────
+  //
+  // APPENDED AT THE END OF THE MAP, and the Arabic file carries the same 45 keys in the same order.
+  // Seven lanes are editing these two files at once, so an insertion in the middle is a conflict
+  // nobody needs.
+  //
+  // THE FOUR STATE LABELS AND THE FIVE FULFILMENT LABELS ARE THE SERVER'S OWN SENTENCES, and their
+  // Arabic is lifted from `resources/lang/ar.json` verbatim rather than translated again --
+  // `ShipmentState::phraseOf()` and `fulfilmentPhrase()` print the same words on the web panel, and
+  // a merchant who uses both surfaces reading two different Arabic words for `dispatched` would
+  // reasonably think they are two different things.
+  "shipments": "Shipments",
+  "shipment_state_draft": "Draft",
+  "shipment_state_dispatched": "Dispatched",
+  "shipment_state_delivered": "Delivered",
+  "shipment_state_cancelled": "Cancelled",
+  "shipment_state_unrecognised": "Not recognised",
+  "shipment_no_further_step": "No further step.",
+  "mark_as_dispatched": "Mark as dispatched",
+  "mark_as_delivered": "Mark as delivered",
+  "cancel_the_shipment": "Cancel the shipment",
+  "shipment_nothing_to_ship": "Nothing left to ship",
+  "shipment_not_shipped": "Not shipped",
+  "shipment_partially_shipped": "Partially shipped",
+  "shipment_fully_shipped": "Fully shipped",
+  "shipment_record_unreadable": "The shipment record could not be read",
+  "record_a_shipment": "Record a shipment",
+  "record_the_shipment": "Record the shipment",
+  "shipment_units_left_to_ship": "Units left to ship",
+  "shipment_none_recorded_yet": "No shipment is recorded against this order yet.",
+  "shipment_nothing_left_to_ship": "Nothing is left to ship on this order.",
+  "shipment_does_not_change_order_status": "Recording a shipment does not change the order status.",
+  "shipment_what_is_in_the_parcel": "What is in this parcel",
+  "shipment_line": "Order line",
+  "shipment_ordered": "Ordered",
+  "shipment_withdrawn": "Withdrawn",
+  "shipment_already_shipped": "Shipped",
+  "shipment_remaining": "Remaining",
+  "shipment_in_this_parcel": "In this parcel",
+  "shipment_choose_at_least_one_line":
+      "Choose at least one line, and how many units of it go in this parcel.",
+  "shipment_take_one_out": "Take one unit out of this parcel",
+  "shipment_put_one_in": "Put one unit in this parcel",
+  "shipment_reference": "Reference",
+  "shipment_reference_hint": "Your own number for this parcel",
+  "shipment_reference_help":
+      "Leave it empty and one is generated. It must not repeat another shipment's reference in your store.",
+  "shipment_carrier": "Carrier",
+  "shipment_carrier_hint": "Who is carrying it",
+  "shipment_tracking_number": "Tracking number",
+  "shipment_tracking_hint": "The number the carrier gave you",
+  "shipment_dispatched_at": "Dispatched at",
+  "shipment_delivered_at": "Delivered at",
+  "shipment_cancelled_at": "Cancelled at",
+  "shipment_recorded": "Shipment recorded",
+  "failed_to_record_shipment": "Could not record the shipment",
+  "shipment_updated": "Shipment updated",
+  "failed_to_update_shipment": "Could not update the shipment",
 };

@@ -141,6 +141,8 @@ const List<String> coveredUiFiles = <String>[
     'lib/view/new_widgets/lang_widget.dart',
     'lib/view/new_widgets/my_plan_widget.dart',
     'lib/view/new_widgets/network_image_widget.dart',
+    // `INV-008`, 2026-12-05. The record-a-parcel sheet.
+    'lib/view/new_widgets/order_shipment_bottom_sheet.dart',
     'lib/view/new_widgets/order_status_badge.dart',
     'lib/view/new_widgets/payment_status_bottom_sheet.dart',
     'lib/view/new_widgets/pop_up_menu.dart',
