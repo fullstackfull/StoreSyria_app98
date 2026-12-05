@@ -59,7 +59,7 @@ Widget balanceCard({
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'current_balance'.tr,
+                'available_balance'.tr,
                 style: const TextStyle(
                   color: Colors.white70,
                   fontSize: 13,

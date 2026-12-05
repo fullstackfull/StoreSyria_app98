@@ -601,7 +601,7 @@ const Map<String, String> en = {
   'password_copied': 'Password copied',
   "manage_your_store_details": "Manage your store details",
   "wallet": "Wallet",
-  'current_balance': 'Current Balance',
+  'available_balance': 'Available Balance',
   'add_funds': 'Add Funds',
   'withdraw': 'Withdraw',
   'add_amount_to_wallet': 'Add amount to wallet',
