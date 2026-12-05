@@ -58,9 +58,13 @@ void main() {
               'below. Every published key must be parsed through its real model here, or the '
               'list becomes a derived record that nothing checks.');
 
+      // 7 -> 14 on 2026-12-05 [`INV-008`]: the seven shipment keys `ShipmentPayload::forOrder()`
+      // adds to `vieworder`. Each one is parsed through `OrderDetailData.fromJson` below and each
+      // is checked against a payload that does NOT carry it, so the published list cannot become
+      // a derived record that nothing checks.
       expect(
         d.values.fold<int>(0, (a, b) => a + b.length),
-        7,
+        14,
         reason: 'the count is stated so a silent addition cannot pass',
       );
     });
@@ -81,13 +85,21 @@ void main() {
       expect(order.toJson()['order_source'], 'pos');
     });
 
-    /// `vieworder` — the picked/packed fulfilment tile (ORD-008's read limb).
+    /// `vieworder` — the picked/packed fulfilment tile (ORD-008's read limb) and the shipments
+    /// panel (`INV-008`'s).
     test('vieworder: the four fulfilment keys survive OrderDetailData.fromJson', () {
       expect(declared()['vieworder'], <String>[
         'fulfilment_stage',
         'fulfilment_stage_label',
         'fulfilment_picked_at',
         'fulfilment_packed_at',
+        'shipment_fulfilment',
+        'shipment_fulfilment_label',
+        'shipment_remaining',
+        'shipment_lines',
+        'shipments',
+        'shipment_reconciliation',
+        'shipment_reconciliation_label',
       ]);
 
       final detail = OrderDetailData.fromJson(<String, dynamic>{
@@ -102,6 +114,76 @@ void main() {
       expect(detail.fulfilmentStageLabel, 'تم التغليف');
       expect(detail.fulfilmentPickedAt, '2026-11-28 09:15:00');
       expect(detail.fulfilmentPackedAt, '2026-11-29 14:40:00');
+    });
+
+    /// `vieworder` — the seven shipment keys (`INV-008`'s read limb).
+    ///
+    /// SEVEN KEYS AND NOT ONE OBJECT, which is the shape repo A's own contract gate pins
+    /// (`Inv008ShipmentsAreAdditiveForOldClientsContractTest`): the position is FLAT on `data`
+    /// rather than nested under a `shipments` object, because the payload is what installed copies
+    /// of this app already parse and a nested object would have been a second decision to defend.
+    ///
+    /// `shipment_lines` IS A LIST AND `line_key` TRAVELS INSIDE EACH ENTRY. A map keyed by line
+    /// would change JSON TYPE between an array and an object depending on whether the order's keys
+    /// happen to be 0..n -- `json_encode` of a PHP array with a gap emits an object -- so a
+    /// partially returned order would arrive in a different shape from a whole one and a strict
+    /// client would stop parsing it.
+    test('vieworder: the seven shipment keys survive OrderDetailData.fromJson', () {
+      final detail = OrderDetailData.fromJson(<String, dynamic>{
+        'id': 1,
+        'shipment_fulfilment': 'partially_shipped',
+        'shipment_fulfilment_label': 'مشحونة جزئياً',
+        'shipment_remaining': 2,
+        'shipment_reconciliation': 'agrees',
+        'shipment_reconciliation_label': 'The order status and the recorded shipments agree.',
+        'shipments': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'id': 7,
+            'reference': 'SH-1042-1',
+            'state': 'dispatched',
+            'carrier': 'Al-Furat Express',
+            'tracking_number': 'AF-99881',
+            'dispatched_at': '2026-12-05 09:10:00',
+            'lines': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'line_key': '0',
+                'product_id': 31,
+                'variant_id': 0,
+                'quantity': 1,
+              },
+            ],
+          },
+        ],
+        'shipment_lines': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'line_key': '0',
+            'product_id': 31,
+            'variant_id': 0,
+            'name': 'Olive oil 1L',
+            'ordered': 3,
+            'withdrawn': 0,
+            'shipped': 1,
+            'remaining': 2,
+          },
+        ],
+      });
+
+      expect(detail.shipments.fulfilment, 'partially_shipped');
+      expect(detail.shipments.remaining, 2);
+      expect(detail.shipments.reconciliation, 'agrees');
+      expect(detail.shipments.reconciliationLabel,
+          'The order status and the recorded shipments agree.');
+      expect(detail.shipments.shipments.single.reference, 'SH-1042-1');
+      expect(detail.shipments.shipments.single.lines.single.quantity, 1);
+      expect(detail.shipments.lines.single.lineKey, '0');
+      expect(detail.shipments.lines.single.remaining, 2);
+
+      // `shipment_fulfilment_label` IS DECLARED AND DELIBERATELY NOT RENDERED. The admin API never
+      // runs `SetLocate`, so it arrives in the application default language; the panel resolves the
+      // KEY instead. It is published because the SERVER must keep sending it -- a second client,
+      // or a web surface reading the same payload, has no client-side catalogue -- and because a
+      // reader of this file needs to know which of the two the app uses and why.
+      expect(detail.shipments.fulfilmentLabel, isNotEmpty);
     });
 
     /// `customerlist` and `customer/orders` — the money ledger (P05-08). Both branches of
@@ -154,6 +236,20 @@ void main() {
       expect(bare.fulfilmentStageLabel, isNull);
       expect(bare.fulfilmentPickedAt, isNull);
       expect(bare.fulfilmentPackedAt, isNull);
+
+      // THE SHIPMENT POSITION FAILS CLOSED RATHER THAN TO NULL, which is a different default and
+      // the only safe one: a parse that answered `nothing_to_ship` or `fully_shipped` would tell a
+      // merchant their order was finished, and they would stop packing. `unreadable` is the one
+      // honest reading of a payload that carries none of the seven keys -- the shape every server
+      // with the tables absent or switched off really sends, since the migration is
+      // development-and-test only until an owner authorises it.
+      expect(bare.shipments.readable, isFalse);
+      expect(bare.shipments.fulfilment, 'unreadable');
+      expect(bare.shipments.canShipMore, isFalse);
+      expect(bare.shipments.remaining, 0);
+      expect(bare.shipments.shipments, isEmpty);
+      expect(bare.shipments.lines, isEmpty);
+      expect(bare.shipments.diverges, isFalse);
 
       // An absent ledger is WITHHELD, never zero -- P05-08 rule 1, asserted here too because
       // this is the file a server-side reader will open to see what the app expects.

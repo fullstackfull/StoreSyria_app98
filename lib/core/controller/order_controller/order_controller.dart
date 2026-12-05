@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:store_go_app/config/repository/order_repository.dart';
 import 'package:store_go_app/config/repository/search_repository.dart';
 import 'package:store_go_app/core/model/cod_collection.dart';
+import 'package:store_go_app/core/model/order_shipment.dart';
 import 'package:store_go_app/core/model/order_detail_model.dart';
 import 'package:store_go_app/core/model/order_model.dart';
 import 'package:store_go_app/core/model/product_model.dart';
@@ -81,6 +82,12 @@ class OrderController extends GetxController implements StoreAware {
   /// `cod_collection_events` and never `orders`, and sharing a flag with the status sheet would
   /// disable one workflow while the other was in flight.
   RxBool isRecordingCodCollection = false.obs;
+  /// `INV-008`. TWO MORE FLAGS OF THEIR OWN, for the reason the two above give: recording a parcel
+  /// and moving a parcel's state are different writes against a separate pair of tables, and
+  /// sharing a flag would disable one control while the other was in flight. They are separate from
+  /// EACH OTHER too, because a merchant legitimately dispatches one parcel while recording the next.
+  RxBool isRecordingShipment = false.obs;
+  RxBool isMovingShipmentState = false.obs;
 
   /// THE LAST RECORDED COLLECTION FOR THE ORDER ON SCREEN, so the detail screen can show a
   /// PENDING collection as pending -- owner ruling `J270`: *"An unconfirmed collection may remain
@@ -1005,6 +1012,167 @@ class OrderController extends GetxController implements StoreAware {
     }
 
     return outcome;
+  }
+
+  // ==================== Recorded Shipments (`INV-008`) ====================
+
+  /// Record one parcel against an order: which lines, and how many units of each.
+  ///
+  /// THE SERVER IS THE AUTHORITY ON THE BOUND AND ITS REFUSAL IS SHOWN VERBATIM. The remaining
+  /// figures this app draws its ceilings from are an AFFORDANCE: `api/admin/orders/shipment`
+  /// recomputes what the order has left inside a transaction holding a row lock on the order,
+  /// accounting for cancelled, returned and exchanged units, and answers HTTP 200 with `status: 0`
+  /// and one of thirteen sentences saying WHICH rule refused. So a refusal lands in `onSuccess`,
+  /// exactly as `updateOrderStatus` documents, and `apiRefused` is what tells it from a success.
+  /// Without that check a merchant would get a green toast AND the local state below would be
+  /// mutated as though a parcel had been recorded -- which is how an unshipped parcel is reported
+  /// as gone.
+  ///
+  /// THE LOCAL STATE IS REPLACED FROM THE SERVER'S OWN ANSWER, never from the request. The response
+  /// carries the whole shipping position -- the parcels, the per-line remainder and the
+  /// reconciliation verdict -- as the store of record holds it AFTER the write, through the same
+  /// shaper the read endpoint uses. Recomputing it here would be a second derivation that drifts
+  /// the first time the server learns about a new way units leave an order.
+  ///
+  /// `order_status` IS DELIBERATELY NOT TOUCHED. The endpoint never writes `orders`, and it says so
+  /// on the wire; re-reading `orderStatus` from the response would be the one place this workflow
+  /// could accidentally start claiming the order status had moved.
+  Future<bool> recordOrderShipment({required ShipmentRecordRequest request}) async {
+    isRecordingShipment.value = true;
+    bool success = false;
+
+    try {
+      final result = await orderRepository.recordOrderShipment(request: request);
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            success = false;
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'failed_to_record_shipment'.tr),
+            );
+            return;
+          }
+
+          success = true;
+          _adoptShipmentPosition(data);
+
+          commonToast(
+            type: AppSnackBarType.success,
+            apiMessage(data, fallback: 'shipment_recorded'.tr),
+          );
+        },
+        onFailure: (reason, message, validationErrors) {
+          success = false;
+          // `failureMessage` keeps the SERVER's wording for an `unauthorized` reason, which is what
+          // a 403 from `OrderPolicy` is -- a staff member without `Manage Order` is told they lack
+          // the right rather than that the recording "failed".
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(reason, message, 'failed_to_record_shipment'.tr),
+          );
+        },
+      );
+    } catch (e) {
+      success = false;
+      commonToast(type: AppSnackBarType.error, 'failed_to_record_shipment'.tr);
+      AppLog.d('❌ recordOrderShipment Error: $e');
+    } finally {
+      isRecordingShipment.value = false;
+    }
+
+    return success;
+  }
+
+  /// Move one parcel one legal step: dispatch it, deliver it, or cancel it.
+  ///
+  /// THE MOVE IS A CONDITIONAL UPDATE ON THE SERVER (`where('state', $from)`), which answers
+  /// *"that shipment was changed by somebody else"* when it affected no row -- so two phones cannot
+  /// both move one parcel out of `draft`. This app offers only the moves
+  /// `ShipmentStates.targetsFrom` permits, and the server still decides.
+  ///
+  /// THE WHOLE POSITION IS RE-READ FROM THE RESPONSE, not just the parcel: cancelling a parcel
+  /// RELEASES its units, so the per-line remainder and the order-level fulfilment both change with
+  /// the move, and a screen that updated only the state chip would offer a merchant a ceiling that
+  /// was one cancellation out of date.
+  Future<bool> updateOrderShipmentState({
+    required int orderId,
+    required int shipmentId,
+    required String state,
+  }) async {
+    isMovingShipmentState.value = true;
+    bool success = false;
+
+    try {
+      final result = await orderRepository.updateOrderShipmentState(
+        orderId: orderId,
+        shipmentId: shipmentId,
+        state: state,
+      );
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            success = false;
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'failed_to_update_shipment'.tr),
+            );
+            return;
+          }
+
+          success = true;
+          _adoptShipmentPosition(data);
+
+          commonToast(
+            type: AppSnackBarType.success,
+            apiMessage(data, fallback: 'shipment_updated'.tr),
+          );
+        },
+        onFailure: (reason, message, validationErrors) {
+          success = false;
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(reason, message, 'failed_to_update_shipment'.tr),
+          );
+        },
+      );
+    } catch (e) {
+      success = false;
+      commonToast(type: AppSnackBarType.error, 'failed_to_update_shipment'.tr);
+      AppLog.d('❌ updateOrderShipmentState Error: $e');
+    } finally {
+      isMovingShipmentState.value = false;
+    }
+
+    return success;
+  }
+
+  /// Replace the order on screen's shipping position with the one the SERVER just reported.
+  ///
+  /// ONE READER FOR BOTH WRITES, because the two endpoints answer with the same seven keys through
+  /// the same server-side shaper. Two copies of this would be the place where one write started
+  /// updating the remainder and the other did not.
+  ///
+  /// IT IS GUARDED BY `readable`, AND THAT GUARD IS THE POINT. `ShipmentPosition.fromJson` fails
+  /// CLOSED: a response whose keys are missing -- an older server, a payload the driver re-decoded
+  /// oddly -- parses as `unreadable` with a remainder of ZERO, and adopting that would blank a
+  /// screen that had just shown the merchant real parcels. So an unreadable answer leaves what was
+  /// there and the next detail refresh resolves it, rather than the write appearing to delete the
+  /// order's whole shipping history.
+  void _adoptShipmentPosition(dynamic data) {
+    if (orderDetail == null) return;
+
+    final payload = apiValueAt(data, ['data']);
+
+    if (payload is! Map) return;
+
+    final position = ShipmentPosition.fromJson(Map<String, dynamic>.from(payload));
+
+    if (!position.readable) return;
+
+    orderDetail!.shipments = position;
   }
 
   // ==================== Create Order Note ====================

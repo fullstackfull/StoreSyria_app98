@@ -63,6 +63,7 @@
     "paymentTypesUrl": "/getActivePaymentMethods",
     "productListUrl": "/productlist",
     "recordCodCollectionUrl": "/orders/cod-collection",
+    "recordOrderShipmentUrl": "/orders/shipment",
     "reviewListUrl": "/reviewlist",
     "searchCustomerUrl": "/searchCustomerByName",
     "searchDataUrl": "/searchdata",
@@ -80,6 +81,7 @@
     "updateCustomerUrl": "/update-customer",
     "updateDeliveryBoyUrl": "/deliveryboysUpdate",
     "updateFulfilmentStageUrl": "/orders/fulfilment-stage",
+    "updateOrderShipmentStateUrl": "/orders/shipment-state",
     "updateOrderStatusUrl": "/orders/update-status",
     "updatePassDeliveryBoyUrl": "/deliveryboysReset-password",
     "updatePasswordUrl": "/updatepassword",
@@ -122,7 +124,14 @@
       "fulfilment_stage",
       "fulfilment_stage_label",
       "fulfilment_picked_at",
-      "fulfilment_packed_at"
+      "fulfilment_packed_at",
+      "shipment_fulfilment",
+      "shipment_fulfilment_label",
+      "shipment_remaining",
+      "shipment_lines",
+      "shipments",
+      "shipment_reconciliation",
+      "shipment_reconciliation_label"
     ],
     "customerlist": [
       "ledger"
