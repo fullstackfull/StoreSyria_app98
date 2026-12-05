@@ -245,7 +245,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         PositionedDirectional(
           end: 0,
           bottom: 2,
-          child: GestureDetector(
+          // THE CAMERA BADGE ON THE AVATAR. Icon-only, 34dp, no name -- and it is the only
+          // control on this screen that changes the merchant's picture.
+          child: Semantics(
+            button: true,
+            label: 'change_photo'.tr,
+            child: GestureDetector(
             onTap: () {
               profileController.pickImage();
             },
@@ -272,6 +277,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 size: 16,
                 color: Colors.white,
               ),
+            ),
             ),
           ),
         ),

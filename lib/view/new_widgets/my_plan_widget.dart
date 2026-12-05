@@ -150,11 +150,16 @@ Widget MyPlanCard({
   );
 }
 
+/// A SECTION HEADING, AND NOW MARKED AS ONE. `my_plan_screen.dart` calls this three times --
+/// the plan, the quotas, the history -- and without the flag the three sections are
+/// indistinguishable from the figures inside them on a linear swipe.
 Widget sectionTitle({
   required String title,
   required bool isDark,
 }) {
-  return Text(
+  return Semantics(
+    header: true,
+    child: Text(
     title,
     style: TextStyle(
       fontSize: 17.sp,
@@ -162,6 +167,7 @@ Widget sectionTitle({
       color: isDark
           ? Colors.white
           : const Color(0xFF15171A),
+    ),
     ),
   );
 }

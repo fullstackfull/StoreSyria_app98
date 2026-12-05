@@ -249,16 +249,89 @@ List<dynamic> jsonList(dynamic value) =>
 /// `ApiResponser` writes `0`, `FlashSaleController::updateStatus` writes
 /// `false`, and a JSON-encoded form post can deliver either as a string.
 /// ------------------------------------------------------------------------
+///
+/// ========================================================================
+/// `P04-FL-03` -- IT READS `success` TOO, AND NOT READING IT WAS A FALSE
+/// SUCCESS ON THE ONE ENDPOINT THIS APP WRITES ORDER STATUSES THROUGH.
+/// ========================================================================
+///
+/// MEASURED on repo A's `Api\DashboardController::updateStatus()`, the handler
+/// behind [API.updateOrderStatusUrl]. Every one of its twelve
+/// `response()->json([...])` exits keys the outcome on **`success`** and NONE
+/// of them writes a `status` key -- so five HTTP-200 refusals (a validation
+/// failure that is a 200 rather than a 422, two order-state refusals, the
+/// `FulfilmentStateMachine` refusal behind owner decisions `H2`/`H4`, and the
+/// `CodSettlementRule` refusal behind `J57`) arrived in `onSuccess` and this
+/// predicate answered **false** for each.
+///
+/// What the merchant then saw was not a generic failure. It was a GREEN
+/// SUCCESS TOAST, with `orderDetail.orderStatus` already overwritten with the
+/// status the server had just declined to write and the list re-fetched around
+/// it. The app reported the opposite of what happened, which is the shape this
+/// helper was introduced to end.
+///
+/// WHY IT WENT UNSEEN. `order_status_transitions.dart`'s docblock stated the
+/// protection in terms -- *"answers HTTP 200 with `success: false` ... which
+/// `OrderController.updateOrderStatus` already detects (`apiRefused`)"* -- and
+/// `success_toast_requires_status_check_test.dart` confirms a check is PRESENT
+/// without being able to ask whether it reads the key this endpoint sends. A
+/// comment asserting a guard is not the guard.
+///
+/// THE ASYMMETRY IS UNCHANGED, which is what makes a second key safe to read:
+/// an explicit refusal value is a refusal, an explicit success value is not,
+/// and a body carrying NEITHER key behaves exactly as it did. Nothing starts
+/// refusing on absence, so no screen that sends neither key moves.
+///
+/// `status` IS CONSULTED FIRST. No endpoint sends both today; if one ever
+/// does, `status` is the key `ApiResponser` owns and the one the 22
+/// hand-written call sites already read, so it stays authoritative.
 bool apiRefused(dynamic body) {
   if (body is! Map) return false;
-  if (!body.containsKey('status')) return false;
 
-  final status = body['status'];
-  if (status == null) return false;
+  for (final key in const ['status', 'success']) {
+    final verdict = _outcomeOf(body, key);
+    if (verdict != null) return verdict;
+  }
 
-  if (status is bool) return status == false;
-  if (status is num) return status == 0;
+  return false;
+}
 
-  final text = status.toString().trim().toLowerCase();
-  return text == '0' || text == 'false' || text == 'error' || text == 'fail';
+/// Whether [key] of [body] says the operation was REFUSED (true), SUCCEEDED
+/// (false), or says nothing this app recognises (null).
+///
+/// ONE RULE FOR BOTH KEYS, deliberately. Two inline checks would be two
+/// vocabularies: the day the backend adds a refusal spelling, a second copy is
+/// a second place to remember, and the whole reason this defect existed is that
+/// one envelope's vocabulary was never asked about the other envelope's key.
+///
+/// NULL IS NOT "SUCCESS". An absent key, an explicit null and an unrecognised
+/// value are all "no answer", so [apiRefused] falls through to the next key and
+/// then to failing open -- rather than an unknown `status` masking a `success`
+/// that does say no.
+bool? _outcomeOf(Map<dynamic, dynamic> body, String key) {
+  if (!body.containsKey(key)) return null;
+
+  final value = body[key];
+  if (value == null) return null;
+
+  if (value is bool) return !value;
+  if (value is num) {
+    if (value == 0) return true;
+    if (value == 1) return false;
+    return null;
+  }
+
+  switch (value.toString().trim().toLowerCase()) {
+    case '0':
+    case 'false':
+    case 'error':
+    case 'fail':
+      return true;
+    case '1':
+    case 'true':
+    case 'success':
+      return false;
+    default:
+      return null;
+  }
 }

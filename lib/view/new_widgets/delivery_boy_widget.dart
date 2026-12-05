@@ -42,7 +42,14 @@ Widget deliveryBoyWidget({
 
   final displayName = name.isNotEmpty ? name : 'no_delivery_boy_name'.tr;
 
-  return GestureDetector(
+  // A WHOLE-CARD NAVIGATION TARGET. The card paints everything a screen reader needs to
+  // identify it, so the name was never missing -- what was missing was any statement that
+  // the card can be opened at all. `button: onTap != null` rather than `true`, because this
+  // card is also drawn with no callback, and announcing a button that does nothing is worse
+  // than announcing content.
+  return Semantics(
+    button: onTap != null,
+    child: GestureDetector(
     onTap: onTap,
     child: Container(
       width: double.infinity,
@@ -212,6 +219,7 @@ Widget deliveryBoyWidget({
         ],
       ),
     ),
+  ),
   );
 }
 

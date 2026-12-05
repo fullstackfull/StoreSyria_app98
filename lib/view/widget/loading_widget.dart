@@ -89,13 +89,44 @@ class Loader {
   }
 }
 
+/// THE LOADER'S OWN SURFACE, AND WHY IT CARRIES A NAME.
+///
+/// MEASURED, with the semantics tree dumped before and after `showLoader()` on a host screen whose
+/// only control is one labelled button:
+///
+///     before   5 nodes, the deepest `label="go" tap=true`
+///     after    5 nodes, the deepest `rect=36x36 label="" tap=false`
+///
+/// `Get.dialog` pushes a modal route, whose `BlockSemantics` drops **everything underneath it out
+/// of the semantics tree** -- the button is not hidden, it is gone -- and the barrier is built with
+/// `barrierDismissible: false`, so `ModalBarrier` gives it neither a label nor a dismiss action.
+/// The progress indicator was the only content node left and it had no name. So for as long as this
+/// loader was up, a screen-reader user was handed a tree with **not one label in it**: no
+/// announcement that the app was busy, nothing to focus, and every control they had been using
+/// withdrawn without explanation.
+///
+/// `liveRegion` is the half that does the announcing. A name alone is only readable by a user who
+/// goes looking for it; a live region is announced when it appears, which is the behaviour a
+/// blocking barrier owes the person it is blocking.
+///
+/// The name is `'loading'.tr`, a key that was already in both translation maps
+/// (`Loading...` / `جاري التحميل...`), so this adds no untranslated string.
+///
+/// `container: true` keeps this to ONE node. `CircularProgressIndicator`'s own `semanticsLabel`
+/// would make a second, and a `liveRegion` wrapper with an empty label above a labelled child
+/// announces the empty one.
 class LoadingWidget extends StatelessWidget {
   const LoadingWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: CircularProgressIndicator(color: AppColor.themeNavyBlueColor),
+      child: Semantics(
+        container: true,
+        liveRegion: true,
+        label: 'loading'.tr,
+        child: CircularProgressIndicator(color: AppColor.themeNavyBlueColor),
+      ),
     );
   }
 }

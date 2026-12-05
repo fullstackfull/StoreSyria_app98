@@ -78,17 +78,25 @@ coverage/
 test/golden/failures/
 
 # Captured golden candidates. IGNORED ON PURPOSE, and the purpose is an owner instruction:
-# "The eight captured golden images are candidates, not approved baselines... Do not
-# automatically commit screenshots as approved baselines."
+# "The captured golden images are candidates, not approved baselines... Do not automatically
+# commit screenshots as approved baselines."
 #
-# A capture run writes eight PNGs here. Untracked-but-not-ignored, one `git add -A` would have
+# THE FIGURE IN THIS COMMENT WAS "EIGHT" UNTIL 2026-12-02 AND HAD BEEN WRONG FOR FIVE WAVES.
+# The set is **20 surfaces x 4 combinations = 80 images**, and the authoritative table is
+# test/golden/goldens/README.md. The stale eight is named rather than quietly replaced because a
+# reviewer who reads this rule instead of that README would have planned around eight images and
+# stopped after the first wave, shipping the other seventy-two unreviewed. Owner decision J51 is
+# the review of all 80.
+#
+# A capture run writes 80 PNGs here. Untracked-but-not-ignored, one `git add -A` would have
 # committed them, and a committed file in this directory IS the baseline every later run asserts
 # against -- so the approval would have happened by accident, in a commit about something else.
 # Ignoring them makes approval a deliberate act instead.
 #
-# The candidates for review are committed under docs/evidence/route-1-candidates/ -- a contact
-# sheet plus the eight originals -- which is what a human reviews. When a baseline is APPROVED,
-# it is added explicitly:
+# The candidates for review are committed under docs/evidence/route-1-baseline-candidates/ -- all
+# 80 originals plus five contact sheets -- which is what a human reviews. The two earlier partial
+# packages (route-1-candidates, route-1-screen-candidates) are superseded for review and say so.
+# When a baseline is APPROVED, it is added explicitly:
 #
 #     git add -f test/golden/goldens/<surface>.<theme>-<dir>.png
 #
@@ -120,3 +128,8 @@ test/golden/goldens/*.png
 *.bak
 *.sqlite
 *.sqlite3
+
+# Lane working logs -- suite output and probe scripts, kept in-repo and never committed.
+# A session scratchpad is shared between lanes, and a figure read from the wrong file is a
+# measurement made on another lane's data.
+.lane-logs/

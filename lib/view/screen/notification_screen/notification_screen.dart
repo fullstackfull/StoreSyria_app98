@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/helper.dart';
+import 'package:store_go_app/utils/plural.dart';
 import 'package:store_go_app/utils/text_style.dart';
 import 'package:store_go_app/core/model/notification_model.dart';
 import 'package:store_go_app/core/controller/notification_controller/notification_controller.dart';
@@ -116,6 +117,9 @@ class _NotificationScreenState extends State<NotificationScreen> with AutomaticK
       automaticallyImplyLeading: false,
       titleSpacing: widget.isBack ? 0 : 16.w,
       leadingWidth: widget.isBack ? 64.w : 0,
+      // THIS SCREEN DOES NOT USE `simpleAppBar`, so it did not inherit that bar's named back
+      // control: it draws its own, and the drawn one was an icon-only `InkWell` with no name.
+      // `back` is already in both maps.
       leading: widget.isBack
           ? Center(
         child: Material(
@@ -124,7 +128,10 @@ class _NotificationScreenState extends State<NotificationScreen> with AutomaticK
             borderRadius: BorderRadius.circular(12.r),
             side: BorderSide(color: isDark ? DarkThemeColor.cBorder : AppColor.cBorder),
           ),
-          child: InkWell(
+          child: Semantics(
+            button: true,
+            label: 'back'.tr,
+            child: InkWell(
             borderRadius: BorderRadius.circular(12.r),
             onTap: () {
               Get.back();
@@ -139,6 +146,7 @@ class _NotificationScreenState extends State<NotificationScreen> with AutomaticK
               ),
             ),
           ),
+          ),
         ),
       )
           : null,
@@ -149,16 +157,26 @@ class _NotificationScreenState extends State<NotificationScreen> with AutomaticK
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  "notifications".tr,
-                  style: pSemiBold18.copyWith(color: _textColor(isDark)),
-                  overflow: TextOverflow.ellipsis,
+                // ...nor that bar's HEADING. `simpleAppBar` marks its title `header: true`; a
+                // screen that draws its own bar has to say so itself, or a screen-reader user
+                // lands here with nothing to jump to and has to swipe through the chrome to
+                // learn which surface they are on.
+                Semantics(
+                  header: true,
+                  child: Text(
+                    "notifications".tr,
+                    style: pSemiBold18.copyWith(color: _textColor(isDark)),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 SizedBox(height: 2.h),
                 Obx(() {
                   final count = notificationController.notificationList.length;
                   return Text(
-                    '$count notification${count == 1 ? '' : 's'}',
+                    // P06-WS8-I18N -- see utils/plural.dart: Arabic has six CLDR
+                    // categories and the dual is obligatory. This was English
+                    // pluralisation, so the Arabic screen printed `5 notifications`.
+                    notificationCountLabel(count),
                     style: pRegular12.copyWith(color: _subTextColor(isDark)),
                   );
                 }),

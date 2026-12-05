@@ -73,8 +73,16 @@ Widget buildCategoryWidget({
           child: Stack(
             fit: StackFit.expand,
             children: [
+              // DECORATIVE BY MEASUREMENT, NOT BY ASSUMPTION. The card already carries the
+              // category's name, its status chip, its trending chip and its product count as
+              // text, so this picture adds no fact a screen reader needs; `Image` with no
+              // `semanticLabel` still contributes `image: true` to the enclosing node, so the
+              // card announced itself as an image on top of all that. Excluding it states the
+              // intent, and the two no-picture states below DO carry a name because there the
+              // glyph is the only thing on the card's top half.
               hasImage
-                  ? CachedNetworkImage(
+                  ? ExcludeSemantics(
+                child: CachedNetworkImage(
                 imageUrl: imageUrl,
                 fit: BoxFit.cover,
                 fadeInDuration: Duration(milliseconds: 250),
@@ -82,6 +90,7 @@ Widget buildCategoryWidget({
                     _imageLoading(isDark: isDark, accent: accent),
                 errorWidget: (_, __, ___) =>
                     _imagePlaceholder(isDark: isDark),
+              ),
               )
                   : _imagePlaceholder(isDark: isDark),
 
@@ -165,7 +174,10 @@ Widget buildCategoryWidget({
                       borderRadius: BorderRadius.circular(11.r),
                       border: Border.all(color: borderColor),
                     ),
-                    child: hasIcon
+                    // The 34dp mark beside the name. Decorative for the same reason as
+                    // the hero above: the name is immediately next to it.
+                    child: ExcludeSemantics(
+                      child: hasIcon
                         ? CachedNetworkImage(
                       imageUrl: iconUrl,
                       fit: BoxFit.contain,
@@ -179,6 +191,7 @@ Widget buildCategoryWidget({
                       Icons.category_outlined,
                       color: secondaryText,
                       size: 18.sp,
+                    ),
                     ),
                   ),
                   SizedBox(width: 8.w),
@@ -359,10 +372,14 @@ Widget _imagePlaceholder({required bool isDark}) {
               : Colors.white.withValues(alpha: .8),
           shape: BoxShape.circle,
         ),
+        // THE WHOLE TOP HALF OF THE CARD WHEN THERE IS NO PICTURE, and until now it said
+        // nothing: this is drawn both when the category has no image and when the fetch
+        // failed, and in either case the glyph is all there is.
         child: Icon(
           Icons.category_outlined,
           size: 28.sp,
           color: isDark ? const Color(0xFFA9B8D0) : const Color(0xFFB2B7BF),
+          semanticLabel: 'no_image_for_this_item'.tr,
         ),
       ),
     ),

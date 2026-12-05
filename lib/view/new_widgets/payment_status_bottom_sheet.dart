@@ -2,11 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../core/controller/order_controller/order_controller.dart';
+import '../../core/model/cod_collection.dart';
+import '../../core/model/order_status_transitions.dart';
 import '../../utils/colors.dart';
 import '../widget/app_dialog.dart';
 import '../widget/common_space_divider_widget.dart';
+import 'cod_collection_bottom_sheet.dart';
 import 'order_status_badge.dart';
 
+/// `P04-FL-03` / `J57`. OPTIONAL: THE NUMERIC `orders.id` AND THE ORDER'S TOTAL.
+///
+/// WHAT THEY UNLOCK. Repo A's `P04-COD-01` closed the Paid transition for a COD order with no
+/// recorded cash collection, so this sheet's Confirm now gets refused with *"Record the cash
+/// collection before marking this order paid."* -- a refusal whose remedy lives behind
+/// `showCodCollectionSheet`, which needs an order id and a total this sheet's four required
+/// getters do not carry. With both supplied, a refused Paid transition offers the way to fix it;
+/// without them the merchant still sees the server's own sentence and nothing else changes.
+///
+/// `getOrderId` IS THE NUMERIC `orders.id`, which the order payloads carry as `id` -- NOT the
+/// human `product_order_id` that `getProductOrderId` returns. The recording endpoint keys on the
+/// first and the status endpoint on the second; they are different identifiers.
+///
+/// OPTIONAL RATHER THAN REQUIRED because three surfaces open this sheet with three different
+/// models, and a required parameter would be a breaking change to each for a remedy that only
+/// applies to a COD order being settled.
 void showPaymentStatusBottomSheet<T>(
     BuildContext context,
     T model, {
@@ -15,8 +34,24 @@ void showPaymentStatusBottomSheet<T>(
       required int Function(T model) getDeliveredStatus,
       required void Function(T model, String newPaymentStatus) setPaymentStatus,
       VoidCallback? onUpdated,
+      int? Function(T model)? getOrderId,
+      String? Function(T model)? getOrderTotal,
     }) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
+
+  /// THE CALLER'S CONTEXT, CAPTURED BEFORE THE SHEET EXISTS -- and the only one that is still
+  /// mounted when the server's refusal comes back.
+  ///
+  /// MEASURED, not defensive. Confirm calls `Get.back()` BEFORE it awaits `updateOrderStatus`,
+  /// so by the time `onRefused` runs this sheet's route is gone and the `context` the
+  /// `StatefulBuilder` hands its builder -- which SHADOWS this parameter, so writing `context`
+  /// inside it silently means the dead one -- reports `mounted == false`.
+  /// `showGeneralDialog` tolerated that and the remedy dialog appeared, so the defect looked
+  /// fixed; `showModalBottomSheet` does not, and threw `Null check operator used on a null value`
+  /// out of `Navigator.of()`. `AppDialog.showCustomDialog` wraps `onConfirm` in
+  /// `try { ... } catch (e) {}`, so the throw was SWALLOWED: the merchant pressed "Record cash
+  /// collection", nothing happened, and no error was shown anywhere.
+  final BuildContext hostContext = context;
 
   OrderController orderController = Get.find<OrderController>();
 
@@ -81,8 +116,16 @@ void showPaymentStatusBottomSheet<T>(
                                     : AppColor.cText,
                               ),
                             ),
-                            GestureDetector(
+                            Semantics(
+                              button: true,
+                              label: 'close'.tr,
+                              child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
                               onTap: () => Get.back(),
+                              child: SizedBox(
+                                width: kMinInteractiveDimension,
+                                height: kMinInteractiveDimension,
+                                child: Center(
                               child: Container(
                                 padding: EdgeInsets.all(6.w),
                                 decoration: BoxDecoration(
@@ -98,6 +141,9 @@ void showPaymentStatusBottomSheet<T>(
                                       ? Colors.white70
                                       : Colors.grey,
                                 ),
+                              ),
+                                ),
+                              ),
                               ),
                             ),
                           ],
@@ -145,7 +191,12 @@ void showPaymentStatusBottomSheet<T>(
                         Obx(
                               () => SizedBox(
                             width: double.infinity,
-                            height: 52.h,
+                            /// P2.5-A11Y, SURFACE-SIZE PASS. A `.h` height is a SCALE against the app's own `designSize`
+                            /// of 360x800, so a value that clears Material's 48 there falls below it on a
+                            /// shorter device -- 360x640 is the dp viewport Android phones used for years.
+                            /// Floored, which is INERT at the design size. Full reasoning on the same repair
+                            /// in `balance_bottomsheet.dart`.
+                            height: 52.h < kMinInteractiveDimension ? kMinInteractiveDimension : 52.h,
                             child: ElevatedButton(
                               onPressed:
                               orderController
@@ -179,6 +230,18 @@ void showPaymentStatusBottomSheet<T>(
                                   paymentStatus:
                                   newPaymentStatus,
                                   note: null,
+                                  onRefused: (message) =>
+                                      _offerCashCollection<T>(
+                                    // NOT the builder's `context`: see `hostContext` above.
+                                    context: hostContext,
+                                    model: model,
+                                    message: message,
+                                    askedForPaid: tempIsPaid,
+                                    getOrderId: getOrderId,
+                                    getOrderTotal: getOrderTotal,
+                                    getProductOrderId: getProductOrderId,
+                                    onRecorded: onUpdated,
+                                  ),
                                 );
 
                                 if (success) {
@@ -360,11 +423,48 @@ class OrderStatusBottomSheet {
     final isDark =
         Theme.of(context).brightness == Brightness.dark;
 
-    int tempStatus = getOrderStatus(model);
+    final int currentStatus = getOrderStatus(model);
+
+    int tempStatus = currentStatus;
 
     final noteController = TextEditingController();
 
-    const statusIds = [0, 1, 2, 3, 4, 5, 6];
+    /// P04-FL-02 / P04-P4-03 -- ONLY THE MOVES THE SERVER WILL ACCEPT.
+    ///
+    /// This read `const statusIds = [0, 1, 2, 3, 4, 5, 6]` and drew all seven from every state,
+    /// with no reference to the status the order was already in. Measured against the server's
+    /// own rules: **28 of the controls so offered were refusals**, across the nine values
+    /// `orders.delivered_status` holds -- so a merchant picked a status, pressed Confirm, waited
+    /// on a round trip and got an error toast. Worst of them, because it was every order in the
+    /// product: `FulfilmentStateMachine::UNWRITABLE_TARGETS` (owner decision `H4`, 2026-12-02)
+    /// refuses **0 Pending** as a target out of every other state, and this sheet offered it
+    /// always.
+    ///
+    /// It is the same defect repo A fixed on the WEB under `P04-P4-03` ("15 refused controls
+    /// removed, 0 permitted controls lost or added"), and `P04-FL-02`'s whole next action is
+    /// *"Covered by `P04-P4-03`"*.
+    ///
+    /// THE SERVER IS STILL THE AUTHORITY. Nothing here decides a move -- every control still
+    /// posts to `api/admin/status-change`, and a refusal still arrives at HTTP 200 with
+    /// `success: false` and is printed with the SERVER's own sentence by
+    /// `OrderController.updateOrderStatus`. This only decides which controls to draw.
+    final List<int> targets = OrderStatusTransitions.targetsFrom(currentStatus);
+
+    /// The order's CURRENT status is drawn as well, and it is not a move.
+    ///
+    /// A merchant has to be able to see where the order is; a sheet listing only the moves would
+    /// answer "what can I do" and not "where am I". So it is rendered, marked as the current
+    /// status, and NOT tappable -- pressing Confirm on it posted an echo, which the server reads
+    /// as a request for nothing.
+    ///
+    /// It is prepended rather than filtered in when it is outside the sheet's own 0..6 vocabulary,
+    /// so a 7 Partially Paid or 8 Pre Order order -- which `getOrderData()` renders and this sheet
+    /// never listed -- shows its own state instead of appearing to be in none.
+    final List<int> renderedIds = <int>[
+      if (!OrderStatusTransitions.pickerStatusIds.contains(currentStatus)) currentStatus,
+      ...OrderStatusTransitions.pickerStatusIds
+          .where((int id) => id == currentStatus || targets.contains(id)),
+    ];
 
     Get.bottomSheet(
       _BouncyBottomSheet(
@@ -421,8 +521,16 @@ class OrderStatusBottomSheet {
                                 : AppColor.cText,
                           ),
                         ),
-                        GestureDetector(
+                        Semantics(
+                          button: true,
+                          label: 'close'.tr,
+                          child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
                           onTap: () => Get.back(),
+                          child: SizedBox(
+                            width: kMinInteractiveDimension,
+                            height: kMinInteractiveDimension,
+                            child: Center(
                           child: Container(
                             padding: EdgeInsets.all(6.w),
                             decoration: BoxDecoration(
@@ -440,6 +548,9 @@ class OrderStatusBottomSheet {
                                   : Colors.grey,
                             ),
                           ),
+                            ),
+                          ),
+                          ),
                         ),
                       ],
                     ),
@@ -456,10 +567,58 @@ class OrderStatusBottomSheet {
                         crossAxisAlignment:
                         CrossAxisAlignment.start,
                         children: [
-                          ...statusIds.map(
+                          /// THE CLOSED CASE GETS A SENTENCE, NOT A BLANK SHEET.
+                          ///
+                          /// A cancelled (2) or returned (3) order is `TERMINAL` on the server and
+                          /// has nowhere to go at all, so `renderedIds` holds its own status and
+                          /// nothing else. An empty list and a broken screen look identical, and
+                          /// only one of them is working -- the same reason the ORD-008 card
+                          /// carries `FulfilmentStage.noTargetsReasonFor`. The sentence is the
+                          /// app's own translated string, because no request is made when every
+                          /// move is hidden: there is no server sentence to print.
+                          if (targets.isEmpty) ...[
+                            Semantics(
+                              container: true,
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.lock_outline,
+                                    size: 16.sp,
+                                    color: isDark
+                                        ? Colors.grey.shade400
+                                        : AppColor.cFont,
+                                  ),
+                                  SizedBox(width: 8.w),
+                                  Expanded(
+                                    child: Text(
+                                      OrderStatusTransitions
+                                          .noTargetsReasonFor(
+                                        currentStatus,
+                                      ),
+                                      style: TextStyle(
+                                        fontSize: 13.sp,
+                                        color: isDark
+                                            ? Colors.grey.shade300
+                                            : AppColor.cText,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            verticalSpace(12.h),
+                          ],
+
+                          ...renderedIds.map(
                                 (statusId) {
                               final isSelected =
                                   tempStatus == statusId;
+
+                              /// The current status is DRAWN and is NOT A MOVE, so it is not
+                              /// tappable: selecting it posted an echo, which the server reads as
+                              /// a request for nothing.
+                              final isCurrent =
+                                  statusId == currentStatus;
 
                               final config =
                               StatusBadgeHelper
@@ -469,7 +628,9 @@ class OrderStatusBottomSheet {
                               );
 
                               return GestureDetector(
-                                onTap: () {
+                                onTap: isCurrent
+                                    ? null
+                                    : () {
                                   setState(() {
                                     tempStatus = statusId;
                                   });
@@ -524,18 +685,46 @@ class OrderStatusBottomSheet {
                                       SizedBox(width: 12.w),
 
                                       Expanded(
-                                        child: Text(
-                                          StatusBadgeHelper
-                                              .getOrderDescription(
-                                            statusId,
-                                          ),
-                                          style: TextStyle(
-                                            fontSize: 12.sp,
-                                            color: isDark
-                                                ? Colors
-                                                .grey.shade400
-                                                : AppColor.cFont,
-                                          ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                          CrossAxisAlignment
+                                              .start,
+                                          children: [
+                                            /// WHICH ROW IS THE ORDER'S OWN STATE, said in
+                                            /// words. The tick alone could not: it marks the
+                                            /// SELECTION, so on a sheet where the current status
+                                            /// is also the initial selection the two facts were
+                                            /// drawn with one glyph, and once a merchant picks a
+                                            /// target the tick moves and nothing says where the
+                                            /// order actually is.
+                                            if (isCurrent)
+                                              Text(
+                                                'current_order_status'
+                                                    .tr,
+                                                style: TextStyle(
+                                                  fontSize: 11.sp,
+                                                  fontWeight:
+                                                  FontWeight
+                                                      .w600,
+                                                  color: config
+                                                      .textColor,
+                                                ),
+                                              ),
+                                            Text(
+                                              StatusBadgeHelper
+                                                  .getOrderDescription(
+                                                statusId,
+                                              ),
+                                              style: TextStyle(
+                                                fontSize: 12.sp,
+                                                color: isDark
+                                                    ? Colors
+                                                    .grey.shade400
+                                                    : AppColor
+                                                    .cFont,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
 
@@ -545,7 +734,9 @@ class OrderStatusBottomSheet {
                                           milliseconds: 200,
                                         ),
                                         opacity:
-                                        isSelected ? 1 : 0,
+                                        (isSelected && !isCurrent)
+                                            ? 1
+                                            : 0,
                                         child: Container(
                                           width: 26.w,
                                           height: 26.w,
@@ -667,13 +858,49 @@ class OrderStatusBottomSheet {
                           ? DarkThemeColor.cBackGround
                           : Colors.white,
                     ),
-                    child: Obx(
-                          () => AppButton(
+                    /// `ValueListenableBuilder` OUTSIDE AND `Obx` INSIDE, and the order is not
+                    /// arbitrary. GetX rebuilds an `Obx` from the observables READ DURING ITS OWN
+                    /// BUILD; with the two nested the other way the `.value` read happens inside
+                    /// the inner builder's closure, which `Obx` never sees, and GetX throws
+                    /// *"the improper use of a GetX has been detected"* at runtime. Measured --
+                    /// 44 of this file's own cases went red on it.
+                    child: ValueListenableBuilder<
+                              TextEditingValue>(
+                        /// THE NOTE IS PART OF WHETHER THERE IS ANYTHING TO SUBMIT, so the button
+                        /// has to rebuild when it changes. `Obx` reacts to observables and
+                        /// `setState` is not called on a keystroke, so without this the button
+                        /// would stay dead while a merchant typed a note -- which is the
+                        /// regression the rule below exists to avoid, reintroduced by the way it
+                        /// was wired.
+                        valueListenable: noteController,
+                        builder: (context, note, _) {
+                          /// WHAT COUNTS AS SOMETHING TO SUBMIT, and the second half is not
+                          /// tidiness -- it is a capability the server has and this sheet would
+                          /// otherwise have lost.
+                          ///
+                          /// `tempStatus` starts at the order's own status, so this button used
+                          /// to post an ECHO on first press: a request
+                          /// `Api\DashboardController::updateStatus` answers with *"Order already
+                          /// has the requested statuses."* without changing anything, which this
+                          /// app then reported to the merchant as a successful update.
+                          ///
+                          /// BUT A NOTE ALONE IS NOT NOTHING. That handler's own no-change return
+                          /// is guarded `&& !$request->filled('note')`, so a status echo carrying
+                          /// a note falls through and saves `delivery_comment`. Disabling the
+                          /// button on the status comparison alone would have taken a working
+                          /// capability away -- including the ability to record WHY an order was
+                          /// cancelled, on the one kind of order that can never be moved again.
+                          final bool hasMove = tempStatus != currentStatus;
+                          final bool hasNote = note.text.trim().isNotEmpty;
+
+                          return Obx(
+                                () => AppButton(
                         text: 'confirm_update'.tr,
                         isLoading: orderController
                             .isUpdatingOrderStatus.value,
-                        onPressed: orderController
-                            .isUpdatingOrderStatus.value
+                        onPressed: (orderController
+                            .isUpdatingOrderStatus.value ||
+                            (!hasMove && !hasNote))
                             ? null
                             : () async {
                           final selectedStatus =
@@ -725,8 +952,10 @@ class OrderStatusBottomSheet {
                             onUpdated?.call();
                           }
                         },
+                          ),
+                          );
+                        },
                       ),
-                    ),
                   ),
                 ],
               ),
@@ -768,4 +997,111 @@ class _BouncyBottomSheet extends StatelessWidget {
       child: child,
     );
   }
+}
+
+
+/// `P04-FL-03` / `J57` -- A REFUSED *Paid* TRANSITION, WITH THE WAY TO FIX IT BESIDE IT.
+///
+/// WHY THIS EXISTS AT ALL. `P04-COD-01` turned `CodSettlementRule`'s gate on, so a COD order with
+/// no recorded cash collection is refused the Paid transition with the server's own sentence. Owner
+/// ruling `J57` refuses exactly the shape where that is all that happens: *"Complete the approved
+/// collection and settlement workflow rather than declaring the functionality complete through a
+/// disabled door alone."* A refusal whose remedy is unreachable from the surface that shows it is
+/// that ruling's own failure mode, one client over -- and until this slice the app had nowhere to
+/// record a collection at all.
+///
+/// IT ONLY OFFERS THE REMEDY ON A *Paid* TRANSITION, which is measured rather than assumed. On
+/// repo A's `Api\DashboardController::updateStatus()` the refusals that answer **HTTP 200** -- the
+/// only ones that reach here, since the rest are a 403, 404, 422 or 500 and land in `onFailure` --
+/// are the two order-state rules and the fulfilment state machine, all three inside
+/// `if ($deliveredStatusChanges)`, plus the COD settlement gate. So for a payment-only change to
+/// `Paid` the COD gate is the one that can fire.
+///
+/// AND IT CLAIMS NOTHING ABOUT *WHY*. The dialog's body is the SERVER's sentence, verbatim, never
+/// a local guess at which rule refused -- so if repo A ever refuses a Paid transition for another
+/// reason, the merchant reads that reason and the offer is a door they can decline. Deciding the
+/// cause from a translated sentence would be the opposite trade.
+///
+/// IT RETURNS TRUE WHEN IT PRESENTED THE REFUSAL, which is what tells
+/// `OrderController.updateOrderStatus` to skip its own toast rather than say the same thing twice.
+bool _offerCashCollection<T>({
+  required BuildContext context,
+  required T model,
+  required String message,
+  required bool askedForPaid,
+  required String Function(T model) getProductOrderId,
+  int? Function(T model)? getOrderId,
+  String? Function(T model)? getOrderTotal,
+  VoidCallback? onRecorded,
+}) {
+  if (!askedForPaid) return false;
+
+  final int? orderId = getOrderId?.call(model);
+  final String? total = getOrderTotal?.call(model);
+
+  /// NO ID OR NO TOTAL MEANS NO OFFER, and the merchant keeps the plain toast. The recording door
+  /// needs the numeric `orders.id`, and the amount must settle the order's own total -- so an
+  /// offer without either would open a sheet that cannot succeed.
+  if (orderId == null || orderId <= 0 || total == null || total.trim().isEmpty) {
+    return false;
+  }
+
+  /// AND NO OFFER TO RECORD A COLLECTION THIS SESSION HAS ALREADY RECORDED. `J270`.
+  ///
+  /// The server now has TWO sentences for this door. `MESSAGE_EVIDENCE_REQUIRED` says *"Record
+  /// the cash collection before marking this order paid."*; `MESSAGE_CONFIRMATION_PENDING` says
+  /// the collection IS recorded and is waiting on a confirmation. Its own docblock names the
+  /// failure this guards: *"a merchant can record a courier's collection, be refused the
+  /// settlement because the courier has not confirmed it, and be told to record the thing they
+  /// have just recorded."* Offering the recording sheet there would invite a SECOND event
+  /// against the same cash.
+  ///
+  /// DECIDED FROM WHAT THIS APP KNOWS, NEVER FROM THE SENTENCE. Reading which rule refused out of
+  /// the message would be a client parsing prose the server sends through `__()` and may
+  /// translate -- the offer would silently come back the day it is. `lastCodCollection` is this
+  /// session's own record of what it posted, so it cannot be wrong about what it says.
+  ///
+  /// IT IS SESSION-SCOPED AND THEREFORE INCOMPLETE, which is the same trade the server made for
+  /// the same reason: after a restart, or from another device, the offer appears again and the
+  /// merchant reads the server's sentence beside it. Slightly off beats actively wrong, and the
+  /// sheet itself then says a pending collection is pending.
+  final CodCollectionOutcome? recorded =
+      Get.find<OrderController>().lastCodCollection.value;
+
+  if (recorded != null && recorded.orderId == orderId && !recorded.settles) {
+    return false;
+  }
+
+  AppDialog.showCustomDialog(
+    context: context,
+    title: 'cod_collection_required'.tr,
+    // THE SERVER'S WORDING. It is the only thing that says which rule refused, and it is the
+    // server's to word -- see `CodSettlementRule`'s two sentences.
+    message: message,
+    icon: Icons.payments_outlined,
+    confirmText: 'record_cash_collection'.tr,
+    cancelText: 'cod_not_now'.tr,
+    showConfirmLoading: false,
+
+    /// CLOSED HERE, NOT BY THE DIALOG. `AppDialog` pops AFTER `onConfirm` returns, and
+    /// `Navigator.pop` always takes the TOP route -- which by then is the recording sheet this
+    /// callback just pushed. So the dialog would have closed the sheet and stayed open itself.
+    popOnConfirm: false,
+    onConfirm: () async {
+      if (!context.mounted) return;
+
+      // The dialog is the top route at this instant, so this pops the dialog.
+      Navigator.of(context).pop();
+
+      showCodCollectionSheet(
+        context: context,
+        orderId: orderId,
+        productOrderId: getProductOrderId(model),
+        orderTotal: total,
+        onRecorded: onRecorded,
+      );
+    },
+  );
+
+  return true;
 }

@@ -53,7 +53,6 @@ class API {
   static String deleteTaxUrl = '/deletetax';
   static String taxIdUrl = '&tax_id=';
   static String searchDataUrl = '/searchdata';
-  static String deleteProductUrl = '/deleteproduct';
   static String addProductUrl = '/addproduct';
 
   static String pageUrl = '?page=';
@@ -143,5 +142,74 @@ class API {
   static String updateOrderStatusUrl = '/orders/update-status';
   static String createOrderNoteUrl = '/orders/notes/create';
   static String deleteOrderNoteUrl = '/orders/notes/delete';
+
+  // ORD-008 -- the picked/packed fulfilment stage write.
+  //
+  // A SEPARATE ENDPOINT FROM `updateOrderStatusUrl`, and not a new field on it,
+  // because the two write different things: that one writes
+  // `orders.delivered_status` and stamps dates, restocks a cancellation and
+  // reverses a wallet entitlement, while this one writes a separate table and
+  // never touches `orders` at all. That is the whole reason a staged order
+  // still reports the status every installed copy of this app understands --
+  // `getOrderLabel`'s `default:` renders 'status_unrecognised' for anything
+  // outside 0..8, which is why the stages are NOT two new values of that
+  // column and why `statusIds` in payment_status_bottom_sheet.dart is
+  // deliberately left at [0..6].
+  //
+  // DECLARED HERE AND NOT AS A LITERAL IN THE REPOSITORY -- the lesson the
+  // three order endpoints above record: a path written inline is outside repo
+  // A's generated manifest, so a server-side rename passes CI and 404s on
+  // every installed phone.
+  static String updateFulfilmentStageUrl = '/orders/fulfilment-stage';
+
+  // `P04-FL-03` / `J57` -- RECORD THE CASH COLLECTION FOR A COD ORDER.
+  //
+  // THE ENDPOINT THAT UNLOCKS A REFUSAL THIS APP ALREADY SHOWS. Repo A's
+  // `P04-COD-01` promoted the `cod_collection_events` migration, which flipped
+  // `CodSettlementRule::mechanismIsAvailable()` to true -- and that predicate
+  // gates `Api\DashboardController::updateStatus()`, i.e.
+  // `updateOrderStatusUrl` above, the only endpoint this app has ever written a
+  // payment status through. So a merchant marking a COD order Paid is now
+  // refused with "Record the cash collection before marking this order paid.",
+  // and until this slice there was nowhere in the app to record one.
+  //
+  // A SEPARATE ENDPOINT, like `updateFulfilmentStageUrl` and for the same
+  // reason the note above gives: this one writes `cod_collection_events` and
+  // never touches `orders`, while `updateOrderStatusUrl` writes
+  // `orders.delivered_status`, stamps dates, restocks a cancellation and
+  // reverses a wallet entitlement. Putting a collection payload on the shipped
+  // endpoint would put two axes behind one request shape every installed copy
+  // of this app already sends.
+  //
+  // IT TAKES NO STORE ID, and that is the endpoint's design: the server derives
+  // the store from the ORDER row after `OrderPolicy::recordCashCollection` has
+  // authorised the caller. See `CodCollectionRequest` for the whole body.
+  static String recordCodCollectionUrl = '/orders/cod-collection';
+
+  // SUPPORT-002 -- contextual help and platform announcements.
+  //
+  // Both are GETs under /api/admin, carrying `custom.auth` and `AdminApiLog`
+  // like every other route in that group. Neither takes a store id: an
+  // announcement is the PLATFORM talking to every tenant and the help corpus is
+  // repository files, so there is nothing per-store to send -- which is also why
+  // neither endpoint can leak another merchant's anything.
+  //
+  // The server previously had NO help or announcement endpoint at all (repo A's
+  // SUPPORT-002 traceability row records zero matches in routes/api.php for
+  // ticket|help|announce|faq), so a merchant who only uses this app was told
+  // nothing when the platform announced maintenance. The web panel has carried
+  // that banner since CTRL-003.
+  //
+  // DECLARED HERE AND NOT AS LITERALS IN THE REPOSITORY, which is the lesson the
+  // three order endpoints above record: a path written inline is outside repo A's
+  // generated manifest, so a server-side rename passes CI and 404s on every
+  // installed phone.
+  static String announcementsUrl = '/announcements';
+  static String helpTopicsUrl = '/help-topics';
+
+  // Query fragments for the two above. Appended, in the same style as the
+  // storeIdUrl / pageUrl fragments.
+  static String langUrl = '?lang=';
+  static String andSurfaceUrl = '&surface=';
 
 }

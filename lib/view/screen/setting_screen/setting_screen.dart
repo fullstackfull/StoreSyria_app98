@@ -49,14 +49,7 @@ class SettingScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 14,
-                  mainAxisSpacing: 14,
-                  childAspectRatio: 1.2,
-                  // P2-07-13 / WS K13. These five cards were shown to every principal, because
+                // P2-07-13 / WS K13. These five cards were shown to every principal, because
                   // the app had no permission model at all -- `adminlogin` returned nothing about
                   // what the employee may do, so a staff member with orders-only access was
                   // offered Analytics, Shipping, Customers, Delivery Men and Coupons, and learned
@@ -67,9 +60,12 @@ class SettingScreen extends StatelessWidget {
                   // and a route can be reached by other means. The control is server-side. This
                   // is here so a limited employee is not offered screens that will refuse them.
                   //
-                  // `mayOffer`, NOT `may`: a server that has not been updated sends no list, and
-                  // gating strictly on an empty list would empty this grid for everyone.
-                  children: <Widget>[
+                // `mayOffer`, NOT `may`: a server that has not been updated sends no list, and
+                // gating strictly on an empty list would empty this grid for everyone.
+                //
+                // NOT A `GridView`: see `settingCardRows`. A fixed aspect ratio clipped all five
+                // cards by 15 pixels at 320x568.
+                ...settingCardRows(<Widget>[
                     if (MerchantPermissions.current
                         .mayOffer(Permissions.manageStoreAnalytics))
                       settingCard(
@@ -129,8 +125,7 @@ class SettingScreen extends StatelessWidget {
                           Get.toNamed(AppRoutes.coupon);
                         },
                       ),
-                  ],
-                ),
+                ]),
 
                 verticalSpace(28),
 
@@ -179,6 +174,25 @@ class SettingScreen extends StatelessWidget {
                           Get.toNamed(AppRoutes.myPlan);
                         }
                          ),
+
+                      // SUPPORT-002. The platform's announcements, and the only
+                      // way an app-only merchant can reach them: CTRL-003's
+                      // banner is in the web panel's Blade layout.
+                      //
+                      // NOT A NEW ICON ASSET. `envelope.svg` already ships, is
+                      // already the right fill (#172C4E, what `settingWidget`
+                      // paints uncoloured) and reads as a message from the
+                      // platform. A purpose-drawn megaphone is a cosmetic
+                      // follow-up, and inventing one here would be shipping
+                      // artwork nobody had rendered.
+                      settingWidget(
+                        icon: DefaultImages.envelopeIcn,
+                        title: 'announcements'.tr,
+                        isDark: isDark,
+                        function: () {
+                          Get.toNamed(AppRoutes.announcements);
+                        },
+                      ),
 
 
                       settingWidget(

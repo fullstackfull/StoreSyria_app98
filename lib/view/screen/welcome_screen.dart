@@ -119,7 +119,12 @@ class _WelComeScreenState extends State<WelComeScreen> with TickerProviderStateM
                       scale: _logoScale,
                       child: SizedBox(
                         width: 250.w,
+                        // THE SPLASH HAS NO TEXT AT ALL -- a logo, a progress bar, and an
+                        // automatic redirect. So this image is the only thing a screen reader
+                        // could possibly announce, and it said nothing: `assetImageWidget` is
+                        // decorative by default, which is right everywhere except here.
                         child: assetImageWidget(
+                          semanticLabel: 'store_logo'.tr,
                           image: isDark ? DefaultImages.storeGoLogoDark : DefaultImages.storeGoLogo,
                         ),
                       ),

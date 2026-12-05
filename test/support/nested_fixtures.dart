@@ -97,6 +97,16 @@ Map<String, dynamic> orderDetailResponse({
   int isGuest = 0,
   int isReview = 0,
   Map<String, dynamic>? couponInfo,
+  /// ORD-008. The fulfilment stage, defaulted to the shape an order with nothing recorded really
+  /// has: `not_started` with both stamps null. `fulfilment_stage_label` carries an ARABIC value
+  /// on purpose even in the English fixtures, because that is what the server sends -- the admin
+  /// API does not run `SetLocate`, so the label arrives in the application default language. A
+  /// capture that showed it would therefore be showing the defect, and the screen must translate
+  /// the KEY instead.
+  String fulfilmentStage = 'not_started',
+  String fulfilmentStageLabel = 'لم يبدأ',
+  String? fulfilmentPickedAt,
+  String? fulfilmentPackedAt,
 }) =>
     {
       'status': 1,
@@ -128,6 +138,10 @@ Map<String, dynamic> orderDetailResponse({
          */
         'order_status_key': 'confirmed',
         'order_status_label': 'مؤكد',
+        'fulfilment_stage': fulfilmentStage,
+        'fulfilment_stage_label': fulfilmentStageLabel,
+        'fulfilment_picked_at': fulfilmentPickedAt,
+        'fulfilment_packed_at': fulfilmentPackedAt,
         'order_status_message': 'Your order is being prepared.',
         'order_reward_point': 24.0,
         'is_review': isReview,

@@ -160,20 +160,33 @@ class _AddNewCouponWidgetState extends State<AddNewCouponWidget>
   Widget _buildHeader() {
     return Row(
       children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: navyBlue.withValues(alpha:
-              isDark ? 0.25 : 0.08,
-            ),
-            borderRadius: BorderRadius.circular(12),
+        /// P2.5-A11Y -- the NAME was already right (the tooltip below); the TARGET was 42dp,
+        /// under Material's 48, measured by `androidTapTargetGuideline` against the open sheet.
+        ///
+        /// THE BUTTON IS NOW THE OUTER BOX AND THE PLATE IS ITS CHILD, which is the only
+        /// arrangement that moves the TARGET without moving the PAINT. A first attempt put
+        /// `constraints` on the `IconButton` while the decorated 42dp `Container` was still its
+        /// PARENT -- and the parent clamps, so the guideline went on reporting 42x42 and the
+        /// "fix" changed nothing. Measured, not assumed.
+        IconButton(
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(
+            minWidth: kMinInteractiveDimension,
+            minHeight: kMinInteractiveDimension,
           ),
-          child: IconButton(
-            // Accessible name: this control has no visible text.
-            tooltip: 'close'.tr,
-            onPressed: _close,
-            icon: const Icon(
+          // Accessible name: this control has no visible text.
+          tooltip: 'close'.tr,
+          onPressed: _close,
+          icon: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: navyBlue.withValues(alpha:
+                isDark ? 0.25 : 0.08,
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
               Icons.close_rounded,
               color: navyBlue,
               size: 22,
@@ -187,7 +200,10 @@ class _AddNewCouponWidgetState extends State<AddNewCouponWidget>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              // A MODAL SHEET IS A ROUTE; this line is its name.
+              Semantics(
+                header: true,
+                child: Text(
                 widget.isUpdate
                     ? 'edit_coupon'.tr
                     : 'add_coupon'.tr,
@@ -195,6 +211,7 @@ class _AddNewCouponWidgetState extends State<AddNewCouponWidget>
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: textColor,
+                ),
                 ),
               ),
 
@@ -404,7 +421,17 @@ class _AddNewCouponWidgetState extends State<AddNewCouponWidget>
             ),
           ),
 
-          CupertinoSwitch(
+          /// P2.5-A11Y -- NO ACCESSIBLE NAME. A toggled node with no label announces its STATE
+          /// and never its subject, so TalkBack said "on" without saying what was on. The
+          /// visible `Text` beside it is a sibling, not a name. `discount_type` already exists
+          /// in both maps.
+          MergeSemantics(
+            child: SizedBox(
+            height: kMinInteractiveDimension,
+            child: Center(
+            child: Semantics(
+            label: 'discount_type'.tr,
+            child: CupertinoSwitch(
             value: isFlat,
             onChanged: (value) {
               couponController.isFlat.value = value;
@@ -417,6 +444,10 @@ class _AddNewCouponWidgetState extends State<AddNewCouponWidget>
             trackColor: isDark
                 ? Colors.white24
                 : const Color(0xFFD6DAE0),
+          ),
+          ),
+          ),
+          ),
           ),
         ],
       ),
@@ -493,7 +524,15 @@ class _AddNewCouponWidgetState extends State<AddNewCouponWidget>
             ),
           ),
 
-          CupertinoSwitch(
+          /// P2.5-A11Y -- NO ACCESSIBLE NAME, same defect as the discount-type switch above.
+          /// `status` already exists in both maps.
+          MergeSemantics(
+            child: SizedBox(
+            height: kMinInteractiveDimension,
+            child: Center(
+            child: Semantics(
+            label: 'status'.tr,
+            child: CupertinoSwitch(
             value: isActive,
             onChanged: (value) {
               couponController.isStatus.value =
@@ -507,6 +546,10 @@ class _AddNewCouponWidgetState extends State<AddNewCouponWidget>
             trackColor: isDark
                 ? Colors.white24
                 : const Color(0xFFD6DAE0),
+          ),
+          ),
+          ),
+          ),
           ),
         ],
       ),
@@ -606,9 +649,19 @@ class _AddNewCouponWidgetState extends State<AddNewCouponWidget>
                     BorderRadius.circular(14),
                   ),
                 ),
-                child: const Icon(
+                /// P2.5-A11Y -- AN ICON-ONLY BUTTON WITH NO ACCESSIBLE NAME. Measured by
+                /// `labeledTapTargetGuideline` against this sheet while open: a 66x52 node with
+                /// `isButton` and no label, so TalkBack announced "button" and nothing else on
+                /// the control that generates the coupon code.
+                ///
+                /// `icon_button_names_test.dart` could not see it: that census walks `lib/` for
+                /// icon-only **`IconButton`** widgets and this is an `OutlinedButton`. Second
+                /// spelling, same defect -- which is the argument for driving the surface rather
+                /// than widening the census.
+                child: Icon(
                   Icons.autorenew_rounded,
                   color: navyBlue,
+                  semanticLabel: 'generate_coupon_code'.tr,
                 ),
               ),
             ),

@@ -37,6 +37,61 @@ import '../support/source_tree.dart';
 const List<String> kGoldenSurfaces = <String>[
   'customer-card',
   'delivery-boy-card',
+  // THE CATALOGUE SURFACES. A "surface" here is one captured image, not one widget: these two show
+  // every status the badge can paint, in one column per type, because the badge carries nineteen
+  // hardcoded colour pairs and one baseline each would be forty files. See the header of
+  // status_badge_golden_test.dart for why a column catches more per picture than a chip does.
+  'order-status-badge-column',
+  'payment-status-badge-column',
+  // The third card. `sample_cards.dart` already called it "the third card this project measures"
+  // and two files measured it; none had rendered it. Two rows per image, credit and debit, because
+  // the card is a switch and one fixture only drives one side of it.
+  'transaction-card',
+  // ---- WAVE 3 -------------------------------------------------------------------------------
+  //
+  // THE SHARED STATES AND CONTROLS. Each of these is its own row in the Phase 2.5 surface
+  // inventory, and each replaces or decorates a whole screen rather than one cell — so a defect
+  // in one is a defect everywhere at once, which is exactly the shape of thing a per-screen
+  // capture cannot localise. Every one of them already carries a repair that was driven by a
+  // MEASUREMENT and whose result nobody had seen: the empty state's 1.88:1 light text, the text
+  // field's 1.09:1 dark focus ring, the settings card's icon tint, the status pill's tint-on-tint
+  // label. See the headers of the three wave-3 files for the full list.
+  'empty-error-stale-column',
+  'blocking-loader',
+  'text-field-column',
+  'button-column',
+  'app-bar-column',
+  'search-filter-menu-column',
+  'status-pill-pair',
+  // THE CARD FAMILIES a merchant spends the day looking at, after wave 1's customer and
+  // delivery-man cards. Each is captured in every state that takes a different code path, not in
+  // its happy state alone: four product branches, two coupon branches, the permitted and refused
+  // stat tile.
+  'product-card-grid',
+  'coupon-card-column',
+  'setting-card-grid',
+  'home-stat-tiles-column',
+  // ---- WAVE 4 -------------------------------------------------------------------------------
+  //
+  // THE FIRST WHOLE SCREENS. Every surface above is a COMPONENT rendered in a bare Scaffold;
+  // these two are real merchant screens pumped through `screen_harness.dart` — real controller,
+  // stubbed network, app bar, search row, list and all. `GAP-062`'s next action asked for exactly
+  // this and named the only two ways to get it: route 2's emulator, or a screen-level widget
+  // harness. There is no emulator in these containers.
+  //
+  // Both carry the same cards the component surfaces above photograph, which is the point:
+  // `3727efc` found both list cards stretching to fill any bounded box while the app looked right,
+  // because the real screen's main axis is unbounded. A component baseline cannot see that; a
+  // screen baseline beside it can.
+  'customers-screen',
+  'products-screen',
+  // ---- WAVE 5 -------------------------------------------------------------------------------
+  //
+  // Two more whole screens. The orders list is the surface a merchant lives on and the one whose
+  // status chips this project has measured as a catalogue but never seen in a real row; the
+  // coupons list is the card repaired in 01a9a09, in the list it actually ships in.
+  'orders-screen',
+  'coupons-screen',
 ];
 
 void main() {
@@ -148,6 +203,38 @@ void main() {
       expect(referenced, kGoldenSurfaces.toSet(),
           reason: 'a golden case names a surface this file does not count, or this file counts one '
               'that no case renders, so the capture report above is wrong');
+    });
+
+    test("the directory's README promises the set a reviewer will actually be handed", () {
+      // THE README IS THE ONLY ARTEFACT IN ROUTE 1 THAT A PERSON READS, and it was the only one
+      // nothing pinned. Step 2 is "a person downloads that artifact and looks at every image",
+      // so the README is what tells them how many images that is and which surfaces they cover.
+      // The assertions above tie `kGoldenSurfaces` to the golden test sources in both directions;
+      // this ties the prose to `kGoldenSurfaces`, which closes the loop.
+      //
+      // It is not a tidiness check. The capture job produces four images per surface, so a README
+      // naming two surfaces while the suite renders twenty understates the review by 72 images --
+      // and the size of that review is exactly what the open owner question about releasing these
+      // baselines is asking about. A reviewer who stops after the eight they were promised ships
+      // the other seventy-two unreviewed, which is the one thing this directory exists to prevent.
+      final readme = File('$root/test/golden/goldens/README.md').readAsStringSync();
+
+      final named = RegExp(r'`([a-z0-9-]+)`')
+          .allMatches(readme)
+          .map((m) => m.group(1)!)
+          .where(kGoldenSurfaces.contains)
+          .toSet();
+
+      expect(named, kGoldenSurfaces.toSet(),
+          reason: 'the README names a different set of surfaces than the suite renders. A '
+              'reviewer is told to look at every image and this file is where they learn what '
+              '"every" means.');
+
+      // And the count, stated in digits, because that is the number a reviewer plans around.
+      expect(readme, contains('${kGoldenSurfaces.length * 4}'),
+          reason: 'the README does not state the number of images the capture job produces '
+              '(${kGoldenSurfaces.length} surfaces x 4 combinations = '
+              '${kGoldenSurfaces.length * 4}).');
     });
   });
 

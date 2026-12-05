@@ -75,7 +75,6 @@ const Map<String, String> ar = {
   "view": "عرض",
   "change": "تعديل",
   "delete": "حذف",
-  "price_label": "السعر:",
   "invoice_title": "فاتورة",
   "bill_to": "الفاتورة إلى:",
   "date_label": "التاريخ",
@@ -147,6 +146,43 @@ const Map<String, String> ar = {
   'order_desc_partially_paid': 'تم دفع جزء من المبلغ',
   'order_desc_pre_order': 'طلب مُقدَّم قبل توفّر المنتج',
   'order_desc_unrecognised': 'هذه الحالة غير معروفة للتطبيق',
+
+  // ORD-008. مرحلة التجهيز والتغليف -- بُعد مستقل عن `orders.delivered_status`
+  // وليست قيمتين إضافيتين فيه. النصوص العربية منقولة حرفيًا من
+  // `resources/lang/ar.json` في مستودع الخادم، فيرى التاجر المفردات نفسها في
+  // لوحة الويب وفي التطبيق.
+  'fulfilment_stage': 'مرحلة التجهيز',
+  'not_started': 'لم يبدأ',
+  'picked': 'تم التجهيز',
+  'packed': 'تم التغليف',
+  'fulfilment_stage_unrecognised': 'مرحلة التجهيز هذه غير معروفة.',
+  'fulfilment_stage_closed': 'هذا الطلب مُغلق، لذا لا يمكن تغيير مرحلة تجهيزه.',
+  'fulfilment_stage_updated': 'تم تحديث مرحلة التجهيز.',
+  'failed_to_update_fulfilment_stage': 'تعذّر تحديث مرحلة التجهيز',
+  'mark_as_picked': 'تحديد كمُجهَّز',
+  'mark_as_packed': 'تحديد كمُغلَّف',
+  'undo_picking': 'التراجع عن التجهيز',
+  'reopen_the_parcel': 'إعادة فتح الطرد',
+
+  // P04-FL-02 / P04-P4-03. كانت القائمة تعرض الحالات السبع من أي حالة، والخادم
+  // يرفض 28 من هذه الانتقالات، فهاتان العبارتان تغطيان الحالات التي لم تبقَ فيها
+  // أي حركة متاحة — وبدونهما تبدو الشاشة معطّلة لا مُغلقة.
+  //
+  // `order_status_closed` تقول ما تقوله رسالة الخادم نفسها
+  // (`FulfilmentStateMachine::MESSAGE_SETTLED`)، فيقرأ التاجر الحقيقة ذاتها سواء
+  // رأى زرًا مخفيًا أو وصله الرفض. وهي ليست نص الخادم المقروء من الشبكة: لا يُرسل
+  // أي طلب عندما تكون كل الحركات مخفيّة، فلا يوجد ما يُطبع سوى نص التطبيق.
+  'order_status_closed': 'هذا الطلب مُغلق، لذا لا يمكن تغيير حالته.',
+  'current_order_status': 'الحالة الحالية',
+
+  // P02-K8 / فجوة التكافؤ G8. مصدر إنشاء الطلب. القيم الثلاث التي يعرّفها
+  // `App\Models\Order::SOURCES`، والنصوص العربية منقولة حرفيًا من
+  // `resources/lang/ar.json` في مستودع الخادم لا مُترجمة من جديد. لا يوجد
+  // مفتاح رابع: الطلب الذي لا يحمل مصدرًا مُسجَّلًا أقدم من العمود نفسه،
+  // فيُعرض غياب المصدر غيابًا كما تفعل بطاقة الويب.
+  'order_source_pos': 'نقطة البيع',
+  'order_source_manual': 'مُدخَل يدوياً',
+  'order_source_storefront': 'واجهة المتجر',
   "search": "بحث",
   "new_order": "طلب جديد",
   'top_orders': 'أهم الطلبات',
@@ -262,6 +298,7 @@ const Map<String, String> ar = {
   "enter_coupon_name": "أدخل اسم الكوبون",
   "coupon_name_required": "اسم الكوبون مطلوب",
   "coupon_code": "رمز الكوبون",
+  "generate_coupon_code": "توليد رمز الكوبون",
   "enter_coupon_code": "أدخل رمز الكوبون",
   "coupon_code_required": "رمز الكوبون مطلوب",
   "enter_discount_amount": "أدخل قيمة الخصم",
@@ -361,6 +398,20 @@ const Map<String, String> ar = {
   "Add Shipping": "إضافة شحن",
   "Image:": "الصورة:",
   "Add Tax": "إضافة ضريبة",
+  "Add attachment...": "إضافة مرفق...",
+  "Charges Type": "نوع الرسوم",
+  "Enter Description": "أدخل الوصف",
+  "Enter Return Order Duration": "أدخل مدة إرجاع الطلب",
+  "Last 7 days": "آخر 7 أيام",
+  "No data": "لا توجد بيانات",
+  "No_payment_methods_available": "لا توجد طرق دفع متاحة",
+  "Other": "أخرى",
+  "Please fill all field": "يرجى تعبئة جميع الحقول",
+  "Return Order Duration": "مدة إرجاع الطلب",
+  "not trending": "غير رائج",
+  "pricing": "التسعير",
+  "product_settings": "إعدادات المنتج",
+  "shipping_and_tax": "الشحن والضريبة",
   "Status:": "الحالة:",
   "Used Successfully": "تم الاستخدام بنجاح",
   "AMOUNT": "القيمة",
@@ -516,7 +567,6 @@ const Map<String, String> ar = {
   "manage_delivery_men": "إدارة تفاصيل مندوبو التوصيل",
   "no_delivery_men_found": "لا يوجد مندوب توصيل",
   "no_delivery_man_name": "لا يوجد اسم لمندوب التوصيل",
-  "add_delivery_men": "إضافة مندوب توصيل",
   'edit_delivery_man': 'تعديل مندوب التوصيل',
   'update_delivery_man_data': 'قم بتحديث بيانات مندوب التوصيل',
   'enter_delivery_man_data': 'أدخل بيانات مندوب التوصيل',
@@ -629,6 +679,12 @@ const Map<String, String> ar = {
   "error": "خطأ",
   "could_not_open": "تعذر فتح الرابط",
   "total_payments": "إجمالي المدفوعات",
+  "payments_collected": "المدفوعات المُحصَّلة",
+  "net_retained_after_refunds": "الصافي المحتفظ به بعد المبالغ المعادة",
+  "from_the_financial_record": "من السجل المالي",
+  "order_value": "قيمة الطلبات",
+  "figure_withheld": "غير معروض",
+  "attributed_by_billing_email": "مُطابَق عبر البريد الإلكتروني للفوترة",
   "order_cost_avg": "متوسط تكلفة الطلب",
   "latest_order": "آخر طلب",
   "hide_orders": "إخفاء الطلبات",
@@ -663,11 +719,37 @@ const Map<String, String> ar = {
   'select_date_range': 'اختر الفترة الزمنية',
   'transaction_type': 'نوع العملية',
   'manual_deposit': 'إيداع يدوي',
-  'order_paid': 'دفع طلب',
-  'order_payment_reversed': 'إلغاء دفع طلب',
+  'order_paid': 'تم دفع الطلب',
+  'order_payment_reversed': 'تم عكس دفعة الطلب',
   'manual_withdrawal': 'سحب يدوي',
+  // GAP-270 / OWNER DECISION J12 — `store_wallet_transactions.type`, UNIFIED ON THE WEB PANEL'S
+  // WORDING. The divergence this block used to report is resolved, by ruling, not by preference:
+  // *"Unify wording on the approved web terminology."*
+  //
+  // WHAT CHANGED AND WHY IT IS A CHANGE OF REGISTER, not of translation. These values glossed the
+  // types as VERBAL NOUNS (دفع طلب, إلغاء طلب, استرجاع طلب) and used استرجاع for refund. The web
+  // panel's `resources/lang/ar.json` spells the same values as COMPLETED ACTIONS (تم دفع الطلب,
+  // تم إلغاء الطلب, تم استرداد الطلب) and uses استرداد throughout. A wallet transaction row is a
+  // thing that already happened, so the completed-action register is the correct one for a ledger
+  // — and a merchant who works from both surfaces had been reading two vocabularies for one
+  // ledger. SEVEN of these values moved; `withdrawal_request`, `sale` and `adjustment` already
+  // agreed exactly.
+  //
+  // `manual_deposit` and `manual_withdrawal` DELIBERATELY DO NOT MOVE: the web panel has no
+  // Arabic for either key at all, so there is no approved wording to follow and J12 does not
+  // authorise inventing one. They keep this app's إيداع يدوي / سحب يدوي.
+  //
+  // THE ENGLISH IS UNTOUCHED — it already matched the web's own keys byte for byte, which is why
+  // this is an Arabic-only change. Both halves are pinned, in both directions, by
+  // `test/translations/wallet_type_terminology_matches_web_test.dart`, which also fails if
+  // استرجاع reappears anywhere in this map.
+  'order_cancelled': 'تم إلغاء الطلب',
+  'order_refunded': 'تم استرداد الطلب',
+  'withdrawal_request': 'طلب سحب',
+  'withdrawal_refund': 'استرداد السحب',
+  'withdrawal_paid': 'تم دفع السحب',
   'sale': 'بيع',
-  'refund': 'استرجاع',
+  'refund': 'استرداد',
   'adjustment': 'تسوية',
   "change_password": "تغيير كلمة المرور",
   "change_delivery_man_password": "تغيير كلمة مرور مندوب التوصيل",
@@ -838,6 +920,7 @@ const Map<String, String> ar = {
   "no_delivery_boy_name": "لا يوجد اسم لمندوب التوصيل",
   "order_created_successfully": "تم إنشاء الطلب بنجاح",
   "order_id_copied": "تم نسخ رقم الطلب",
+  "copy_order_id": "نسخ رقم الطلب",
   "please_enter_amount": "أدخل المبلغ",
   "search_failed": "فشل البحث",
   "shipping_id": "معرّف الشحن",
@@ -845,4 +928,100 @@ const Map<String, String> ar = {
   "tax_id": "معرّف الضريبة",
   "tax_status": "حالة الضريبة",
   "track_stock": "تتبّع المخزون",
+  // ----------------------------------------------------------------------------------------------
+  // PLURAL FORMS for the list-count label. Six keys because Arabic has six CLDR categories and the
+  // DUAL is not optional: `items` above is the bare singular and printed `3 عنصر`. See
+  // lib/utils/plural.dart for the rule and test/localization/item_count_plural_test.dart for the
+  // measurements. `items` itself is left exactly as it was.
+  // ----------------------------------------------------------------------------------------------
+  "items_count_zero": "لا عناصر",
+  "items_count_one": "عنصر واحد",
+  "items_count_two": "عنصران",
+  "items_count_few": "{0} عناصر",
+  "items_count_many": "{0} عنصرًا",
+  "items_count_other": "{0} عنصر",
+  // ----------------------------------------------------------------------------------------------
+  // PLURAL FORMS for the notification count. The notification screen printed
+  // `'$count notification${count == 1 ? '' : 's'}'` -- hardcoded ENGLISH pluralisation, so the
+  // Arabic screen read `5 notifications`. إشعار / إشعارات are the web panel's own terms
+  // (resources/lang/ar.json), sourced the same way J12 sourced the wallet vocabulary; the dual
+  // إشعاران and the 11-99 accusative إشعارًا follow إشعار's regular pattern, identical to عنصر's
+  // above. The panel could not have supplied those two: it pluralises simply (`:n إشعارات`).
+  // ----------------------------------------------------------------------------------------------
+  "notifications_count_zero": "لا إشعارات",
+  "notifications_count_one": "إشعار واحد",
+  "notifications_count_two": "إشعاران",
+  "notifications_count_few": "{0} إشعارات",
+  "notifications_count_many": "{0} إشعارًا",
+  "notifications_count_other": "{0} إشعار",
+  // SUPPORT-002 -- مساعدة سياقية وإعلانات. انظر ملاحظة en.dart: هذه مفاهيم جديدة
+  // وصياغتها مطابقة عن قصد لصياغة لوحة الويب، ولم يُعَد صوغ أي نص مُسلَّم سابقاً.
+  'announcements': 'إعلانات',
+  'no_announcements': 'لا إعلانات بعد',
+  'announcements_failed': 'تعذَّر جلب الإعلانات',
+  'notice': 'إشعار',
+  'urgent': 'عاجل',
+  'happening_now': 'جارٍ الآن',
+  'ended': 'انتهى',
+  'announcement_window': 'من @from حتى @until.',
+  'announcement_window_until': 'حتى @until.',
+  'announcement_window_from': 'من @from.',
+  'help': 'مساعدة',
+  'help_for_this_screen': 'مساعدة هذه الشاشة',
+  'no_help_for_this_screen': 'لا توجد مساعدة لهذه الشاشة بعد.',
+  'help_surface_unknown':
+      'طلبت هذه النسخة من التطبيق مساعدةً لا يعرفها الخادم. حدِّث التطبيق أو افتح مركز التوثيق.',
+  'help_not_in_your_language': 'هذا الدليل غير متوفّر بلغتك بعد.',
+  'help_failed': 'تعذَّر جلب المساعدة',
+  // ------------------------------------------------------------------------------------------------
+  // G4 أسماء الوصول. يقرأها قارئ الشاشة ولا تُرسم على الشاشة، فلا يمكن التحقّق منها من صورة
+  // الشاشة. موجودة في الخريطتين لأنّ `.tr` يُعيد المفتاح نفسه عند غياب الترجمة، فيُقرأ معرّف
+  // إنجليزي خام بالعربية.
+  // ------------------------------------------------------------------------------------------------
+  'remove_image': 'إزالة الصورة',
+  'change_photo': 'تغيير الصورة',
+  'choose_cover_image': 'اختيار صورة الغلاف',
+  'add_product_images': 'إضافة صور المنتج',
+  'clear_search': 'مسح البحث',
+  'loading_content': 'جارٍ تحميل المحتوى',
+  'store_logo': 'شعار المتجر',
+  'image_failed_to_load': 'تعذَّر تحميل الصورة',
+  'no_image_for_this_item': 'لا صورة لهذا العنصر',
+
+  // `P04-FL-03` / `J57` -- سير عمل تحصيل النقد للدفع عند الاستلام.
+  //
+  // الترجمة العربية هي لغة المنتج الأساسية، ولا لاحقة إنجليزية على أي سلسلة هنا.
+  "record_cash_collection": "تسجيل تحصيل نقدي",
+  "cod_collection_required": "مطلوب تسجيل التحصيل النقدي",
+  "cod_not_now": "ليس الآن",
+  "cod_order_reference": "الطلب",
+  "cod_who_collected": "من حصّل المبلغ؟",
+  "cod_collector_merchant": "المتجر",
+  "cod_collector_courier": "مندوب توصيل",
+  "cod_collector_delivery_company": "شركة توصيل",
+  "cod_recorded_against_you": "سيُسجّل باسم حسابك.",
+  "cod_collector_unknown":
+      "لم نتمكّن من تحديد حسابك، لذلك لا يمكن تسجيل تحصيل باسم المتجر. اختر المندوب أو شركة التوصيل التي استلمت المبلغ.",
+  "cod_collector_required": "حدِّد من استلم المبلغ قبل تسجيل التحصيل.",
+  "cod_prior_pending":
+      "هناك تحصيل سجَّلته في هذه الجلسة ما زال بانتظار التأكيد، لذلك لم تُسوَّ هذه الطلبية بعد.",
+  "cod_which_courier": "أي مندوب",
+  "cod_select_courier": "اختر المندوب الذي حصّل المبلغ",
+  "cod_no_couriers": "لا يوجد مندوبو توصيل في هذا المتجر، لذلك لا يمكن تسجيل تحصيل مندوب.",
+  "cod_which_company": "رقم شركة التوصيل",
+  "cod_company_id_hint": "أدخل رقم شركة التوصيل",
+  "cod_amount_collected": "المبلغ المحصّل",
+  "cod_order_total": "إجمالي الطلب",
+  "cod_collected_at": "وقت التحصيل",
+  "cod_evidence": "إثبات التحصيل",
+  "cod_evidence_hint": "رقم إيصال أو بوليصة أو توقيع",
+  "cod_evidence_required": "أدخل إثبات هذا التحصيل",
+  "cod_evidence_help": "أضف مرجعاً يمكن الرجوع إليه لاحقاً، مثل رقم إيصال أو بوليصة.",
+  "cod_recording_is_not_settlement":
+      "تسجيل التحصيل لا يجعل الطلب مدفوعاً. تسوية الدفع تتم بشكل منفصل.",
+  "cod_collection_recorded_and_settles":
+      "تم تسجيل التحصيل النقدي. يمكنك الآن تعليم الطلب كمدفوع.",
+  "cod_collection_recorded_pending":
+      "تم تسجيل التحصيل النقدي، وهو بانتظار التأكيد. لا يسوّي هذا الطلب بعد.",
+  "failed_to_record_cod_collection": "تعذّر تسجيل التحصيل النقدي",
 };

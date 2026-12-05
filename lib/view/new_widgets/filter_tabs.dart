@@ -38,22 +38,65 @@ Widget orderStatusTabsWidget({
   }) {
     final active = selectedIndex == index;
 
-    return GestureDetector(
+    /// THE HIT AREA IS 48dp; THE PAINTED PILL IS NOT TOUCHED.
+    ///
+    /// MEASURED at 36.0dp tall for all ten tabs -- `14.sp` of text plus `8.h` top and bottom --
+    /// against Android's 48dp minimum, on the one control that decides which orders a merchant
+    /// is looking at.
+    ///
+    /// WHY IT SURVIVED THE TAP-TARGET PASSES THAT CAME BEFORE. This row is above the fold, so
+    /// "it was below the fold" is not the explanation. The explanation is the AXIS: the row
+    /// scrolls horizontally, and the four tabs that fit the window were the only ones ever
+    /// measured -- the rest were recorded at their clipped width or not at all. Flutter's
+    /// `androidTapTargetGuideline` also exempts any node touching a scrollable's edge, which is
+    /// most of this row. Driving the row along its own axis is what showed all ten; the first
+    /// reading of the same screen reported four.
+    ///
+    /// `SizedBox` + `Center` around the pill, not padding inside it, and not a bigger
+    /// `Container`: growing what is PAINTED would overturn a visual decision, and this
+    /// repository has the same `SizedBox`/`Center` pair on two earlier repairs for the same
+    /// reason (pinned by `screen_accessibility_guidelines_test.dart`). `HitTestBehavior.opaque`
+    /// is what makes the new, transparent margin answer a tap rather than letting it through to
+    /// whatever is behind.
+    /// WHICH ORDERS AM I LOOKING AT? THE ANSWER WAS A COLOUR.
+    ///
+    /// The active tab is distinguished ONLY by its navy fill and white text -- there is no
+    /// check, no underline and no word that differs -- so every one of these ten tabs reached
+    /// a screen reader as the same thing: a button with the status name on it. A merchant
+    /// using TalkBack could not tell which filter was applied, on the one control that decides
+    /// which orders the list shows.
+    ///
+    /// `selected:` is the flag both platforms already speak: TalkBack appends "selected" and
+    /// VoiceOver its own equivalent. `inMutuallyExclusiveGroup: true` is accurate as well --
+    /// exactly one of the ten is ever active -- and it is what makes Android announce them as
+    /// a radio group rather than ten unrelated buttons.
+    return Semantics(
+      selected: active,
+      inMutuallyExclusiveGroup: true,
+      button: true,
+      child: GestureDetector(
       onTap: () => onChanged(index),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-        decoration: BoxDecoration(
-          color: active ? accent : Colors.transparent,
-          borderRadius: BorderRadius.circular(30.r),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w600,
-            color: active ? Colors.white : normalTextColor,
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        height: kMinInteractiveDimension,
+        child: Center(
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+            decoration: BoxDecoration(
+              color: active ? accent : Colors.transparent,
+              borderRadius: BorderRadius.circular(30.r),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w600,
+                color: active ? Colors.white : normalTextColor,
+              ),
+            ),
           ),
         ),
+      ),
       ),
     );
   }

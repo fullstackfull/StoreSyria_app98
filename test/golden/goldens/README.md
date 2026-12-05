@@ -1,6 +1,6 @@
 # Golden baselines — reviewed by a human, then committed. Never by the agent that wrote the test.
 
-**This directory is empty of images on purpose.** The eight PNG files you may see beside this README
+**This directory is empty of images on purpose.** The **80** PNG files you may see beside this README
 in a working tree are **generated output**, not committed baselines.
 
 Route 1 of the Flutter rendering-evidence blocker
@@ -31,9 +31,26 @@ defect these goldens exist to catch lived in exactly one of the four combination
 how many of the expected baselines are present on every run, so an empty directory is visible in the
 test output rather than hidden behind skip lines.
 
-Expected set, four combinations each (light/dark × LTR/RTL):
+## Expected set: **20 surfaces × 4 combinations = 80 images**
 
-| surface | files |
+Four combinations each, named `<surface>.<light|dark>-<ltr|rtl>.png`. The set is
+`kGoldenSurfaces` in `../golden_infrastructure_test.dart`, which is asserted against the golden
+test sources in both directions -- and against this table, so the three cannot drift apart. **The
+figure a reviewer plans around is 80, not 8**: this table named only the first two surfaces for
+five waves after the other eighteen started rendering, which would have let a reviewer stop after
+the eight they were promised and ship the other seventy-two unreviewed.
+
+| wave | surfaces |
 |---|---|
-| `customer-card` | `customer-card.light-ltr.png`, `.light-rtl.png`, `.dark-ltr.png`, `.dark-rtl.png` |
-| `delivery-boy-card` | `delivery-boy-card.light-ltr.png`, `.light-rtl.png`, `.dark-ltr.png`, `.dark-rtl.png` |
+| 1 | `customer-card`, `delivery-boy-card` |
+| 2 | `order-status-badge-column`, `payment-status-badge-column`, `transaction-card` |
+| 3 | `empty-error-stale-column`, `blocking-loader`, `text-field-column`, `button-column`, `app-bar-column`, `search-filter-menu-column`, `status-pill-pair`, `product-card-grid`, `coupon-card-column`, `setting-card-grid`, `home-stat-tiles-column` |
+| 4 | `customers-screen`, `products-screen` |
+| 5 | `orders-screen`, `coupons-screen` |
+
+A `-column`, `-grid` or `-pair` surface is **one image showing every state that takes a different
+code path**, not one widget: the status badge alone carries nineteen hardcoded colour pairs, which
+would be forty files as individual chips. Waves 4 and 5 are whole merchant screens pumped through
+`screen_harness.dart` -- real controller, stubbed network, app bar, search row and list -- because
+a component baseline cannot see a card that stretches to fill an unbounded main axis, and a screen
+baseline beside it can.

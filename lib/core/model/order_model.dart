@@ -145,6 +145,20 @@ class OrderData {
   String? orderIdString;
   String? userName;
 
+  /// P02-K8 / parity gap G8 — WHICH PATH CREATED THIS ORDER (`orders.order_source`).
+  ///
+  /// ALREADY ON THE WIRE, AND PREVIOUSLY DROPPED HERE. `DashboardController::OrderList`
+  /// paginates whole `Order` models and serialises `$orders->items()` directly, so this column
+  /// has reached this client for every order in the list since P2-04-11 stamped the fifteen
+  /// first-party writers. The gap was entirely client-side: `fromJson` listed thirty-four keys
+  /// and not this one.
+  ///
+  /// NULLABLE WITH NO DEFAULT, deliberately. The server defines no `SOURCE_UNKNOWN`: an order
+  /// with no source predates the column, and that is an absence rather than a fourth category.
+  /// `OrderSource.labelFor` turns the absence back into null so the card can draw nothing, which
+  /// is what the web's own list card does.
+  String? orderSource;
+
   OrderData(
       {this.id,
         this.productOrderId,
@@ -180,7 +194,8 @@ class OrderData {
         this.deliveredStatusString,
         this.deliveredImage,
         this.orderIdString,
-        this.userName});
+        this.userName,
+        this.orderSource});
 
   OrderData.fromJson(Map<String, dynamic> json) {
     id = json['id'];
@@ -218,6 +233,7 @@ class OrderData {
     deliveredImage = json['delivered_image'];
     orderIdString = json['order_id_string'];
     userName = json['user_name'];
+    orderSource = json['order_source']?.toString();
   }
 
   Map<String, dynamic> toJson() {
@@ -257,6 +273,7 @@ class OrderData {
     data['delivered_image'] = this.deliveredImage;
     data['order_id_string'] = this.orderIdString;
     data['user_name'] = this.userName;
+    data['order_source'] = this.orderSource;
     return data;
   }
 }

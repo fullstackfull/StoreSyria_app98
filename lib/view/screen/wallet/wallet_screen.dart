@@ -200,12 +200,22 @@ class _WalletScreenState extends State<WalletScreen> {
 
     final bool hasActiveFilters = controller.hasActiveFilters;
 
-    return Material(
+    /// P2.5-A11Y -- THE TRANSACTION FILTER HAD NO ACCESSIBLE NAME and a 46dp target. It is an
+    /// icon-only control, so there was nothing for a screen reader to read at all.
+    /// `filter_transactions` already exists in both maps.
+    return Semantics(
+      button: true,
+      label: 'filter_transactions'.tr,
+      child: Material(
       color: hasActiveFilters ? AppColor.themeNavyBlueColor : surfaceColor,
       borderRadius: BorderRadius.circular(14.r),
       child: InkWell(
         borderRadius: BorderRadius.circular(14.r),
         onTap: () => _openFilterSheet(isDark: isDark),
+        child: SizedBox(
+          width: kMinInteractiveDimension,
+          height: kMinInteractiveDimension,
+          child: Center(
         child: Container(
           width: 46.w,
           height: 46.h,
@@ -240,6 +250,9 @@ class _WalletScreenState extends State<WalletScreen> {
             ],
           ),
         ),
+          ),
+        ),
+      ),
       ),
     );
   }
@@ -280,8 +293,16 @@ class _WalletScreenState extends State<WalletScreen> {
               required VoidCallback onTap,
             }) {
               return GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: onTap,
                 child: Container(
+                  // 48dp FLOOR. `vertical: 7.h` around a 12.5sp line gave each of these eight
+                  // transaction-type chips 29dp -- measured by the scroll sweep, which is how
+                  // they were found at all: they sit below the fold of the filter sheet, so a
+                  // pass that judged the first screenful never built them.
+                  constraints: const BoxConstraints(
+                      minHeight: kMinInteractiveDimension),
+                  alignment: Alignment.center,
                   padding: EdgeInsets.symmetric(
                       horizontal: 14.w, vertical: 7.h),
                   decoration: BoxDecoration(
@@ -341,16 +362,28 @@ class _WalletScreenState extends State<WalletScreen> {
                               color: textColor,
                             ),
                           ),
+                          // A BARE `Text` IN A `GestureDetector` IS A 17dp TARGET. This one
+                          // clears the merchant's transaction filters. The box grows the target
+                          // around the same text; `opaque` makes it answer taps that miss the
+                          // glyphs.
                           GestureDetector(
+                            behavior: HitTestBehavior.opaque,
                             onTap: () async {
                               Navigator.pop(ctx);
                               await controller.resetTransactionFilters();
                             },
-                            child: Text(
-                              'reset'.tr,
-                              style: pSemiBold14.copyWith(
-                                fontSize: 14.sp,
-                                color: _danger,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                  minHeight: kMinInteractiveDimension,
+                                  minWidth: kMinInteractiveDimension),
+                              child: Center(
+                                child: Text(
+                                  'reset'.tr,
+                                  style: pSemiBold14.copyWith(
+                                    fontSize: 14.sp,
+                                    color: _danger,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -390,6 +423,11 @@ class _WalletScreenState extends State<WalletScreen> {
                         },
                         child: Container(
                           width: double.infinity,
+                          // 48dp FLOOR. A 16sp icon and a 13sp line inside `vertical: 12.h` came
+                          // to 40dp -- the control that opens the date-range picker.
+                          constraints: const BoxConstraints(
+                              minHeight: kMinInteractiveDimension),
+                          alignment: AlignmentDirectional.centerStart,
                           padding: EdgeInsets.symmetric(
                               horizontal: 14.w, vertical: 12.h),
                           decoration: BoxDecoration(
@@ -449,7 +487,10 @@ class _WalletScreenState extends State<WalletScreen> {
                       SizedBox(height: 24.h),
                       SizedBox(
                         width: double.infinity,
-                        height: 48.h,
+                        /// P2.5-A11Y surface-size pass: `48.h` is exactly 48 at the design size and
+                        /// less on any shorter device. Floored; inert at 360x800. See
+                        /// `balance_bottomsheet.dart` for the full reasoning.
+                        height: 48.h < kMinInteractiveDimension ? kMinInteractiveDimension : 48.h,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColor.themeNavyBlueColor,

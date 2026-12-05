@@ -154,6 +154,54 @@ const Map<String, String> en = {
   'order_desc_partially_paid': 'Part of the amount has been paid',
   'order_desc_pre_order': 'Placed in advance of availability',
   'order_desc_unrecognised': 'This status is not one the app recognises',
+
+  // ORD-008. THE PICKED/PACKED FULFILMENT STAGE -- a SEPARATE dimension from
+  // `orders.delivered_status`, not two more values of it, so these keys sit
+  // beside the status block rather than inside it and `statusIds` in
+  // `payment_status_bottom_sheet.dart` is deliberately not extended.
+  //
+  // EVERY ENGLISH VALUE HERE IS BYTE-IDENTICAL TO THE SERVER'S OWN, and the
+  // Arabic is lifted from repo A's `resources/lang/ar.json` rather than
+  // invented -- the rule `converted_labels_render_arabic_test.dart` records.
+  // The server resolves its copy under the same phrases, so a merchant reading
+  // the web panel and the app sees one vocabulary.
+  'fulfilment_stage': 'Fulfilment stage',
+  'not_started': 'Not started',
+  'picked': 'Picked',
+  'packed': 'Packed',
+  'fulfilment_stage_unrecognised': 'That fulfilment stage is not recognised.',
+  'fulfilment_stage_closed':
+      'This order is closed, so its fulfilment stage cannot be changed.',
+  'fulfilment_stage_updated': 'Fulfilment stage updated.',
+  'failed_to_update_fulfilment_stage': 'Could not update the fulfilment stage',
+  'mark_as_picked': 'Mark as picked',
+  'mark_as_packed': 'Mark as packed',
+  'undo_picking': 'Undo picking',
+  'reopen_the_parcel': 'Reopen the parcel',
+
+  // P04-FL-02 / P04-P4-03. THE SHEET DREW SEVEN STATUSES FROM EVERY STATE AND
+  // the server refuses 28 of those moves, so these two sentences cover the
+  // cases where the sheet now offers nothing and would otherwise look broken.
+  //
+  // `order_status_closed` says the same thing as the server's own
+  // `FulfilmentStateMachine::MESSAGE_SETTLED` ("This order is closed, so its
+  // status cannot be changed."), so a merchant who sees a hidden control and a
+  // merchant who hits the refusal read one fact. It is NOT the server's string
+  // read off the wire: no request is made when every move is hidden, so there
+  // is nothing to print but the app's own.
+  'order_status_closed': 'This order is closed, so its status cannot be changed.',
+  'current_order_status': 'Current status',
+
+  // P02-K8 / parity gap G8. WHICH PATH CREATED THE ORDER. The three values
+  // `App\Models\Order::SOURCES` declares, named with the server's own three
+  // English phrases byte for byte, so the web panel and the app share one
+  // vocabulary. THERE IS NO FOURTH KEY ON PURPOSE: an order with no recorded
+  // source predates the column, and `OrderSource.labelFor` answers null for it
+  // so the caller can render the absence as an absence -- the same rule the
+  // web's own list card applies.
+  'order_source_pos': 'Point of sale',
+  'order_source_manual': 'Entered manually',
+  'order_source_storefront': 'Storefront',
   "search": "Search",
   "new_order": "New Order",
   "filter_by_date": "Filter by date",
@@ -269,6 +317,7 @@ const Map<String, String> en = {
   "enter_coupon_name": "Enter coupon name",
   "coupon_name_required": "Coupon name is required",
   "coupon_code": "Coupon Code",
+  "generate_coupon_code": "Generate coupon code",
   "enter_coupon_code": "Enter coupon code",
   "coupon_code_required": "Coupon code is required",
   "enter_discount_amount": "Enter discount amount",
@@ -367,6 +416,20 @@ const Map<String, String> en = {
   "Add Shipping": "Add Shipping",
   "Image:": "Image:",
   "Add Tax": "Add Tax",
+  "Add attachment...": "Add attachment...",
+  "Charges Type": "Charges Type",
+  "Enter Description": "Enter Description",
+  "Enter Return Order Duration": "Enter Return Order Duration",
+  "Last 7 days": "Last 7 days",
+  "No data": "No data",
+  "No_payment_methods_available": "No payment methods available",
+  "Other": "Other",
+  "Please fill all field": "Please fill all field",
+  "Return Order Duration": "Return Order Duration",
+  "not trending": "Not trending",
+  "pricing": "Pricing",
+  "product_settings": "Product Settings",
+  "shipping_and_tax": "Shipping & Tax",
   "Status:": "Status:",
   "Used Successfully": "Used Successfully",
   "AMOUNT": "AMOUNT",
@@ -633,6 +696,12 @@ const Map<String, String> en = {
   "error": "Error",
   "could_not_open": "Could not open link",
   "total_payments": "Total Payments",
+  "payments_collected": "Payments collected",
+  "net_retained_after_refunds": "Net retained after refunds",
+  "from_the_financial_record": "From the financial record",
+  "order_value": "Order Value",
+  "figure_withheld": "Not shown",
+  "attributed_by_billing_email": "Matched by billing email",
   "order_cost_avg": "Avg. Order Cost",
   "latest_order": "Latest Order",
   "hide_orders": "Hide Orders",
@@ -670,6 +739,16 @@ const Map<String, String> en = {
   'order_paid': 'Order Paid',
   'order_payment_reversed': 'Order Payment Reversed',
   'manual_withdrawal': 'Manual Withdrawal',
+  // GAP-270. The five remaining `store_wallet_transactions.type` values. The four above were
+  // written for the /finance type FILTER; these complete the set the server actually emits, so
+  // the transaction card can translate every type instead of four of nine. Each English value is
+  // byte-identical to what `transactions_widget._formatType` produced for it, so the English
+  // screen is unchanged — asserted by transaction_type_and_status_labels_test.dart.
+  'order_cancelled': 'Order Cancelled',
+  'order_refunded': 'Order Refunded',
+  'withdrawal_request': 'Withdrawal Request',
+  'withdrawal_refund': 'Withdrawal Refund',
+  'withdrawal_paid': 'Withdrawal Paid',
   'sale': 'Sale',
   'refund': 'Refund',
   'adjustment': 'Adjustment',
@@ -819,6 +898,7 @@ const Map<String, String> en = {
   "no_delivery_boy_name": "No delivery staff name",
   "order_created_successfully": "Order created successfully",
   "order_id_copied": "Order number copied",
+  "copy_order_id": "Copy order number",
   "please_enter_amount": "Enter an amount",
   "search_failed": "Search failed",
   "shipping_id": "Shipping ID",
@@ -826,4 +906,113 @@ const Map<String, String> en = {
   "tax_id": "Tax ID",
   "tax_status": "Tax status",
   "track_stock": "Track stock",
+  // ----------------------------------------------------------------------------------------------
+  // PLURAL FORMS for the list-count label. English has two grammatical forms, so only `_one` and
+  // `_other` are ever selected here -- `pluralCategory()` returns nothing else for English. The
+  // remaining four carry the correct English text because translation_keys_test.dart requires
+  // every key to exist in BOTH maps, and a key present on one side only fails it.
+  // ----------------------------------------------------------------------------------------------
+  "items_count_zero": "{0} Items",
+  "items_count_one": "{0} Item",
+  "items_count_two": "{0} Items",
+  "items_count_few": "{0} Items",
+  "items_count_many": "{0} Items",
+  "items_count_other": "{0} Items",
+  // ----------------------------------------------------------------------------------------------
+  // PLURAL FORMS for the notification count. Six keys, like items_count above, because
+  // translation_keys_test.dart fails any key defined on one side only and English must stay
+  // symmetrical with Arabic. English selects only `one` and `other`; the other four are
+  // unreachable copy, pinned by the test so they cannot rot into placeholders.
+  // ----------------------------------------------------------------------------------------------
+  "notifications_count_zero": "{0} notifications",
+  "notifications_count_one": "{0} notification",
+  "notifications_count_two": "{0} notifications",
+  "notifications_count_few": "{0} notifications",
+  "notifications_count_many": "{0} notifications",
+  "notifications_count_other": "{0} notifications",
+  // SUPPORT-002 -- contextual help and platform announcements.
+  //
+  // DELIBERATELY THE SAME WORDS AS THE WEB PANEL'S ARABIC for every one of these
+  // concepts. J12 records that the app's Arabic and the web's disagree on nine
+  // ALREADY-SHIPPED wallet transaction concepts and that engineering must not
+  // re-word those -- none of them is in this set, and these are all NEW, so
+  // aligning them now is the cheap direction of that same decision.
+  'announcements': 'Announcements',
+  'no_announcements': 'No announcements yet',
+  'announcements_failed': 'Announcements could not be loaded',
+  'notice': 'Notice',
+  'urgent': 'Urgent',
+  'happening_now': 'Happening now',
+  'ended': 'Ended',
+  'announcement_window': 'From @from until @until.',
+  'announcement_window_until': 'Until @until.',
+  'announcement_window_from': 'From @from.',
+  'help': 'Help',
+  'help_for_this_screen': 'Help for this screen',
+  'no_help_for_this_screen': 'There is no help for this screen yet.',
+  'help_surface_unknown':
+      'This version of the app asked for help the server does not recognise. Update the app, or open the documentation centre.',
+  'help_not_in_your_language': 'This guide is not available in your language yet.',
+  'help_failed': 'Help could not be loaded',
+  // ------------------------------------------------------------------------------------------------
+  // G4 ACCESSIBLE NAMES. These are spoken by TalkBack and VoiceOver and are never painted on
+  // screen, so they are the one group of strings a sighted reviewer cannot proof-read from a
+  // capture. They exist in BOTH maps for the same reason every other key does -- `.tr` returns the
+  // KEY when a translation is missing, which would read a raw identifier aloud in Arabic.
+  // ------------------------------------------------------------------------------------------------
+  'remove_image': 'Remove image',
+  'change_photo': 'Change photo',
+  'choose_cover_image': 'Choose cover image',
+  'add_product_images': 'Add product images',
+  'clear_search': 'Clear search',
+  'loading_content': 'Loading content',
+  'store_logo': 'Store logo',
+  'image_failed_to_load': 'Image failed to load',
+  'no_image_for_this_item': 'No image for this item',
+
+  // `P04-FL-03` / `J57` -- THE COD CASH-COLLECTION WORKFLOW.
+  //
+  // Repo A's `P04-COD-01` promoted `cod_collection_events`, which closed the payment-status door
+  // this app writes through: a merchant marking a COD order Paid is now refused until the cash
+  // collection is recorded. These are the strings of the surface that records it.
+  "record_cash_collection": "Record cash collection",
+  "cod_collection_required": "Cash collection required",
+  "cod_not_now": "Not now",
+  "cod_order_reference": "Order",
+  "cod_who_collected": "Who collected the cash?",
+  "cod_collector_merchant": "The store",
+  "cod_collector_courier": "A courier",
+  "cod_collector_delivery_company": "A delivery company",
+  "cod_recorded_against_you": "Recorded against your own account.",
+  "cod_collector_unknown":
+      "Your account could not be identified, so a store collection cannot be recorded. Choose the courier or the delivery company that collected the cash.",
+  "cod_collector_required": "Say who collected the cash before recording it.",
+  "cod_prior_pending":
+      "A collection you recorded in this session is still pending confirmation, so this order is not settled yet.",
+  "cod_which_courier": "Which courier",
+  "cod_select_courier": "Select the courier who collected",
+  "cod_no_couriers": "This store has no couriers yet, so a courier collection cannot be recorded.",
+  "cod_which_company": "Delivery company reference",
+  "cod_company_id_hint": "Enter the delivery company's number",
+  "cod_amount_collected": "Amount collected",
+  "cod_order_total": "Order total",
+  "cod_collected_at": "Collected at",
+  "cod_evidence": "Supporting evidence",
+  "cod_evidence_hint": "Receipt, waybill or signature number",
+  "cod_evidence_required": "Enter the supporting evidence for this collection",
+  // NOT "at least one digit". The floor is store configuration on the server and this app does not
+  // know it, so naming a number here would be a second copy that drifts. The server's refusal
+  // states the number it actually applied.
+  "cod_evidence_help":
+      "Include a reference a later reader can look up, such as a receipt or waybill number.",
+  "cod_recording_is_not_settlement":
+      "Recording a collection does not mark the order paid. Payment is settled separately.",
+  // TWO SENTENCES, CHOSEN BY THE SERVER'S ANSWER -- owner ruling `J270`: "An unconfirmed
+  // collection may remain pending, but must not be represented as settled." A courier collection
+  // the merchant entered stays pending until that courier confirms it.
+  "cod_collection_recorded_and_settles":
+      "Cash collection recorded. You may now mark this order paid.",
+  "cod_collection_recorded_pending":
+      "Cash collection recorded, and pending confirmation. It does not settle this order yet.",
+  "failed_to_record_cod_collection": "Could not record the cash collection",
 };

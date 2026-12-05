@@ -19,6 +19,19 @@ name: CI
 #   signing material in git        -- blocking.
 #   analyzer suppression count     -- RATCHET at 43: may fall, never rise.
 #   tracked files the build may rewrite -- blocking, allowlist of exactly one.
+#   device captures on an emulator -- ADVISORY, NOT BLOCKING. NEW. The
+#                                     `device-screenshots` job is route 2 of
+#                                     P2.5-I-02: it builds the harness entrypoint
+#                                     as a debug APK, runs it on an Android
+#                                     emulator and uploads sixteen device-drawn
+#                                     PNGs (four screens x ar/en x light/dark).
+#                                     It carries `continue-on-error: true`
+#                                     because branch protection belongs to the
+#                                     repository owner and because NOTHING IN IT
+#                                     HAS EVER RUN -- no container in this
+#                                     project has KVM, an Android SDK or adb.
+#                                     The job's own comment says what the owner
+#                                     would do to make it required.
 #
 # The warnings bar is deliberately set to ZERO rather than to
 # `--no-fatal-warnings`. The instruction for this work was not to make the
@@ -424,6 +437,249 @@ jobs:
 
           echo "Restored. Working tree now:"
           git status --porcelain
+
+  # ---------------------------------------------------------------------------
+  # ROUTE 2 OF THE FLUTTER RENDERING-EVIDENCE BLOCKER -- A REAL ANDROID DEVICE.
+  #
+  # `P2.5-I-02` costs three routes for Flutter rendering evidence. Route 1 is
+  # the golden widget harness above, and it is taken. Route 3 is real devices
+  # and is the owner's: it needs approval and billing, and nothing here
+  # proposes it. THIS IS ROUTE 2, which the row records as *"no cost"* and
+  # *"needs no owner decision"*, and which was *"not taken"*.
+  #
+  # WHAT IT PRODUCES, AND WHY THAT IS THE POINT. Sixteen PNGs -- four whole
+  # merchant screens x Arabic (RTL) and English (LTR) x light and dark -- drawn
+  # by a real Android device, plus one true framebuffer capture of the device
+  # window. A job that booted an emulator and ran `flutter test` would unblock
+  # nothing: the row's gap is *"No Flutter surface has a device frame"*, and
+  # `P02-K15` and the Flutter RTL visual pass (`G1`) are waiting on exactly
+  # these images. The host goldens above are drawn by `flutter_tester`'s
+  # software rasteriser at a pinned 360x800 and ratio 1; these are drawn by the
+  # device's own GPU, at the device's own size and pixel ratio, with the
+  # device's own font fallback and Arabic shaping.
+  #
+  # ADVISORY, NOT REQUIRED, AND THAT IS NOT A JUDGEMENT ABOUT ITS VALUE.
+  # `continue-on-error: true` below means a failure here annotates the run and
+  # does not fail it. Two reasons, both structural rather than preferential:
+  #
+  #   1. BRANCH PROTECTION IS THE REPOSITORY OWNER'S, NOT ENGINEERING'S.
+  #      `P01-LEDGER-OWN-06` is open precisely because nobody but the owner can
+  #      set the required-checks set on `main`. Adding a blocking job from here
+  #      would not make it required; it would only make this workflow red
+  #      without anyone having agreed to that.
+  #   2. NOTHING IN THIS JOB HAS EVER RUN. It is written against a toolchain
+  #      and an emulator that no container in this project has -- no KVM, no
+  #      Android SDK, no adb -- and CI does not run on `claude/*` branches at
+  #      all (`on:` above is `pull_request` plus pushes to main/master), so the
+  #      first execution will be on a pull request. A gate whose first run is
+  #      also its first test belongs behind `continue-on-error` until it has
+  #      been seen to pass. See
+  #      `docs/evidence/ROUTE-2-EMULATOR-CI-2026-12-03.md`.
+  #
+  # TO MAKE IT REQUIRED the owner adds "Device screenshots (Android emulator,
+  # advisory)" to the required checks for `main`, and whoever does that removes
+  # `continue-on-error` and the word "advisory" from the job name in the same
+  # commit -- a required check that is also `continue-on-error` reports success
+  # no matter what it found, which is worse than not having it.
+  #
+  # ACTION PINNING, resolved the way the header of this file documents --
+  # `git ls-remote` for the tag, then `git fetch --depth 1 <url> <sha>` and
+  # `git cat-file -t` to confirm the object is a COMMIT in that repository:
+  #
+  #   reactivecircus/android-emulator-runner v2.38.0
+  #     refs/tags/v2.38.0        c9c93e6ba9c4194322e114c40970d5983d9a07cc
+  #     refs/tags/v2.38.0^{}     a421e43855164a8197daf9d8d40fe71c6996bb0d
+  #     commit, "Merge branch 'main' into release/v2", 2026-07-05
+  #   actions/cache v4.3.0       0057852bfaa89a56745cba8c7296529d2fc39830
+  #     commit, 2025-09-24
+  #   actions/setup-java v5.7.0  b6effb05e454b25005698d916606bdc6ffcbf961
+  #     commit, 2026-07-31
+  #
+  # NOTE THE PEELED LINE ON THE EMULATOR TAG. The three actions already pinned
+  # at the top of this file printed no `^{}` line, so their tags were
+  # lightweight and pointed straight at a commit. v2.38.0 is an ANNOTATED tag:
+  # `c9c93e...` is the tag object and `a421e4...` is the commit. A `uses:` ref
+  # must be the commit, so the peeled value is the one below. Copying the first
+  # column of `git ls-remote` without checking for the peeled line is how an
+  # annotated tag gets pinned to an object that is not a commit.
+  #
+  # The action's inputs were read from `action.yml` AT THAT COMMIT rather than
+  # from its README, so every `with:` key below is known to exist at the version
+  # pinned. `runs: using: node24`, which ubuntu-24.04 supports.
+  #
+  # setup-java is pinned at v5.7.0 because v4 is deprecated upstream (the tip of
+  # v4 is literally "Deprecate setup-java v4"). It is here at all because an
+  # APK build is new to this repository's CI: the Gradle build declares
+  # `JavaVersion.VERSION_17` (android/app/build.gradle.kts), and the runner
+  # image's default JDK is not a fixed thing.
+  #
+  # A DEBUG APK, AND THAT IS LOAD-BEARING TWICE. `android/app/build.gradle.kts`
+  # deliberately fails any RELEASE packaging task without `android/key.properties`
+  # (finding SEC-21/R7-01: the release buildType must never fall back to the
+  # debug key), and no runner has the keystore. And the pull script reads the
+  # captures out of the app's own data directory with `adb exec-out run-as`,
+  # which only works for a debuggable build.
+  # ---------------------------------------------------------------------------
+  device-screenshots:
+    name: Device screenshots (Android emulator, advisory)
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+
+    env:
+      # The system image. One place, so the cache key below cannot drift from
+      # the emulator the two steps actually create and boot.
+      EMULATOR_API_LEVEL: '34'
+      EMULATOR_TARGET: google_apis
+      EMULATOR_ARCH: x86_64
+      # `-no-snapshot-load` is NOT here: the first step's whole purpose is to
+      # write the snapshot the cache then carries.
+      EMULATOR_OPTIONS: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+      HARNESS_ENTRYPOINT: tool/device_screenshots/main.dart
+      HARNESS_APK: build/app/outputs/flutter-apk/app-debug.apk
+      SHOTS_DIR: build/device-screenshots
+
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@f2c4f6686ca8e8d6e6d0f28410eeef506ed66aff # v2.18.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Record the toolchain actually used
+        # An image is only comparable against the toolchain that drew it, and
+        # this job has three: Flutter, the JDK, and the system image named
+        # above. All three go in the log where a capture can be read against
+        # them.
+        run: |
+          flutter --version
+          java -version
+          echo "system image: android-${EMULATOR_API_LEVEL};${EMULATOR_TARGET};${EMULATOR_ARCH}"
+
+      - name: The committed pubspec.lock is installable, and is what is used
+        # --enforce-lockfile, for the reason the header of this file gives at
+        # length: a bare `pub get` re-resolves and rewrites the lock, so every
+        # figure measured after it comes from a package set nobody committed.
+        #
+        # AND IT IS WHY THIS HARNESS IS AN APP ENTRYPOINT RATHER THAN AN
+        # `integration_test`. `flutter test -d <device>` refuses without a
+        # dependency on `package:integration_test`
+        # (flutter_tools/lib/src/commands/test.dart:648, measured on the SDK
+        # pinned above), and adding it would rewrite this lock. The harness is
+        # therefore built from packages the app already declares -- `http`
+        # supplies both the zone seam and MockClient.
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build the screenshot harness as a debug APK
+        run: flutter build apk --debug --target "$HARNESS_ENTRYPOINT"
+
+      - name: What the build touched
+        # NOT A GATE, unlike the containment step in `analyze-and-test`, and
+        # the difference is deliberate: this job asserts nothing about the tree,
+        # so a mutation here is information rather than a verdict. It is printed
+        # because `flutter build` runs the SDK's analysis_options migration too,
+        # and an unexplained dirty tree in a log is how that was mistaken for a
+        # code change once already.
+        run: git status --porcelain
+
+      - name: Enable KVM
+        # Without this the emulator falls back to software CPU emulation and a
+        # boot that takes ~1 minute takes ~20. The udev rule is the recipe from
+        # the emulator action's own README.
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Cache the AVD
+        id: avd-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ env.EMULATOR_API_LEVEL }}-${{ env.EMULATOR_TARGET }}-${{ env.EMULATOR_ARCH }}
+
+      - name: Create the AVD and save a boot snapshot
+        # ONLY ON A CACHE MISS. This is the expensive half -- creating the AVD
+        # and cold-booting it once so a snapshot exists -- and the cache is what
+        # keeps the job from paying it on every run. `script:` does nothing on
+        # purpose: the side effect being bought is the snapshot.
+        #
+        # The system image download is NOT cached here, only the AVD, which is
+        # the pattern the action documents. If this job turns out to be
+        # dominated by that download, the same cache can be extended to
+        # $ANDROID_SDK_ROOT/system-images -- deliberately not done blind.
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.EMULATOR_API_LEVEL }}
+          target: ${{ env.EMULATOR_TARGET }}
+          arch: ${{ env.EMULATOR_ARCH }}
+          ram-size: 4096M
+          disk-size: 6G
+          force-avd-creation: false
+          emulator-options: ${{ env.EMULATOR_OPTIONS }}
+          disable-animations: false
+          script: echo "Generated the AVD snapshot that the cache above now carries."
+
+      - name: Capture the screens on the emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ env.EMULATOR_API_LEVEL }}
+          target: ${{ env.EMULATOR_TARGET }}
+          arch: ${{ env.EMULATOR_ARCH }}
+          ram-size: 4096M
+          disk-size: 6G
+          force-avd-creation: false
+          # `-no-snapshot-save` so this run cannot rewrite the cached snapshot
+          # with whatever state the captures left behind.
+          emulator-options: -no-snapshot-save ${{ env.EMULATOR_OPTIONS }}
+          # Animations off, so a capture cannot land mid-transition; the
+          # spell checker off because it is a known source of flakiness in text
+          # fields and every one of these screens has one.
+          disable-animations: true
+          disable-spellchecker: true
+          script: ./.github/scripts/pull-device-screenshots.sh "$HARNESS_APK" "$SHOTS_DIR"
+
+      - name: Upload the device captures for review
+        # `if: always()`, because logcat.txt is most valuable exactly when the
+        # step above failed. *.png and the two text files, NOT the directory --
+        # the same hazard the goldens job records: pointing an upload at a
+        # directory that holds a committed README means `if-no-files-found`
+        # can never fire again. Nothing is committed under build/, so the
+        # guard here is honest, and it is `error` rather than `warn` so a
+        # capture run that produced nothing cannot upload an empty artifact
+        # for somebody to "review".
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: device-screenshots-${{ github.sha }}
+          path: |
+            build/device-screenshots/*.png
+            build/device-screenshots/manifest.json
+            build/device-screenshots/logcat.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: What to do with the artifact
+        if: always()
+        run: |
+          echo "::notice::Download 'device-screenshots'. Each PNG is <surface>_<lang>_<dir>_<theme>,"
+          echo "::notice::the same name the host goldens and the Laravel captures use, so the three"
+          echo "::notice::sets line up. device-framebuffer.png is the whole device window."
+          echo "::notice::These are EVIDENCE, not baselines: nothing compares them, and committing"
+          echo "::notice::one as a golden would freeze whatever the device drew. The host baselines"
+          echo "::notice::in test/golden/goldens/ are the assertions; this is the device frame"
+          echo "::notice::P2.5-I-02 and P02-K15 say no Flutter surface has."
+
 
   # ---------------------------------------------------------------------------
   # ROUTE 1 OF THE FLUTTER RENDERING-EVIDENCE BLOCKER -- capture the pixel

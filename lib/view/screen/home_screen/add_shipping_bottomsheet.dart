@@ -35,8 +35,22 @@ class _AddShippingWidgetState extends State<AddShippingWidget> {
   void initState() {
     super.initState();
     if (widget.isUpdate == true) {
-      shippingController.nameController.text = widget.name!;
-      shippingController.descriptionController.text = widget.description!;
+      /// P2.5-A11Y SWEEP, FOUND BY CRASHING. Both fields are `String?` on this widget AND on
+      /// `ShippingData`, and both were dereferenced with `!`. A shipping method saved without a
+      /// description -- which the server models as null, not as an empty string -- made the EDIT
+      /// sheet throw `Null check operator used on a null value` as it built, so the merchant
+      /// swiped a row and got a broken sheet instead of a form.
+      ///
+      /// It survived because nothing had ever opened this sheet: it is reached only by SWIPING a
+      /// row (a `Slidable` end action), which no test drove until
+      /// `swipe_and_row_sheet_accessibility_test.dart`. The accessibility sweep found it by
+      /// asserting `takeException()` is null -- the probe that preceded that test called
+      /// `takeException()` without asserting and reported the surface clean.
+      ///
+      /// `?? ''` rather than a guard: an absent description is an EMPTY FIELD, which is what the
+      /// merchant should see and edit, not a reason to refuse the sheet.
+      shippingController.nameController.text = widget.name ?? '';
+      shippingController.descriptionController.text = widget.description ?? '';
     }
   }
 
@@ -59,11 +73,20 @@ class _AddShippingWidgetState extends State<AddShippingWidget> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // 48dp FLOOR ON A 14dp ROW. The sheet's dismiss control was an icon and a 12sp
+                // label in a bare `Row` -- 312dp wide and **14dp tall**, the shortest target
+                // found anywhere in this sweep, and the one a merchant reaches for to back out
+                // of a half-filled form. It is below the fold of its own sheet, so the pass
+                // that measured this sheet never built it.
                 GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () {
                     Get.back();
                   },
-                  child: Row(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                        minHeight: kMinInteractiveDimension),
+                    child: Row(
                     children: [
                       assetSvdImageWidget(
                         image: DefaultImages.closeIcn,
@@ -77,6 +100,7 @@ class _AddShippingWidgetState extends State<AddShippingWidget> {
                         ),
                       ),
                     ],
+                    ),
                   ),
                 ),
                 verticalSpace(8),
@@ -85,10 +109,14 @@ class _AddShippingWidgetState extends State<AddShippingWidget> {
                   style: pRegular12,
                 ),
                 verticalSpace(10),
-                Text(
+                // A MODAL SHEET IS A ROUTE; this line is its name.
+                Semantics(
+                  header: true,
+                  child: Text(
                   "Add Shipping".tr,
                   style: pRegular18.copyWith(
                     color: AppColor.cGreenFont,
+                  ),
                   ),
                 ),
                 verticalSpace(10),
@@ -152,7 +180,6 @@ class _AddShippingWidgetState extends State<AddShippingWidget> {
                             Get.back();
                           },
                           width: 75,
-                          height: 35,
                           btnColor: AppColor.cButton,
                           textColor: AppColor.cDarkGreyFont),
                     ),
@@ -191,7 +218,6 @@ class _AddShippingWidgetState extends State<AddShippingWidget> {
                           }
                         },
                         width: 240,
-                        height: 35,
                       ),
                     ),
                   ],

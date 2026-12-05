@@ -72,13 +72,19 @@ class SocialMediaSection extends StatelessWidget {
                 ),
               ),
               SizedBox(width: 12.w),
+              // A SECTION HEADING on a long settings form. `store_info_screen` stacks several
+              // of these cards, and without headings the only way down the form is to swipe
+              // through every field in it.
               Expanded(
-                child: Text(
+                child: Semantics(
+                  header: true,
+                  child: Text(
                   'Social Media',
                   style: TextStyle(
                     fontSize: 17.sp,
                     fontWeight: FontWeight.w700,
                     color: titleColor,
+                  ),
                   ),
                 ),
               ),

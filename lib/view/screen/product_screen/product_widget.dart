@@ -78,11 +78,80 @@ Widget allProductsListItemWidget({
       ? warningColor
       : dangerColor;
 
+  // A FOUR-STATE ENUM READ BY A THREE-BRANCH TERNARY, AND THE FOURTH STATE LANDED ON THE WRONG
+  // ANSWER. This read:
+  //
+  //     isInStock ? 'in_stock'.tr : isBackorder ? 'on_backorder'.tr : 'out_of_stock'.tr
+  //
+  // so `StockState.inVariant` -- which is neither of the first two -- fell through to
+  // "Out of Stock". Both colour expressions below DO handle it, each beginning
+  // `(stockState == StockState.inVariant || isInStock)`, so the pill was painted in the brand
+  // accent and labelled unavailable: the colour said one thing and the words the opposite, on
+  // the same chip, for EVERY variant product in the catalogue and at any parent quantity.
+  //
+  // MEASURED BY RENDERING: `Multiple Variants · Out of Stock · Stock: -`, identical at parent
+  // stock 0 and 99, because neither number is consulted for a variant product. It survived
+  // because nothing in the suite had ever rendered a variant card -- `hasVariant` appeared in no
+  // test but `stock_state_parity_test`, which asserts only that `resolveStockState()` RETURNS
+  // this state, and no fixture carried `variant_product: 1`.
+  //
+  // The label is the one the price slot of this same card already uses (:368) and the one the
+  // manual-order picker now uses for this state (P4-F116), so the app has one word for it. It is
+  // already in both translation maps, so no Arabic copy is invented: a missing key would render
+  // ENGLISH on an Arabic screen rather than failing.
+  //
+  // THE COLOURS DELIBERATELY DO NOT MOVE. They were decisions (see P06-WS8-A11Y-01 below), and
+  // the variant case shares the in-stock foreground that was measured on a rendered screen --
+  // 7.00:1 light, 6.19:1 dark -- so only the false statement changes.
+  //
+  // Driven by test/ui/variant_product_card_status_test.dart.
   final String statusText = isInStock
       ? 'in_stock'.tr
       : isBackorder
       ? 'on_backorder'.tr
+      : stockState == StockState.inVariant
+      ? 'multiple_variants'.tr
       : 'out_of_stock'.tr;
+
+  // P06-WS8-A11Y-01. THE LABEL IS NOT THE TINT, and it used to be.
+  //
+  // `statusColor` above was spent twice below: once as the chip's fill at 10% alpha (:346) and
+  // once as the chip's LABEL, opaque (:358). A label painted in the same saturated hue as its own
+  // tint is the defect `status_pill.dart:14-21` was repaired for, and it was measured here OFF A
+  // RENDERED SCREEN rather than off these constants -- `products-screen.light-ltr.png`, the chip
+  // #E7F7FA with #0EAED1 ink: **2.39:1**, where 9.5sp w700 (7.1pt, small text) asks 4.5:1.
+  //
+  // AND THIS FILE WAS BREAKING A RULE THE REPOSITORY HAD ALREADY WRITTEN DOWN.
+  // `store_syria_brand.dart:34` declares the cyan "an accent and a dark-surface brand, **never
+  // light-mode text**" -- and `accentColor` is `AppColor.themeGreenColor`, which light mode sets
+  // to exactly that cyan.
+  //
+  // THE TINT HUE IS KEPT AND ONLY THE TEXT MOVES, the decision recorded at
+  // `order_status_badge.dart:40-44`: the tinted fills are what make a grid of products scannable,
+  // and replacing them with opaque pastels measures 1.03:1 against this app's navy dark card.
+  //
+  // The replacements are the design system's per-theme semantic foregrounds, already transcribed
+  // into this app at `common_snak_bar_widget.dart:127-145` from `public/css/store-syria-ds.css`.
+  // ONLY THE COMBINATIONS THAT FAIL MOVE; the two that already pass are left exactly as they were.
+  //
+  //   state         theme  before            after                      measured on the chip
+  //   in stock      light  #0EAED1 2.39:1    #15558F --ss-blue-800      7.00:1
+  //   in stock      dark   #22C7EA 6.19:1    unchanged                  6.19:1
+  //   on backorder  light  #F59E0B 1.99:1    #5D3F04 --ss-amber-900     8.92:1
+  //   on backorder  dark   #F59E0B 5.99:1    unchanged                  5.99:1
+  //   out of stock  light  #EF4444 3.29:1    #8C1D17 --ss-red-800       7.98:1
+  //   out of stock  dark   #EF4444 3.70:1    #F3A9A4 dark danger fg     7.31:1
+  //
+  // `--ss-blue-800` and not `--ss-green-800` for in-stock: green also passes (7.11:1) but the chip
+  // is the brand CYAN, and a dark green label inside a pale cyan chip reads as two meanings
+  // stacked. Blue-800 is the darkest shade of the cool family the chip's own hue belongs to.
+  //
+  // Pinned by test/a11y/product_stock_pill_contrast_test.dart, in both themes and all three states.
+  final Color statusLabelColor = (stockState == StockState.inVariant || isInStock)
+      ? (isDark ? statusColor : const Color(0xFF15558F))
+      : isBackorder
+      ? (isDark ? statusColor : const Color(0xFF5D3F04))
+      : (isDark ? const Color(0xFFF3A9A4) : const Color(0xFF8C1D17));
 
   final String stockText = (stockState == StockState.inVariant || !trackStock)
       ? '${'stock'.tr}: -'
@@ -104,7 +173,12 @@ Widget allProductsListItemWidget({
     );
   }
 
-  return Material(
+  // THE PRODUCT CARD. It paints the name, the price, the stock pill and the out-of-stock
+  // overlay, so it names itself; `button: true` is the missing half -- nothing said the card
+  // opens the product.
+  return Semantics(
+    button: true,
+    child: Material(
     color: Colors.transparent,
     child: InkWell(
       onTap: onTap,
@@ -142,6 +216,9 @@ Widget allProductsListItemWidget({
                         opacity: isOutOfStock ? .45 : 1,
                         child: Padding(
                           padding: EdgeInsets.all(8.w),
+                          // DECORATIVE. The card already carries the product's name and
+                          // price; `productNetworkImage` names only its FAILURE states, which
+                          // is the one thing the card cannot say in words.
                           child: Hero(
                             tag: 'product_image_$productId',
                             child: isValidImageUrl
@@ -355,7 +432,7 @@ Widget allProductsListItemWidget({
                               style: TextStyle(
                                 fontSize: 9.5.sp,
                                 fontWeight: FontWeight.w700,
-                                color: statusColor,
+                                color: statusLabelColor,
                               ),
                             ),
                           ),
@@ -404,6 +481,7 @@ Widget allProductsListItemWidget({
           ],
         ),
       ),
+    ),
     ),
   );
 }

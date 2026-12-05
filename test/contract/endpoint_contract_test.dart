@@ -68,6 +68,7 @@ void main() {
     'addReviewUrl': '/addreview',
     'addShippingUrl': '/addshipping',
     'addTaxUrl': '/addtax',
+    'announcementsUrl': '/announcements',
     'assignOrderUrl': '/assignOrders',
     'categoryListUrl': '/categorylist',
     'changeCurrencyUrl': '/updateCurrencyApi',
@@ -89,7 +90,6 @@ void main() {
     'deleteOrderNoteUrl': '/orders/notes/delete',
     'deleteOrderUrl': '/deleteorder',
     'deleteProductListUrl': '/deleteproduct',
-    'deleteProductUrl': '/deleteproduct',
     'deleteReviewUrl': '/deletereview/',
     'deleteShippingUrl': '/deleteshipping',
     'deleteStoreUrl': '/deletestore',
@@ -105,6 +105,7 @@ void main() {
     'getStatesUrl': '/getStatesByCountry',
     'getStoreCurrencyLangUrl': '/getCurrentLanguageAndCurrency',
     'getStoreInfoUrl': '/getStoreInfo',
+    'helpTopicsUrl': '/help-topics',
     'imageBaseUrl': '/base_url',
     'languagesUrl': '/getAvailableLanguages',
     'loginUrl': '/adminlogin',
@@ -131,6 +132,12 @@ void main() {
     'updateCurrencyRateUrl': '/update-currency-rate',
     'updateCustomerUrl': '/update-customer',
     'updateDeliveryBoyUrl': '/deliveryboysUpdate',
+    // ORD-008, 2026-11-30. The fulfilment-stage write, added on BOTH sides in the same change:
+    // repo A declares `POST api/admin/orders/fulfilment-stage` inside its
+    // `Route::prefix('admin')` group with `custom.auth` + `AdminApiLog`, and its generated
+    // manifest was regenerated from this file in the same pass (94 -> 95 endpoints).
+    'recordCodCollectionUrl': '/orders/cod-collection',
+    'updateFulfilmentStageUrl': '/orders/fulfilment-stage',
     'updateOrderStatusUrl': '/orders/update-status',
     'updatePassDeliveryBoyUrl': '/deliveryboysReset-password',
     'updatePasswordUrl': '/updatepassword',
@@ -150,11 +157,13 @@ void main() {
     'andPageUrl': '&page=',
     'andStatusUrl': '&delivered_status=',
     'andStoreIdUrl': '&store_id=',
+    'andSurfaceUrl': '&surface=',
     'andToDateUrl': '&to_date=',
     'categoryIdUrl': '&category_id=',
     'couponIdUrl': '&coupon_id=',
     'customerIdUrl': '?customer_id=',
     'deliveryBoyIdUrl': '/',
+    'langUrl': '?lang=',
     'mainCategoryUrl': '&maincategory_id=',
     'orderIdUrl': '&order_id=',
     'pageUrl': '?page=',
@@ -178,6 +187,7 @@ void main() {
     'addReviewUrl': API.addReviewUrl,
     'addShippingUrl': API.addShippingUrl,
     'addTaxUrl': API.addTaxUrl,
+    'announcementsUrl': API.announcementsUrl,
     'assignOrderUrl': API.assignOrderUrl,
     'categoryListUrl': API.categoryListUrl,
     'changeCurrencyUrl': API.changeCurrencyUrl,
@@ -199,7 +209,6 @@ void main() {
     'deleteOrderNoteUrl': API.deleteOrderNoteUrl,
     'deleteOrderUrl': API.deleteOrderUrl,
     'deleteProductListUrl': API.deleteProductListUrl,
-    'deleteProductUrl': API.deleteProductUrl,
     'deleteReviewUrl': API.deleteReviewUrl,
     'deleteShippingUrl': API.deleteShippingUrl,
     'deleteStoreUrl': API.deleteStoreUrl,
@@ -215,6 +224,7 @@ void main() {
     'getStatesUrl': API.getStatesUrl,
     'getStoreCurrencyLangUrl': API.getStoreCurrencyLangUrl,
     'getStoreInfoUrl': API.getStoreInfoUrl,
+    'helpTopicsUrl': API.helpTopicsUrl,
     'imageBaseUrl': API.imageBaseUrl,
     'languagesUrl': API.languagesUrl,
     'loginUrl': API.loginUrl,
@@ -225,6 +235,7 @@ void main() {
     'orderListUrl': API.orderListUrl,
     'paymentTypesUrl': API.paymentTypesUrl,
     'productListUrl': API.productListUrl,
+    'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'reviewListUrl': API.reviewListUrl,
     'searchCustomerUrl': API.searchCustomerUrl,
     'searchDataUrl': API.searchDataUrl,
@@ -241,6 +252,7 @@ void main() {
     'updateCurrencyRateUrl': API.updateCurrencyRateUrl,
     'updateCustomerUrl': API.updateCustomerUrl,
     'updateDeliveryBoyUrl': API.updateDeliveryBoyUrl,
+    'updateFulfilmentStageUrl': API.updateFulfilmentStageUrl,
     'updateOrderStatusUrl': API.updateOrderStatusUrl,
     'updatePassDeliveryBoyUrl': API.updatePassDeliveryBoyUrl,
     'updatePasswordUrl': API.updatePasswordUrl,
@@ -260,11 +272,13 @@ void main() {
     'andPageUrl': API.andPageUrl,
     'andStatusUrl': API.andStatusUrl,
     'andStoreIdUrl': API.andStoreIdUrl,
+    'andSurfaceUrl': API.andSurfaceUrl,
     'andToDateUrl': API.andToDateUrl,
     'categoryIdUrl': API.categoryIdUrl,
     'couponIdUrl': API.couponIdUrl,
     'customerIdUrl': API.customerIdUrl,
     'deliveryBoyIdUrl': API.deliveryBoyIdUrl,
+    'langUrl': API.langUrl,
     'mainCategoryUrl': API.mainCategoryUrl,
     'orderIdUrl': API.orderIdUrl,
     'pageUrl': API.pageUrl,
@@ -632,15 +646,60 @@ void main() {
     });
 
     test('the counts are stated, so a silent addition cannot pass', () {
-      // Repo A's manifest declares 81 endpoints and 16 fragments. The client
-      // is at 84 because three endpoints that were inline literals are now
-      // declared; the manifest must be regenerated to match. When an 85th
-      // appears this fails, and the regeneration question gets asked again
-      // instead of being forgotten.
-      expect(expectedEndpoints.length, 84);
-      expect(expectedFragments.length, 16);
-      expect((published['endpoints'] as Map).length, 84);
-      expect((published['fragments'] as Map).length, 16);
+      // 84 -> 86 endpoints and 16 -> 18 fragments on 2026-11-27 [SUPPORT-002],
+      // and the regeneration question this counter exists to force WAS asked
+      // and answered: repo A's manifest was regenerated in the same change
+      // (flutter-endpoints.json 92 -> 94 entries, server-api-routes.json
+      // 208 -> 210) and its pinned field-to-path hash moved with it.
+      //
+      // THE DELTA:
+      //   announcementsUrl  /announcements     GET, api/admin
+      //   helpTopicsUrl     /help-topics       GET, api/admin
+      //   langUrl           ?lang=
+      //   andSurfaceUrl     &surface=
+      //
+      // SUPPORT-002 is contextual help and announcements on the web AND
+      // Flutter. The web panel has carried a platform announcement banner
+      // since CTRL-003 and api/admin was left untouched, so a merchant who
+      // only uses this app was told nothing at all when the platform
+      // announced maintenance. These are that surface.
+      //
+      // 86 -> 87 endpoints on 2026-11-30 [ORD-008], fragments unchanged at 18,
+      // and the same regeneration question asked and answered: repo A declares
+      // the route in the same change and its manifest was regenerated from
+      // this file (flutter-endpoints.json 94 -> 95 entries, with its pinned
+      // field-to-path hash and server-api-routes.json moving in step).
+      //
+      // THE DELTA:
+      //   updateFulfilmentStageUrl  /orders/fulfilment-stage   POST, api/admin
+      //
+      // The picked/packed fulfilment stage. A SEPARATE endpoint from
+      // `/orders/update-status` because it writes a separate table and never
+      // touches `orders` -- which is what keeps a staged order reporting a
+      // `delivered_status` every installed copy of this app already
+      // understands. The server could already REPORT the stage on `vieworder`
+      // and had no token-authenticated way to MOVE one.
+      //
+      // 86 -> 87 endpoints on 2026-12-05 [`P04-FL-03` / `J57`], fragments
+      // unchanged at 18. The regeneration question this counter exists to force
+      // is ASKED AND NOT YET ANSWERED, and it is recorded that way rather than
+      // claimed: repo A declares the route on branch `claude/w11-e-cod`, which
+      // is NOT MERGED, so its manifest cannot be regenerated from here and the
+      // integrator carries it. This app's half is complete and this count is
+      // what makes the other half's absence visible.
+      //
+      // THE DELTA:
+      //   recordCodCollectionUrl  /orders/cod-collection   POST, api/admin
+      //
+      // The COD cash-collection recording door. The same promotion that created
+      // it also closed the payment-status door this app has always used, so
+      // without this endpoint a merchant is told to record a collection in an
+      // app with nowhere to record one -- which is the locked door owner ruling
+      // `J57` refused in terms.
+      expect(expectedEndpoints.length, 87);
+      expect(expectedFragments.length, 18);
+      expect((published['endpoints'] as Map).length, 87);
+      expect((published['fragments'] as Map).length, 18);
     });
   });
 
