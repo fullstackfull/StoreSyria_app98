@@ -117,6 +117,8 @@ void main() {
     'notificationUrl': '/notification',
     'orderListUrl': '/orderlist',
     'paymentTypesUrl': '/getActivePaymentMethods',
+    'productBrandListUrl': '/productbrandlist',
+    'productLabelListUrl': '/productlabellist',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'searchCustomerUrl': '/searchCustomerByName',
@@ -244,6 +246,8 @@ void main() {
     'notificationUrl': API.notificationUrl,
     'orderListUrl': API.orderListUrl,
     'paymentTypesUrl': API.paymentTypesUrl,
+    'productBrandListUrl': API.productBrandListUrl,
+    'productLabelListUrl': API.productLabelListUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -762,9 +766,32 @@ void main() {
       // different writes. The second cannot be a loop over the first on the
       // client, because the list holds one page of twenty and the fact is about
       // every row the caller may read.
-      expect(expectedEndpoints.length, 91);
+      //
+      // 91 -> 93 on 2026-12-06 [`N-C2`], fragments unchanged at 18. THE DELTA:
+      //   productBrandListUrl  /productbrandlist  GET, api/admin
+      //   productLabelListUrl  /productlabellist  GET, api/admin
+      //
+      // The product form's two taxonomy pickers. `products.brand_id` and
+      // `products.label_id` have existed since 2024 and both product writers
+      // now accept them, and NINE brand/label routes were already declared in
+      // the same route group -- add, update, delete, status and popular for
+      // each -- of which NOT ONE reads the set. So this app could create,
+      // rename, delete and toggle a brand it could never list, and could never
+      // put one on a product.
+      //
+      // Both are unpaginated BY DESIGN: a brand set is a picker the form has to
+      // show in full, and a second request to complete a dropdown is a worse
+      // contract than one call.
+      //
+      // THE REGENERATION QUESTION THIS COUNTER EXISTS TO FORCE IS ASKED AND NOT
+      // YET ANSWERED, and recorded that way rather than claimed: repo A
+      // declares both routes on branch `claude/p-n-apicontract`, which is NOT
+      // MERGED, so its manifest cannot be regenerated from here and the
+      // integrator carries it. This app's half is complete and this count is
+      // what makes the other half's absence visible.
+      expect(expectedEndpoints.length, 93);
       expect(expectedFragments.length, 18);
-      expect((published['endpoints'] as Map).length, 91);
+      expect((published['endpoints'] as Map).length, 93);
       expect((published['fragments'] as Map).length, 18);
     });
   });

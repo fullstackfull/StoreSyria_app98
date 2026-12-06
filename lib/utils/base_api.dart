@@ -21,6 +21,20 @@ class API {
 
   static String productIdUrl = '&product_id=';
 
+  // The product form's two taxonomy pickers (`N-C2`).
+  //
+  // Both are GET, both unpaginated BY DESIGN -- a brand set is a picker the form has to show in
+  // full, and a second request to complete a dropdown is a worse contract than one call. They
+  // follow the `categorylist`/`productlist`/`variantlist` spelling of the same route group rather
+  // than a hyphenated one, which is the server's own note at the declaration.
+  //
+  // THEY ARE GATED ON `Manage Product Brand` / `Manage Product Label`, NOT on `Create Product`:
+  // a staff member who may create a product can post `brand_id` and cannot list the brands to
+  // choose from. That is narrower than the web form and is the server's recorded, fail-closed
+  // decision -- so the picker has to degrade on a 403 rather than treat it as a fault.
+  static String productBrandListUrl = '/productbrandlist';
+  static String productLabelListUrl = '/productlabellist';
+
   static String orderListUrl = '/orderlist';
   static String couponListUrl = '/couponlist';
   static String shippingListUrl = '/shippinglist';
@@ -72,12 +86,6 @@ class API {
   static String getEmailSettingUrl = '/getemailsetting';
   static String getLoyaltySettingUrl = '/getloyalitysetting';
   static String loyaltySettingUrl = '/loyalitysetting';
-  // static String getCodPaymentUrl = '/get-cod-payment';
-  // static String codPaymentUrl = '/cod-payment';
-  // static String getBankPaymentUrl = '/get-bank-payment';
-  // static String bankPaymentUrl = '/bank-payment';
-  // static String getStripePaymentUrl = '/get-stripe-payment';
-  // static String stripePaymentUrl = '/stripe-payment';
   static String testMailUrl = '/testmail';
   static String changeStoreUrl = '/changestore';
   static String viewUsedCouponUrl = '/view-used-coupon';

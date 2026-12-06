@@ -21,8 +21,29 @@
 // in it. The toast is the visible half; the state mutation is the half that
 // makes the app disagree with the server.
 //
-// WHAT IS FLAGGED: an `onSuccess:` closure whose body contains
-// `AppSnackBarType.success` and no status check.
+// WHAT IS FLAGGED: an `onSuccess:` closure that CLAIMS SUCCESS and does not
+// check the body first. A claim is either of two spellings:
+//
+//   * `AppSnackBarType.success` inside the closure -- the toast itself; or
+//   * `success = true` inside the closure -- a FLAG the method reads after the
+//     fold, with the toast outside.
+//
+// THE SECOND SPELLING WAS ADDED ON 2026-12-06 AND IT CAUGHT A LIVE DEFECT THE
+// FIRST COULD NOT SEE: `AddProductController.addProductData` set `success` in
+// its `onSuccess` with no status check and toasted, closed the form and
+// re-fetched the list OUTSIDE the fold. So every HTTP-200 `{status: 0}` refusal
+// on `addproduct`/`updateproduct` -- the plan's product limit, a validator
+// message, and `Brand not found.` / `Label not found.` -- was reported to the
+// merchant as a product successfully saved. It was the ONLY unguarded site of
+// the sixteen that use the flag shape; the other fifteen all check the body,
+// which is why widening the rule reddened exactly one file.
+//
+// THIS IS THE RECOGNITION AXIS OF A SAFE-SET CENSUS, and it is the half that is
+// easy to get wrong twice. The first rule inverted "what is safe" correctly --
+// a closure that checks the body -- and then keyed the DANGEROUS side on one
+// spelling of the claim. A list of dangerous spellings is always short by the
+// one nobody thought of, and here the one nobody thought of was "the toast is
+// not in the closure at all".
 //
 // WHAT COUNTS AS A CHECK: `apiRefused(`, `['status']`, or `status ==`. The
 // first is the helper added for this (lib/network/result.dart); the other two
@@ -84,6 +105,16 @@ List<({int line, String body})> onSuccessBodies(String source) {
   return out;
 }
 
+/// Whether [body] tells the merchant, or its own caller, that the write worked.
+///
+/// `success = true` is matched with its spacing normalised rather than as a
+/// literal, so `success=true` and a line-wrapped assignment are the same claim.
+/// A variable whose NAME merely contains "success" (`successMessage`) is not a
+/// claim, which is what the word boundary is for.
+bool _claimsSuccess(String body) =>
+    body.contains('AppSnackBarType.success') ||
+    RegExp(r'\bsuccess\s*=\s*true').hasMatch(body);
+
 bool _checksStatus(String body) =>
     body.contains('apiRefused(') ||
     body.contains("['status']") ||
@@ -116,6 +147,17 @@ void main() {
     );
   });
 
+  test('the success-claim detector reads BOTH spellings', () {
+    // The premise for the widening: a detector blind to the flag shape reports
+    // a clean tree, and the defect that prompted this rule survives it.
+    expect(_claimsSuccess("commonToast(type: AppSnackBarType.success, 'x');"), isTrue);
+    expect(_claimsSuccess('          success = true;'), isTrue);
+    expect(_claimsSuccess('success=true;'), isTrue);
+    expect(_claimsSuccess('final successMessage = apiMessage(data);'), isFalse,
+        reason: 'a variable whose NAME contains "success" is not a claim that the write worked');
+    expect(_claimsSuccess("errorMessage = 'no';"), isFalse);
+  });
+
   test('and the status detector detects', () {
     expect(_checksStatus("if (apiRefused(data)) { return; }"), isTrue);
     expect(_checksStatus("if (data['status'] == 1) {}"), isTrue);
@@ -131,7 +173,7 @@ void main() {
       final source = commentsStripped(file.readAsStringSync());
 
       for (final closure in onSuccessBodies(source)) {
-        if (!closure.body.contains('AppSnackBarType.success')) continue;
+        if (!_claimsSuccess(closure.body)) continue;
 
         if (_checksStatus(closure.body)) {
           guarded++;
@@ -145,8 +187,8 @@ void main() {
     // found nothing rather than that nothing is wrong.
     expect(
       guarded,
-      greaterThan(20),
-      reason: 'the scan found almost no guarded closures, so it is not '
+      greaterThan(30),
+      reason: 'the scan found too few guarded closures, so it is not '
           'reading lib/ — the offender list below means nothing',
     );
 

@@ -63,6 +63,8 @@
     "notificationUrl": "/notification",
     "orderListUrl": "/orderlist",
     "paymentTypesUrl": "/getActivePaymentMethods",
+    "productBrandListUrl": "/productbrandlist",
+    "productLabelListUrl": "/productlabellist",
     "productListUrl": "/productlist",
     "recordCodCollectionUrl": "/orders/cod-collection",
     "recordOrderShipmentUrl": "/orders/shipment",
@@ -151,7 +153,14 @@
       "shipments",
       "shipment_reconciliation",
       "shipment_reconciliation_label",
-      "bundle"
+      "bundle",
+      "customer_shipments",
+      "customer_shipment_count",
+      "customer_shipment_fulfilment",
+      "customer_shipment_fulfilment_label",
+      "customer_shipment_shipped",
+      "customer_shipment_remaining",
+      "customer_shipment_lines"
     ],
     "customerlist": [
       "ledger"
@@ -165,6 +174,23 @@
     ],
     "notification": [
       "unread_count"
+    ],
+    "viewproduct": [
+      "brand_id",
+      "label_id"
+    ],
+    "productbrandlist": [
+      "id",
+      "name",
+      "status"
+    ],
+    "productlabellist": [
+      "id",
+      "name",
+      "status"
+    ],
+    "indexAllPlan": [
+      "state_label"
     ]
   }
 }

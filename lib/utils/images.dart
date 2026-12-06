@@ -92,7 +92,9 @@ class DefaultImages {
   // terminal fallback.
   //
   // The other four were referenced only from commented-out lines in the
-  // payment-setting controllers and are simply gone.
+  // payment-setting controllers and are simply gone. Those lines were
+  // themselves deleted under ruling `D-31`, so nothing in this repository
+  // names the four any more.
   //
   // Guarded by test/security/no_vendor_asset_hosts_test.dart, which fails on
   // ANY vendor or placeholder image host rather than on these five strings --

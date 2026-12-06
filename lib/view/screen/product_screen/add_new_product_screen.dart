@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:store_go_app/core/model/product_taxonomy.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:store_go_app/view/widget/common_snak_bar_widget.dart';
@@ -91,6 +92,11 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
       }
       await addProductController.getCreateProductData(
           isUpdate: widget.isUpdate);
+      // `N-C2`. AFTER the detail fetch, so `storedBrandId` is already set when the rows land and
+      // the picker resolves its display row on the first frame that has anything to resolve
+      // against. Both doors are separate from `createproduct`, which carries categories and
+      // variants and has never carried brands.
+      await addProductController.getProductTaxonomy();
     });
   }
 
@@ -382,7 +388,122 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
             return null;
           },
         ),
+        verticalSpace(16.h),
+        _taxonomyPicker(
+          // THE KEYS ARE `.tr`-ED HERE, AT A LITERAL, AND THE HELPER IS HANDED STRINGS. A helper
+          // that took key NAMES and translated them would be a `.tr` on a variable, which
+          // `every_tr_key_resolves_test` can neither resolve nor verify -- it pins the count of
+          // such sites precisely because a key built at run time is the one shape a source census
+          // can never check. Five of them for one control is five keys nobody could confirm.
+          label: 'brand'.tr,
+          hint: 'select_brand'.tr,
+          noneLabel: 'no_brand'.tr,
+          inactiveMark: 'taxonomy_term_inactive'.tr,
+          terms: addProductController.brandList,
+          selection: addProductController.brandSelection.value,
+          storedId: addProductController.storedBrandId.value,
+          refusal: addProductController.brandListRefusal.value,
+          textColor: textColor,
+          onPicked: (term) => addProductController.brandSelection.value =
+              ProductTaxonomySelection.fromPicked(term),
+        ),
+        verticalSpace(16.h),
+        _taxonomyPicker(
+          label: 'label'.tr,
+          hint: 'select_label'.tr,
+          noneLabel: 'no_label'.tr,
+          inactiveMark: 'taxonomy_term_inactive'.tr,
+          terms: addProductController.labelList,
+          selection: addProductController.labelSelection.value,
+          storedId: addProductController.storedLabelId.value,
+          refusal: addProductController.labelListRefusal.value,
+          textColor: textColor,
+          onPicked: (term) => addProductController.labelSelection.value =
+              ProductTaxonomySelection.fromPicked(term),
+        ),
       ],
+    );
+  }
+
+  /// `N-C2` -- the brand and the label picker, which are the same control twice.
+  ///
+  /// NEITHER FIELD IS REQUIRED AND NEITHER HAS A VALIDATOR. A product with no brand is a product,
+  /// and `products.brand_id` is nullable; blocking a save on an empty picker would stop a merchant
+  /// creating a product because of a list they may not even be allowed to read.
+  ///
+  /// THE "NONE" ROW IS THE FIRST ITEM AND IS NOT THE HINT. The hint shows when this app has nothing
+  /// to say about the field -- an untouched product whose stored row is not in the list, which is
+  /// what a deleted brand or a refused list looks like. Choosing the row is the merchant SAYING
+  /// "no brand", and that posts an empty value and clears the column. One control, three states,
+  /// and the states are visibly different.
+  ///
+  /// A REFUSED LIST RENDERS THE SERVER'S OWN WORDS INSTEAD OF THE CONTROL. Both doors are gated on
+  /// `Manage Product Brand` / `Manage Product Label` and not on `Create Product`, so a staff member
+  /// who may create products can legitimately be refused here -- and the product still saves,
+  /// because an untouched field posts no key at all.
+  Widget _taxonomyPicker({
+    required String label,
+    required String hint,
+    required String noneLabel,
+    required String inactiveMark,
+    required List<ProductTaxonomyTerm> terms,
+    required ProductTaxonomySelection selection,
+    required int? storedId,
+    required String refusal,
+    required Color textColor,
+    required ValueChanged<ProductTaxonomyTerm?> onPicked,
+  }) {
+    if (refusal.trim().isNotEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _label(label),
+          Semantics(
+            label: label,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.lock_outline, size: 15.sp, color: AppColor.cDarkGreyFont),
+                horizontalSpace(6.w),
+                // `Expanded`, because the server's sentence is a sentence and both languages wrap
+                // it at a different word.
+                Expanded(
+                  child: Text(
+                    refusal,
+                    style: pRegular12.copyWith(
+                        fontSize: 11.sp, color: AppColor.cDarkGreyFont),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    final List<ProductTaxonomyTerm> items = <ProductTaxonomyTerm>[
+      ProductTaxonomyTerm.none,
+      ...terms,
+    ];
+
+    return commonDropdownButtonWidget<ProductTaxonomyTerm>(
+      // The widget renders this as the field's visible label AND as its `Semantics` label, which is
+      // why no sibling `_label()` is used here: the two would be the same words twice, and the
+      // sibling form is the one that reaches a screen reader with no name at all.
+      labelText: label,
+      hint: hint,
+      value: ProductTaxonomySelection.displayTerm(
+        selection: selection,
+        storedId: storedId,
+        terms: terms,
+      ),
+      list: items,
+      itemLabel: (term) {
+        if (term.id <= 0) return noneLabel;
+
+        return term.isActive ? term.name : '${term.name} ($inactiveMark)';
+      },
+      onChanged: onPicked,
     );
   }
 

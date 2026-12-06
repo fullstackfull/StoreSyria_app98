@@ -3,6 +3,7 @@ import 'package:store_go_app/utils/app_log.dart';
 import 'order_bundle_line.dart';
 import 'package:store_go_app/network/result.dart';
 import 'order_shipment.dart';
+import 'shopper_shipment_view.dart';
 
 import 'cod_collection.dart';
 
@@ -133,6 +134,19 @@ class OrderDetailData {
   /// where the two disagree, [ShipmentPosition.reconciliation] says so rather than either side
   /// being quietly corrected.
   ShipmentPosition shipments = ShipmentPosition.empty();
+
+  /// `INV-008` — WHAT THE CUSTOMER HAS BEEN TOLD ABOUT THE SAME PARCELS.
+  ///
+  /// Seven more additive keys, every one prefixed `customer_shipment` *because* `ViewOrder` merges
+  /// [shipments]' payload OVER this array and an unprefixed key would be silently replaced by the
+  /// merchant's figure. They are a DIFFERENT ANSWER and not a second copy of [shipments]: the
+  /// server counts the states that commit units for the merchant and only the DEPARTED ones for the
+  /// shopper, so a packed box on a bench moves one figure and not the other.
+  ///
+  /// NEVER NULL, and never a gate on its own numbers: [ShopperShipmentView.visible] is keyed on the
+  /// parcel list, because `customer_shipment_remaining` is the order's whole quantity on an order
+  /// nobody has packed.
+  ShopperShipmentView customerShipments = ShopperShipmentView.empty();
 
   /// `P02-K8` / parity gap `G8` — WHICH PATH CREATED THIS ORDER, on the DETAIL screen.
   ///
@@ -310,6 +324,9 @@ class OrderDetailData {
     // `ShipmentPosition` is where their absence is turned into an honest "unreadable" rather than
     // into seven separate defaults.
     shipments = ShipmentPosition.fromJson(json);
+    // `INV-008`, the shopper's basis. The same whole map, for the same reason, and a separate class
+    // because the two answers must not be able to be read as one.
+    customerShipments = ShopperShipmentView.fromJson(json);
     if (json['notes'] != null && json['notes'] is List) {
       notes = <Note>[];
       json['notes'].forEach((v) {

@@ -425,6 +425,20 @@ class ShipmentPosition {
   /// Whether the record could be read at all.
   bool get readable => fulfilment != ShipmentFulfilment.unreadable;
 
+  /// HOW MANY PARCELS ARE PACKED AND NOT YET HANDED OVER.
+  ///
+  /// `INV-008`. The merchant's figures count the states that COMMIT units (`draft` + `dispatched` +
+  /// `delivered`) while the customer is told only what has DEPARTED, so these parcels are exactly
+  /// the reason this card and the shopper's page can report different counts of the same order.
+  /// Naming them is what lets the order screen say WHY instead of leaving a merchant on a phone call
+  /// to contradict their own storefront; `ShopperShipmentView` is the other half.
+  ///
+  /// A COUNT OF ROWS AND NOT A RECONCILIATION. It compares nothing and judges nothing — the server
+  /// owns both counts, and the divergence verdict it does publish is [reconciliation], which is
+  /// about `orders.delivered_status` and a different question entirely.
+  int get draftParcels =>
+      shipments.where((OrderShipment s) => s.state == ShipmentStates.draft).length;
+
   String get fulfilmentLabel => ShipmentFulfilment.labelFor(fulfilment);
 
   /// WHERE ONE PRODUCT LINE OF THIS ORDER STANDS, or `null` when there is nothing to say.

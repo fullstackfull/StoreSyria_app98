@@ -210,6 +210,23 @@ const Map<String, String> en = {
   'order_source_chat': 'Taken in chat',
   'order_source_import': 'Imported history',
   'order_source_storefront': 'Storefront',
+  // `N-C2` -- the product form's brand and label pickers.
+  //
+  // `no_brand` IS A CHOICE AND NOT A PLACEHOLDER. The hint ("Select a brand") means the form has
+  // nothing to say about this field; this row means the merchant is REMOVING the brand, which is a
+  // different request to the server, so the two must not share a string.
+  'brand': 'Brand',
+  'label': 'Label',
+  'select_brand': 'Select a brand',
+  'select_label': 'Select a label',
+  'no_brand': 'No brand',
+  'no_label': 'No label',
+  // Appended to a row the merchant has disabled. The row is still listed and still choosable: a
+  // product whose brand was disabled later must keep showing it, or editing the price would read
+  // as "this product has no brand".
+  'taxonomy_term_inactive': 'inactive',
+  'brand_list_unavailable': 'Brands are not available for this account',
+  'label_list_unavailable': 'Labels are not available for this account',
   "search": "Search",
   "new_order": "New Order",
   "filter_by_date": "Filter by date",
@@ -1151,4 +1168,33 @@ const Map<String, String> en = {
   "failed_to_record_shipment": "Could not record the shipment",
   "shipment_updated": "Shipment updated",
   "failed_to_update_shipment": "Could not update the shipment",
+  "what_the_customer_sees": "What your customer sees",
+  "customer_shipment_units_departed": "On its way",
+  "customer_cannot_see_packed_parcels_zero":
+      "Nothing is packed and waiting to be handed over",
+  "customer_cannot_see_packed_parcels_one":
+      "{0} parcel is packed and not handed over yet, so your customer cannot see it",
+  "customer_cannot_see_packed_parcels_two":
+      "{0} parcels are packed and not handed over yet, so your customer cannot see them",
+  "customer_cannot_see_packed_parcels_few":
+      "{0} parcels are packed and not handed over yet, so your customer cannot see them",
+  "customer_cannot_see_packed_parcels_many":
+      "{0} parcels are packed and not handed over yet, so your customer cannot see them",
+  "customer_cannot_see_packed_parcels_other":
+      "{0} parcels are packed and not handed over yet, so your customer cannot see them",
+  "customer_shipment_cancelled_in_flight":
+      "Your customer was given this parcel and has been told it is not coming. Its units are back on the order.",
+  "shipment_reference_missing": "No reference",
+  "plan_state_active": "Active",
+  "plan_state_expired": "Expired",
+  "plan_state_expiring_soon": "Expiring soon",
+  "plan_state_unlimited": "Unlimited",
+  "plan_state_no_subscription": "No subscription",
+  "plan_state_no_plan": "No plan",
+  "plan_state_no_expiry": "No expiry date recorded",
+  "plan_state_trialling": "Trial",
+  "plan_state_in_grace": "Expired, within the grace period",
+  "plan_state_past_grace": "Expired, grace period over",
+  "plan_state_expiry_unreadable": "Expiry date cannot be read",
+  "plan_state_unavailable": "Status unavailable",
 };
