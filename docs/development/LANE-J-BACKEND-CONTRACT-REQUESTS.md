@@ -6,6 +6,12 @@ detail limb, G9)
 · **Backend read at** `/home/user/syriastore98`, read-only, at the tree of this date. Other lanes are
 changing it concurrently, so every premise below is quoted from source rather than remembered.
 
+**Items 4 and 5 were added later the same day** and are a different kind of entry: item 4 is a
+contract request for which **no client code was written** — the surface is web-only and the
+instruction was to write the shape down rather than guess one — and item 5 is a **stated decision not
+to build** a surface, with its reason. Item 4 also reports three disagreements in an endpoint that
+already ships, which are the server's to fix.
+
 Nothing in this document was added to the Laravel repository by this lane. Every item is **additive**
 — a new route, or a new key on an existing response — so a shipped client that does not know it
 ignores it, and this app degrades to its previous behaviour when the item is absent rather than
@@ -191,3 +197,171 @@ that nothing checks. Deleting any reader turns it red.
 **The server half is not fixed and cannot be fixed from this repository.** A test on the Laravel side
 that asserts each key in that published block is still present in its response would close it. That
 is a suggestion, not a request, and it is the only item here that is not purely additive work.
+
+---
+
+## 4 · `SAAS-001` / `SAAS-002` — the merchant's own subscription and invoices. **WEB-ONLY TODAY.**
+
+**This section is a contract request and nothing was built in the app for it.** The coordinator's
+instruction was *"check what of it is on the admin API before building; if it is web-only, treat it
+as a contract request and write it up in your document rather than guessing a shape"*. It is
+web-only. Measured below.
+
+### What exists, and where
+
+`SubscriptionController` (`app/Http/Controllers/`) and its four routes are declared in
+**`routes/web.php` only**: `subscription.index`, `subscription.invoice` (`{number}`, constrained
+`[A-Za-z0-9\-]+`), `subscription.cancel` and `subscription.resume`. `routes/api.php` declares no
+subscription, billing or invoice route at all — grepped for `subscription`, `invoice` and `plan`;
+the only match inside the `admin` group is `indexAllPlan`.
+
+The figures are already computed by four authorities that an API handler can reuse verbatim:
+
+| fact | authority |
+|---|---|
+| lifecycle state | `SubscriptionLifecycle::stateFor()` → one of `not_a_merchant`, `no_plan`, `no_expiry`, `trialling`, `active`, `in_grace`, `past_grace`, `expired_grace_undefined`, `expiry_unreadable` |
+| grace length | `SubscriptionLifecycle::graceDays()` (nullable — unconfigured is a real state) |
+| quota rows | `PlanEntitlements::rows()` → `quota`, `label`, `limit`, `used`, `unlimited`, `exhausted`, `unit`, over the four quotas `stores`, `products`, `staff`, `storage` |
+| invoices | `SubscriptionInvoices::forMerchant($ownerId)` and `::find($number, $ownerId)`, numbered `SS-<year>-<000001>`, one immutable snapshot row per settled `plan_orders` row |
+| cancellation | `SubscriptionCancellations::current()`, `::historyFor()`, `::effectiveAt()` |
+| paid period on an invoice | `PaidPeriod::anchorFrom()` / `::endsAt()`, stored on the row as `period_start` / `period_end` |
+
+### What the app can see today, and the three places it disagrees with the web screen
+
+`GET api/admin/indexAllPlan` (`DashboardController::indexAllPlan`, read by
+`lib/core/model/my_plan_model.dart`) is the whole of it. It already answers the current plan, a
+`limits` block, a `features` block, `plan_status` and `user_subscription`. **It also computes its own
+expiry arithmetic and its own usage counts**, and `SubscriptionController`'s own docblock names that
+as the hazard it was written to avoid — `GAP-353`, *"six surfaces each doing their own expiry
+arithmetic and disagreeing — three of them cutting a merchant off on the day they paid for"*.
+`indexAllPlan` is a seventh. Three measured disagreements, all merchant-facing:
+
+1. **A merchant inside the grace period reads `expired` in the app.** `indexAllPlan` has no grace
+   concept: past the expiry date it sets `status: 'expired'`, `is_expired: true`,
+   `days_remaining: 0`. `SubscriptionLifecycle::stateFor()` answers `in_grace` for the same account
+   and `restrictsNewSelling()` is still false — the product still treats them as paying. So the app
+   tells a merchant their subscription has ended while the store is still selling.
+2. **`days_remaining` is off by one on the expiry date itself.** `indexAllPlan` reports `0`;
+   `SubscriptionController::daysRemaining()` reports `1` and says why — the inclusive reading is
+   `GAP-353`'s own fix, *"`diff(...)->format('%r%a') <= 0` was true ON the expiry date, so a
+   merchant was cut off on a day they had paid for"*.
+3. **The products figure is not the figure the door enforces.** `indexAllPlan` counts
+   `Product::where('created_by', $user->id)` — the whole tenant's catalogue across every store —
+   while `PlanEntitlements::used('products')` counts **per store** and its own comment says the
+   difference out loud: *"An unresolved store would count the whole tenant's catalogue, which is a
+   different figure from the one the door enforces."* The staff count differs too (`indexAllPlan`
+   excludes only `super admin`; the authority excludes `admin` as well), and the `storage` quota is
+   not reported as a quota at all — only as the feature string `"500 MB"`.
+
+**Those three are defects in an endpoint that already ships, independently of any new screen**, and
+the app cannot fix them: the arithmetic is the server's. Flagging them is the point of this section.
+
+### Requested — one read route, and one more for a single invoice
+
+```
+GET  api/admin/subscription                      ?store_id=<int>
+GET  api/admin/subscription/invoice/{number}     ?store_id=<int>
+```
+
+Both behind `custom.auth` and `AdminApiLog`, like every sibling. Authorization **exactly as the web
+controller already does it**, which is operator-first on the existing seeded permission:
+`instanceof User` first (`GAP-307`: `'type'` is in `Customer::$fillable`), then
+`isOperator($actor) || $actor->isAbleTo('Manage Plan')`, then the subject resolved through
+`User::creatorId()` so a staff member sees their merchant's subscription. **Do not invent a
+permission name** — a name no row exists for is a permanent refusal for every merchant.
+
+Response for the index, every key additive and every figure from the table above:
+
+```json
+{"status":1,"message":"...","data":{
+  "store_id": 7,
+  "subscription_state": "in_grace",
+  "subscription_state_label": "In grace period",
+  "plan": {"id":3,"name":"Growth","price":29.0,"currency":"$","duration":"month"},
+  "expiry_date": "2026-12-31",
+  "days_remaining": 1,
+  "grace_days": 14,
+  "quota_rows": [
+    {"quota":"products","label":"Products in this store","limit":500.0,"used":87.0,
+     "unlimited":false,"exhausted":false,"unit":null}
+  ],
+  "cancellation": {"cancelled_at":"2026-12-01 09:12:00","effective_at":"2026-12-31","reason":"..."},
+  "invoices": [
+    {"number":"SS-2026-000014","plan_name":"Growth","currency_code":"USD",
+     "gross_amount":29.0,"discount_amount":0.0,"net_amount":29.0,
+     "period_start":"2026-12-01","period_end":"2026-12-31",
+     "payment_type":"Stripe","payment_status":"succeeded","issued_at":"2026-12-01 09:00:00"}
+  ]
+}}
+```
+
+Five things that are not negotiable from the client's side, each for a reason already measured
+somewhere in one of the two repositories:
+
+1. **`subscription_state` is the stable machine value and `subscription_state_label` is the display
+   string in the merchant's own language.** `ShipmentPayload`'s header states the rule and the
+   reason: *"This API never runs `SetLocate`, so a bare `__()` would answer in the application
+   default language rather than theirs"* — so a label must go through
+   `trans($phrase, [], OrderStatusContract::localeForRequest())`. The same applies to `label` on
+   each quota row: `PlanEntitlements::label()` calls `__()`, which on this API is the wrong
+   language. Either send the raw `quota` key and let the client translate it (preferred — the app
+   already has the four strings), or pass the locale in.
+2. **`grace_days` may be `null` and must then be absent or null, never `0`.** Unconfigured grace
+   and zero-day grace are different facts and `SubscriptionLifecycle` keeps them apart
+   (`expired_grace_undefined` is its own state).
+3. **`days_remaining` must be `SubscriptionController::daysRemaining()`'s inclusive figure**, not a
+   second spelling. If this endpoint ships with `indexAllPlan`'s arithmetic there will be two
+   answers on two screens of the same app.
+4. **A permission refusal is `403`, or HTTP 200 `{status: 0}`. Never `401`.** The rule at the top of
+   this document; the app force-logs-out on `401`.
+5. **The invoice number is not a tenant predicate.** `SubscriptionInvoices::find()` already takes
+   the owner id and predicates on it — keep that signature rather than looking up by number alone.
+   The web controller's docblock records why.
+
+The invoice route should answer the stored snapshot row as-is (it is immutable by design) plus
+`SubscriptionInvoices::noteFor($invoice)` for the tax sentence, whose null-versus-stored distinction
+is a deliberate bilingual decision: null renders translated per reader, a configured text is a legal
+statement stored verbatim.
+
+### What the app does until this lands
+
+Nothing new, and no screen was half-built. The existing plan screen keeps reading `indexAllPlan`.
+When these keys arrive the app can show the lifecycle state, the paid-up-to date and the invoice
+list; a client that does not know them ignores them, which is the degradation rule this document
+opens with.
+
+---
+
+## 5 · `ORD-008`'s wave pick list — **A STATED DECISION NOT TO BUILD IT, WITH THE REASON.**
+
+The coordinator asked for this one only *"if and only if already on the admin API"*, and to
+*"judge whether it belongs in the app at all — if your answer is no, say so with the reason and skip
+it"*. **It is not on the admin API, and my answer is no.** Both halves measured.
+
+**Not on the API.** `ORD-008`'s wave limb is `OrderPickListController`, `App\Support\Orders\PickList`
+and `App\Support\Orders\BarcodeImage`, with its single route `order.pick_list` declared in
+`routes/web.php`. `routes/api.php` contains no pick-list, picklist or batch-picking path.
+
+**And it should not be a screen here, for three reasons in the coordinator's own priority order.**
+
+1. **It is a printable document, not a view.** The handler renders `order/pick-list.blade.php` with a
+   **barcode image per SKU**. The product purpose is one sheet at a packing bench, scanned with a
+   handheld. A phone cannot print, and rendering barcodes on a phone so the same phone can scan them
+   is not a workflow. The three per-order documents beside it (label, invoice, packing slip) are the
+   same shape and are equally absent from the app, which is consistent rather than an oversight.
+2. **The phone's real fulfilment job is already covered and I shipped the residue today.** What a
+   merchant does on a device at the bench is *record what left*: `INV-008`, the shipments tile, and
+   now the per-line standing on the order detail. That is the mobile-shaped half of the same
+   requirement.
+3. **Re-implementing it client-side would duplicate a renderer and the authorization that guards
+   it.** The door is four ordered checks — operator-first, `Show Order`, the store from the
+   principal and never the request, and a refusal for an operator who has chosen no merchant
+   (`getCurrentStore()` answers the literal `1`). A second implementation of that in a Dart screen
+   driving a new endpoint is where a disclosure gets introduced; its own docblock records that the
+   ordering locked the operator out of four handlers when it was the other way round.
+
+**If the owner ever wants a wave on a phone, the cheap shape is a link and not a screen:** an admin
+endpoint returning a short-lived URL to the **server-rendered** document, opened in the system
+viewer or sent to a network printer. One renderer, one authorization door, no barcode drawing in
+Dart, and the merchant gets the same sheet their desktop prints. That is a suggestion for whoever
+picks the row up, not a request.
