@@ -357,9 +357,11 @@ void main() {
       ).readAsStringSync();
 
       // Comments are blanked first so the commented-out legacy constants
-      // (createReviewUrl, the six payment ones, reviewStatusUrl) stay out --
-      // they are deliberately dead, and repo A's manifest marks them
-      // commented too. Only the NAMES are needed here; codeOnly() blanks
+      // (createReviewUrl, the six payment ones) stay out -- they are
+      // deliberately dead, and repo A's manifest marks them commented too.
+      // (reviewStatusUrl was in that dead set until 0da8cbf made it a live,
+      // contracted endpoint -- it is now covered, so it no longer belongs
+      // here.) Only the NAMES are needed here; codeOnly() blanks
       // string literals, so the values are not recoverable from it and the
       // value checks are done against the real fields further up.
       final declaredNames = <String>{};
@@ -791,9 +793,21 @@ void main() {
       // MERGED, so its manifest cannot be regenerated from here and the
       // integrator carries it. This app's half is complete and this count is
       // what makes the other half's absence visible.
-      expect(expectedEndpoints.length, 93);
+      //
+      // 93 -> 94 on 2026-12-06, fragments unchanged at 18. THE DELTA:
+      //   reviewStatusUrl  /reviewstatus  GET, api/admin
+      //
+      // The review-moderation status read, served by repo A at `routes/api.php`
+      // (`Api\DashboardController::ReviewStatus`), verified in repo A rather than
+      // assumed. `0da8cbf` declared it in base_api.dart, in the contract map and
+      // its API mirror above, and in client-endpoints.json -- but did NOT move
+      // this count, so the count test is what caught the omission, which is
+      // exactly what it exists for (a silent addition cannot pass). Repo A's
+      // tests/Support/ApiContract/manifests/flutter-endpoints.json regeneration
+      // is OWED and carried by the integrator.
+      expect(expectedEndpoints.length, 94);
       expect(expectedFragments.length, 18);
-      expect((published['endpoints'] as Map).length, 93);
+      expect((published['endpoints'] as Map).length, 94);
       expect((published['fragments'] as Map).length, 18);
     });
   });
