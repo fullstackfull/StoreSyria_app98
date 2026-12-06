@@ -338,8 +338,18 @@ class NotificationController extends GetxController
           _adoptServerUnreadCount(data);
         },
         onFailure: (reason, message, errors) {
-          readSupport = NotificationReadState.supportAfterFailure(readSupport, reason);
-          _reportReadWriteFailure(reason, message, () {
+          // The envelope flag is not a `fold` parameter -- `fold` hands the closure three values
+          // and widening its signature would touch every failure path in the app -- so it is read
+          // off the `Failure` itself, which is where the network layer put it.
+          final bool handlerAnswered =
+              result is Failure && (result as Failure).carriedApiEnvelope;
+
+          readSupport = NotificationReadState.supportAfterFailure(
+            readSupport,
+            reason,
+            carriedApiEnvelope: handlerAnswered,
+          );
+          _reportReadWriteFailure(reason, message, handlerAnswered, () {
             _rollBackRead(index: index, previousUnread: previousUnread);
           });
         },
@@ -422,8 +432,18 @@ class NotificationController extends GetxController
           _adoptServerUnreadCount(data);
         },
         onFailure: (reason, message, errors) {
-          readSupport = NotificationReadState.supportAfterFailure(readSupport, reason);
-          _reportReadWriteFailure(reason, message, () {
+          // The envelope flag is not a `fold` parameter -- `fold` hands the closure three values
+          // and widening its signature would touch every failure path in the app -- so it is read
+          // off the `Failure` itself, which is where the network layer put it.
+          final bool handlerAnswered =
+              result is Failure && (result as Failure).carriedApiEnvelope;
+
+          readSupport = NotificationReadState.supportAfterFailure(
+            readSupport,
+            reason,
+            carriedApiEnvelope: handlerAnswered,
+          );
+          _reportReadWriteFailure(reason, message, handlerAnswered, () {
             for (final i in wereUnread) {
               if (i < notificationList.length) notificationList[i].isRead = false;
             }
@@ -456,18 +476,43 @@ class NotificationController extends GetxController
   /// NOR IS A DROPPED CONNECTION. The optimistic update stands and the next fetch reconciles it,
   /// so a toast on every flaky request would be noise about something that usually corrects
   /// itself. The log keeps it diagnosable.
+  /// A FAILED write, reconciled.
+  ///
+  /// Two outcomes and the discriminator is whether a HANDLER answered, not the status code:
+  ///
+  ///   * `unauthorized` (401/403) — the server said no. Roll back and show its own sentence.
+  ///   * a 404 **carrying the API envelope** — the row is gone or unreadable. The handler answered,
+  ///     so this is a refusal and not an absence: roll back and show its sentence too. Leaving the
+  ///     card looking read against a server that did not record it is the lie this whole slice
+  ///     exists to remove, and a card that silently bounced back with no word reads as a bug.
+  ///   * everything else — a routing 404, a timeout, a dropped connection. The optimistic update
+  ///     STAYS, because a tap lost to a bad connection is not evidence that the server said no.
+  ///
+  /// THE RULE IS DELIBERATELY NOT WIDENED TO "any envelope is a refusal". A 422 or a 429 carrying
+  /// one would then roll back as well, which nothing asked for and which this slice has no
+  /// measurement of; Laravel's own throttle answer is `{"message":"Too Many Attempts."}` and
+  /// carries no envelope anyway, so the widening would buy nothing and move behaviour unmeasured.
+  ///
+  /// `failureMessage()` IS ASKED ONLY FOR THE `unauthorized` CASE, and that is not an oversight:
+  /// it returns the server's text for that reason alone and the caller's fallback for every other,
+  /// so passing a `notFound` through it would print `action_not_permitted` over a perfectly good
+  /// "Notification not found." The network layer already replaces a blank body with
+  /// `resource_not_found`, so `message` is never empty here.
   void _reportReadWriteFailure(
     FailureReason reason,
     String message,
+    bool handlerAnswered,
     void Function() rollBack,
   ) {
     AppLog.d('❌ فشل كتابة حالة القراءة: $message');
 
-    if (reason != FailureReason.unauthorized) return;
+    final bool rowIsGone = reason == FailureReason.notFound && handlerAnswered;
+
+    if (reason != FailureReason.unauthorized && !rowIsGone) return;
 
     rollBack();
     commonToast(
-      failureMessage(reason, message, 'action_not_permitted'.tr),
+      rowIsGone ? message : failureMessage(reason, message, 'action_not_permitted'.tr),
       type: AppSnackBarType.error,
     );
   }

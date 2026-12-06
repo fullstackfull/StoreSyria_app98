@@ -133,17 +133,35 @@ class NotificationReadState {
 
   /// What a failed write means for this session's support level.
   ///
-  /// ONLY [FailureReason.notFound] means ABSENT. Laravel matches a route before it runs any
-  /// middleware, so an unrouted path answers 404 ahead of `custom.auth` — that is the one answer
-  /// that distinguishes "this server has not been widened yet" from "this server said no". A
-  /// timeout, a dropped connection, a 403 and a 429 are all things a present endpoint does, and
-  /// treating any of them as an absence would silently turn the feature off for a merchant on a bad
-  /// train.
+  /// ONLY A ROUTING 404 MEANS ABSENT. Laravel matches a route before it runs any middleware, so an
+  /// unrouted path answers 404 ahead of `custom.auth` — which is why the status code looked like
+  /// the whole answer. A timeout, a dropped connection, a 403 and a 429 are all things a present
+  /// endpoint does, and treating any of them as an absence would silently turn the feature off for
+  /// a merchant on a bad train.
+  ///
+  /// **AND SO IS A 404 FROM THE HANDLER, WHICH IS THE CORRECTION.** The implemented endpoint
+  /// answers 404 for an absent or unreadable row — correct HTTP, and what the contract asks for —
+  /// so `reason` alone made **one stale notification id degrade the whole session**: a merchant
+  /// tapping a row that had already been deleted server-side turned off server-backed read state
+  /// for every other notification until they restarted the app, with nothing said. That is the
+  /// opposite of this file's own rule, *"a refusal is NOT an absence and the two must not
+  /// collapse"*, and it was this file breaking it.
+  ///
+  /// [carriedApiEnvelope] is the discriminator and it comes off the `Failure` the network layer
+  /// built, which is the only place the body was ever visible. A handler answer carries the
+  /// `ApiResponser` envelope; the router's does not. See [apiEnvelopePresent] for why the envelope
+  /// is whitelisted rather than the routing shapes being listed.
+  ///
+  /// A body-bearing 404 therefore behaves exactly as a 403 does: the support level is left where it
+  /// was, and the caller rolls its optimistic update back and shows the server's own sentence.
   static NotificationReadSupport supportAfterFailure(
     NotificationReadSupport current,
-    FailureReason reason,
-  ) {
-    if (reason == FailureReason.notFound) return NotificationReadSupport.deviceOnly;
+    FailureReason reason, {
+    required bool carriedApiEnvelope,
+  }) {
+    if (reason == FailureReason.notFound && !carriedApiEnvelope) {
+      return NotificationReadSupport.deviceOnly;
+    }
 
     return current;
   }

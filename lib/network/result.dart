@@ -73,7 +73,26 @@ class Failure<T> extends Result<T> {
   final String message;
   final Map<String, dynamic>? validationErrors;
 
-  const Failure(this.reason, this.message, {this.validationErrors});
+  /// Whether the error response carried the API's OWN envelope -- i.e. whether a HANDLER answered.
+  ///
+  /// ADDED BECAUSE A STATUS CODE IS NOT ALWAYS THE WHOLE ANSWER, and 404 is the case where it is
+  /// not. An unrouted path answers 404 before any middleware runs, and a handler refusing an absent
+  /// row answers 404 too; the first means "this server has not been widened", the second means
+  /// "that row is gone", and `NotificationReadState.supportAfterFailure` was turning a whole
+  /// session's server-backed read state off on either. See [apiEnvelopePresent].
+  ///
+  /// DEFAULTS TO FALSE, so every existing construction is unchanged. The only construction that
+  /// can set it is the one that has a parsed body to look at: a transport failure (a timeout, a
+  /// dropped connection) has no body and is never classified `notFound`, so the default cannot
+  /// make a fault look like a routing answer.
+  final bool carriedApiEnvelope;
+
+  const Failure(
+    this.reason,
+    this.message, {
+    this.validationErrors,
+    this.carriedApiEnvelope = false,
+  });
 }
 
 /// Reads a human-readable message out of a decoded API response body.
@@ -291,6 +310,32 @@ bool apiRefused(dynamic body) {
   for (final key in const ['status', 'success']) {
     final verdict = _outcomeOf(body, key);
     if (verdict != null) return verdict;
+  }
+
+  return false;
+}
+
+/// Whether [body] carries this API's own envelope at all -- i.e. whether a HANDLER answered.
+///
+/// NOT "was it refused". A success envelope on an error status is still an envelope: the question
+/// this answers is whether the response came out of a handler or out of the router, and
+/// `{"status": 1}` with an HTTP 404 could only have come from a handler.
+///
+/// THE SAFE SET IS ENUMERATED AND EVERYTHING ELSE IS A ROUTING FAILURE BY DEFAULT. The shapes that
+/// arrive on a 404 are Laravel's own `{"message":"The route ... could not be found."}`, a proxy's
+/// HTML page, an empty body, and a JSON array -- and a list of those is always short by the one
+/// nobody thought of, which is the census failure CLAUDE.md records as reporting ONE dynamic
+/// raw-SQL site where there were FIFTEEN. So the envelope is whitelisted instead.
+///
+/// IT REUSES [_outcomeOf] RATHER THAN RE-READING THE KEYS, for the reason that helper's own
+/// docblock gives about two inline checks being two vocabularies: an explicit null, an absent key
+/// and an unrecognised value are all "no answer" here as well, so a body cannot read as a handler
+/// answer under one rule and not the other.
+bool apiEnvelopePresent(dynamic body) {
+  if (body is! Map) return false;
+
+  for (final key in const ['status', 'success']) {
+    if (_outcomeOf(body, key) != null) return true;
   }
 
   return false;

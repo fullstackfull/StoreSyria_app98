@@ -229,6 +229,54 @@ void main() {
       expect(c.notificationList[1].isRead, isTrue);
     });
 
+    /// THE 404 THAT IS *NOT* THE SEAM, AND THE DEFECT THE PAIR ABOVE AND BELOW COULD NOT SEE.
+    ///
+    /// The implemented endpoint answers 404 for an absent or unreadable row -- correct HTTP, and
+    /// what the contract asks for. The latch read the status code alone, so ONE STALE NOTIFICATION
+    /// ID TURNED THE FEATURE OFF FOR THE WHOLE SESSION. The discriminator is the body: this one
+    /// carries the `ApiResponser` envelope, the case above carries Laravel's routing message.
+    test('a 404 CARRYING THE API ENVELOPE is a refusal, not a missing endpoint', () async {
+      final api = ApiStub()
+        ..on('/notification/mark-as-read', <String, Object?>{
+          'status': 0,
+          'message': 'fail',
+          'data': <String, Object?>{'message': 'Notification not found.'},
+        }, status: 404);
+      final c = controllerWith(<Map<String, Object?>>[
+        row(11, isRead: false),
+        row(12, isRead: false),
+      ]);
+
+      await runWithApi(api, () => c.markAsRead(11));
+
+      expect(c.readSupport, isNot(NotificationReadSupport.deviceOnly),
+          reason: 'a row that is gone says nothing about whether the endpoint exists; latching '
+              'here is the defect, and it cost every LATER notification its server-backed write');
+      expect(c.notificationList.first.isRead, isFalse,
+          reason: 'the handler answered and did not record the read, so the card must not keep '
+              'claiming it -- the same treatment a 403 gets');
+      expect(c.unreadCount.value, 2);
+
+      // THE HALF THAT MATTERS: the next tap still reaches the server, and still records.
+      //
+      // A SECOND STUB RATHER THAN A SECOND `on()` ON THE FIRST. `ApiStub`'s rules match in the
+      // order they were added, so adding a 200 rule for the same fragment leaves the 404 rule
+      // winning -- which is how this assertion first failed, reporting `unknown` where the fix
+      // works perfectly well. The stub was right and the test was wrong.
+      final healthy = ApiStub()
+        ..on('/notification/mark-as-read', <String, Object?>{
+          'status': 1,
+          'data': <String, Object?>{'message': 'ok', 'unread_count': 1},
+        });
+
+      await runWithApi(healthy, () => c.markAsRead(12));
+
+      expect(healthy.sawRequestFor('/notification/mark-as-read'), isTrue,
+          reason: 'one gone row must not silence the session');
+      expect(c.readSupport, NotificationReadSupport.serverBacked);
+      expect(c.notificationList[1].isRead, isTrue);
+    });
+
     /// A 403 IS A REFUSAL AND MUST REACH THE MERCHANT, not only the log.
     ///
     /// `MerchantNotificationController` gates each notification TYPE on its own permission, so a
