@@ -107,6 +107,18 @@ class ProductModelData {
   }
 }
 
+/// An `int?` from a value that may arrive as a number, a numeric string, or nothing.
+///
+/// See the note at `brand_id` in [ProductData.fromJson] for why this exists and why it is used on
+/// those two fields alone.
+int? _asIntOrNull(dynamic value) {
+  if (value == null) return null;
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+
+  return int.tryParse(value.toString().trim());
+}
+
 class ProductData {
   int? id, categoryId, subcategoryId, brandId, labelId, taxId, shippingId;
   int? productStock, variantProduct, trending, status;
@@ -231,8 +243,18 @@ class ProductData {
     id = json['id'] as int?;
     categoryId = json['category_id'] as int?;
     subcategoryId = json['subcategory_id'] as int?;
-    brandId = json['brand_id'] as int?;
-    labelId = json['label_id'] as int?;
+    // `N-C2`. THESE TWO ARE READ TOLERANTLY AND THE REST OF THIS CONSTRUCTOR IS NOT, WHICH IS A
+    // SCOPE DECISION RATHER THAN AN INCONSISTENCY. `as int?` is an implicit downcast that THROWS on
+    // a JSON string, and `products.brand_id` carries no Eloquent cast, so what arrives depends on
+    // the driver: PDO with emulated prepares answers a `tinyInteger`/`bigInteger` column as `"4"`
+    // and without them as `4`. A throw here is not a wrong brand -- `fromJson` is the whole product
+    // parse, so it takes the detail screen and the edit form down with it.
+    //
+    // The product editor's brand and label pickers are the FIRST consumers of either field, so
+    // these are the two the picker's correctness now rests on; sweeping the other thirty casts is a
+    // separate change with its own evidence, and doing it here would hide this one.
+    brandId = _asIntOrNull(json['brand_id']);
+    labelId = _asIntOrNull(json['label_id']);
     taxId = json['tax_id'] as int?;
     shippingId = json['shipping_id'] as int?;
     storeId = json['store_id'] as int?;

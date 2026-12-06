@@ -523,7 +523,7 @@ control and a killed `abort(404)` mutant
 Worth stating plainly because it cuts against the usual direction of these rows: **a client fix made
 a server behaviour load-bearing that was previously incidental.** Nothing to build here.
 
-### 7.2 · `N-C2` — brand and label are ready on the API. **NOT STARTED CLIENT-SIDE, and one rule must not be guessed at.**
+### 7.2 · `N-C2` — brand and label. **BUILT CLIENT-SIDE 2026-12-06; the rule that must not be guessed at is below, and was not.**
 
 Two new list routes and two optional keys on each of the two product writers:
 
@@ -557,9 +557,73 @@ Also recorded so a future slice does not try to be clever: "another tenant's" an
 deliberately share one message, so that the door is not an existence oracle over every tenant's brand
 ids. **The client cannot distinguish them and must not try.**
 
-This lane did not build the picker: it was not assigned and is not a parity gap this lane measured.
-The row is here so that whoever does build it starts from the table above rather than from the
-shape of the response.
+**BUILT, 2026-12-06.** The picker is in the product form, in both languages and both directions,
+and the table above is what it was built from. What follows is what building it MEASURED, including
+two things the contract summary did not say and one live client defect the work uncovered.
+
+**1 · The two doors are gated on `Manage Product Brand` / `Manage Product Label`, NOT on
+`Create Product`, so a merchant's staff member can be refused the list and still be allowed to save
+the product.** Read from `ProductBrandList()`'s own docblock, which records the decision and its
+cost in terms: naming `Create Product` as an any-of would have been *wider* than either web door,
+because this one serves whole rows. The client half of that decision is that a refusal **replaces
+the control with the server's own sentence** and the form still saves — which is only safe because
+an untouched field posts no key at all. A dropdown with nothing in it would have invited a staff
+member to retry a permission for ever.
+
+**2 · `viewproduct` has been sending `brand_id` and `label_id` all along.** `ViewProduct()`
+serialises the whole `products` row (`$Products->toArray()`, no `$hidden`), and
+`ProductData.fromJson` has parsed both into fields nothing displayed. So the edit form needed no
+server change to show a product's current brand — only a reader. Both keys are now declared in
+`client-endpoints.json`, because dropping them from that payload would silently make every edit
+form show *no brand* for a product that has one.
+
+**3 · The three states are a CONTROL problem before they are a payload problem.** `absent` /
+`present-empty` / `present-id` have to be three things the merchant can *see*, or the payload rule
+is unreachable:
+
+| what the merchant sees | what is posted | what the server does |
+|---|---|---|
+| the hint, nothing selected | **no key** | keeps the stored value |
+| the **No brand** row selected | `brand_id=` (empty) | clears the column |
+| a named row selected | `brand_id=<id>` | stores it, or refuses the whole save |
+
+The hint is a real state and not a fallback: it is what an untouched product whose stored brand is
+**not in the list** looks like — a deleted brand, or a refused list. Rendering *No brand* there
+would be a claim about the product that this app cannot make, and it would also hand
+`DropdownButtonFormField` a value matching no item, which is an assertion failure rather than a
+blank field.
+
+**4 · The stored id is DISPLAY-ONLY and is never echoed back.** Seeding the selection with the
+product's own `brand_id` looks equivalent and is not: the server vouches a posted id against the
+tenant's store set, and the web twin assigns `$request->brand_id` with no ownership filter at all —
+so a row that already carries a foreign brand id would be refused on **every** save, making the
+product uneditable in this app on a field the merchant never touched.
+
+**5 · `logo`, `is_popular` and `slug` are deliberately UNREAD.** The picker shows a name and
+whether the row is still active. Publishing a key this app does not render would pin the server to
+a column for nobody's benefit, so `response_keys_read` declares `id`, `name`, `status` and no more.
+A disabled row is **listed and marked**, never hidden — hidden, a product that still carries it
+would read as unbranded.
+
+**6 · The list is NOT filtered client-side by `store_id`**, as this section warned. Nothing in the
+client half compares a row's store to anything; the repository sends `store_id` only because the
+door resolves its tenant from it and vouches it against the caller.
+
+> **AND THE WORK FOUND A LIVE CLIENT DEFECT ON THE SAME HANDLER, WHICH IS NOT A BRAND PROBLEM AT
+> ALL.** `AddProductController.addProductData` set `success = true` in its `onSuccess` closure with
+> **no `apiRefused()` check**, and toasted, closed the form and re-fetched the list outside the
+> fold. `ApiResponser::error()` is HTTP **200** with `{status: 0}`, so *every* refusal on
+> `addproduct` / `updateproduct` — the plan's product limit, a validator message, and now
+> `Brand not found.` / `Label not found.` — was shown to the merchant as a **product successfully
+> saved**. It is fixed in the same change.
+>
+> **The ratchet could not see it, and the reason is worth more than the fix.**
+> `success_toast_requires_status_check_test` flags an `onSuccess` closure containing
+> `AppSnackBarType.success` without a status check. Here the toast is **outside** the closure,
+> behind a flag — the same claim in a spelling the census did not recognise. Measured across `lib/`:
+> **sixteen** closures use the flag shape and **fifteen** check the body; this was the one that did
+> not. The census now reads both spellings, so widening it reddened exactly one file, and the gap
+> cannot reopen.
 
 ### 7.3 · `N-C3` — two paths moved 401 → 403, and the direction is the safe one. **VERIFIED: nothing here depends on the 401.**
 

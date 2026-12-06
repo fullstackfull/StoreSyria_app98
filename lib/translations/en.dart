@@ -210,6 +210,23 @@ const Map<String, String> en = {
   'order_source_chat': 'Taken in chat',
   'order_source_import': 'Imported history',
   'order_source_storefront': 'Storefront',
+  // `N-C2` -- the product form's brand and label pickers.
+  //
+  // `no_brand` IS A CHOICE AND NOT A PLACEHOLDER. The hint ("Select a brand") means the form has
+  // nothing to say about this field; this row means the merchant is REMOVING the brand, which is a
+  // different request to the server, so the two must not share a string.
+  'brand': 'Brand',
+  'label': 'Label',
+  'select_brand': 'Select a brand',
+  'select_label': 'Select a label',
+  'no_brand': 'No brand',
+  'no_label': 'No label',
+  // Appended to a row the merchant has disabled. The row is still listed and still choosable: a
+  // product whose brand was disabled later must keep showing it, or editing the price would read
+  // as "this product has no brand".
+  'taxonomy_term_inactive': 'inactive',
+  'brand_list_unavailable': 'Brands are not available for this account',
+  'label_list_unavailable': 'Labels are not available for this account',
   "search": "Search",
   "new_order": "New Order",
   "filter_by_date": "Filter by date",

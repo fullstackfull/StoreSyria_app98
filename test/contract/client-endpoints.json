@@ -63,6 +63,8 @@
     "notificationUrl": "/notification",
     "orderListUrl": "/orderlist",
     "paymentTypesUrl": "/getActivePaymentMethods",
+    "productBrandListUrl": "/productbrandlist",
+    "productLabelListUrl": "/productlabellist",
     "productListUrl": "/productlist",
     "recordCodCollectionUrl": "/orders/cod-collection",
     "recordOrderShipmentUrl": "/orders/shipment",
@@ -165,6 +167,20 @@
     ],
     "notification": [
       "unread_count"
+    ],
+    "viewproduct": [
+      "brand_id",
+      "label_id"
+    ],
+    "productbrandlist": [
+      "id",
+      "name",
+      "status"
+    ],
+    "productlabellist": [
+      "id",
+      "name",
+      "status"
     ]
   }
 }

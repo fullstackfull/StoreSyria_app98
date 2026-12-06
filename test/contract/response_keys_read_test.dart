@@ -7,6 +7,8 @@ import 'package:store_go_app/core/model/customer_orders_model.dart';
 import 'package:store_go_app/core/model/order_bundle_line.dart';
 import 'package:store_go_app/core/model/order_detail_model.dart';
 import 'package:store_go_app/core/model/notification_read_state.dart';
+import 'package:store_go_app/core/model/product_model.dart';
+import 'package:store_go_app/core/model/product_taxonomy.dart';
 import 'package:store_go_app/core/model/top_order_model.dart';
 import 'package:store_go_app/core/model/order_model.dart';
 
@@ -65,6 +67,9 @@ void main() {
             'Top_orders',
             'customer/orders',
             'notification',
+            'viewproduct',
+            'productbrandlist',
+            'productlabellist',
           },
           reason: 'an endpoint was added to or removed from `response_keys_read` without a case '
               'below. Every published key must be parsed through its real model here, or the '
@@ -116,7 +121,24 @@ void main() {
         // DIRECTLY BELOW IT on the same screen drew the chip for the same order. Two cards on
         // one screen disagreeing is worse than an absence a merchant could read as a limit of
         // the app, which is why this entry is its own path rather than folded into `orderlist`.
-        35,
+        // 35 -> 43 on 2026-12-06 [`N-C2`, the brand and label picker]. EIGHT keys over THREE
+        // entries, and they are the first entries here that are not additions to an existing
+        // payload:
+        //
+        //   viewproduct      brand_id, label_id   -- ALREADY SENT, and never read. `ViewProduct()`
+        //                                            serialises the whole row, so both columns
+        //                                            have been on this wire since 2024 and
+        //                                            `ProductData.fromJson` parsed them into
+        //                                            fields nothing displayed.
+        //   productbrandlist id, name, status     -- a new door
+        //   productlabellist id, name, status     -- a new door, THREE keys and not five, because
+        //                                            `product_labels` has no `logo` and no
+        //                                            `is_popular` column
+        //
+        // `logo`, `is_popular` and `slug` ARE DELIBERATELY NOT DECLARED, which is the half worth
+        // reading: the door serves them, and publishing a key this app does not render would pin
+        // the server to a column for nobody's benefit. This list is what the client DEPENDS on.
+        43,
         reason: 'the count is stated so a silent addition cannot pass. 7 -> 17 (P04-FL-03, ten '
             'cod_* keys), 7 -> 12 (P04-RET-02, five return_window_* keys) and 7 -> 14 (INV-008, '
             'seven shipment_* keys) were declared independently on three branches; 29 is all '
@@ -124,7 +146,9 @@ void main() {
             '`unread_count` on `notification` (P02-K12); 30 -> 33 adds `order_source` on '
             '`vieworder` and `customer/orders` and `author_name` on a note (P02-K8); '
             '33 -> 34 adds `bundle` on a vieworder product line (J62); 34 -> 35 adds '
-            '`order_source` on a Top_orders row (P02-K8 G8).',
+            '`order_source` on a Top_orders row (P02-K8 G8); 35 -> 43 adds `brand_id` and '
+            '`label_id` on viewproduct and three row keys on each of the two taxonomy '
+            'pickers (N-C2).',
       );
     });
 
@@ -687,6 +711,105 @@ void main() {
       expect(CustomerData.fromJson(<String, dynamic>{'id': 4}).ledger.available, isFalse);
       expect(CustomerData.fromJson(<String, dynamic>{'id': 4}).ledger.paymentsCollected, isNull);
       expect(CustomerProfile.fromJson(<String, dynamic>{'id': 4}).ledger.available, isFalse);
+    });
+
+    /// `viewproduct` — the brand and label the product already carries (`N-C2`).
+    ///
+    /// THESE TWO ARE NOT A SERVER ADDITION. `ViewProduct()` serialises the whole `products` row,
+    /// so both have been on this wire since the columns were created; what was missing was a
+    /// reader. They are declared now because the product form's pickers DISPLAY them, and a
+    /// server-side reader needs to know that dropping them from the payload would silently make
+    /// every edit form show "no brand" for a product that has one.
+    test('viewproduct: brand_id and label_id survive ProductData.fromJson', () {
+      expect(declared()['viewproduct'], <String>['brand_id', 'label_id']);
+
+      final ProductData product = ProductData.fromJson(<String, dynamic>{
+        'id': 41,
+        'name': 'Shirt',
+        'brand_id': 4,
+        'label_id': 9,
+      });
+
+      expect(product.brandId, 4);
+      expect(product.labelId, 9);
+
+      // BOTH SPELLINGS, because neither column carries an Eloquent cast and `as int?` on a JSON
+      // string is a throw that takes the whole product parse -- the detail screen and the edit
+      // form — down with it, not a wrong brand.
+      final ProductData asStrings = ProductData.fromJson(<String, dynamic>{
+        'id': 41,
+        'brand_id': '4',
+        'label_id': '9',
+      });
+
+      expect(asStrings.brandId, 4);
+      expect(asStrings.labelId, 9);
+
+      // ABSENT IS NULL AND NOT ZERO. A product with no brand is the common case, and `0` would
+      // resolve to no row while claiming the field was set.
+      final ProductData bareProduct = ProductData.fromJson(<String, dynamic>{'id': 41});
+
+      expect(bareProduct.brandId, isNull);
+      expect(bareProduct.labelId, isNull);
+    });
+
+    /// The two picker doors (`N-C2`).
+    ///
+    /// ONE CASE FOR BOTH, because the rows are read by one parser: the brand row carries `logo`
+    /// and `is_popular` as well, and this client reads neither, so the two shapes are the same
+    /// three keys as far as the app is concerned.
+    test('productbrandlist / productlabellist: id, name and status survive the row parser', () {
+      expect(declared()['productbrandlist'], <String>['id', 'name', 'status']);
+      expect(declared()['productlabellist'], <String>['id', 'name', 'status']);
+
+      final List<ProductTaxonomyTerm> brands =
+          ProductTaxonomyTerm.listFrom(<String, dynamic>{
+        'status': 1,
+        'message': 'successfull',
+        'data': <dynamic>[
+          <String, dynamic>{
+            'id': 4,
+            'name': 'Damascus Steel',
+            'slug': 'damascus-steel',
+            'logo': 'uploads/brand/4.png',
+            'status': 1,
+            'is_popular': 1,
+          },
+        ],
+        'max_price': 0,
+      });
+
+      expect(brands.single.id, 4);
+      expect(brands.single.name, 'Damascus Steel');
+      expect(brands.single.isActive, isTrue);
+
+      final List<ProductTaxonomyTerm> labels =
+          ProductTaxonomyTerm.listFrom(<String, dynamic>{
+        'status': 1,
+        'data': <dynamic>[
+          <String, dynamic>{'id': 9, 'name': 'Clearance', 'slug': 'clearance', 'status': 0},
+        ],
+      });
+
+      expect(labels.single.id, 9);
+      expect(labels.single.name, 'Clearance');
+      expect(labels.single.isActive, isFalse,
+          reason: 'a disabled row is LISTED by the door rather than hidden, so that a product '
+              'whose brand was switched off later still shows it instead of reading as unbranded');
+
+      // THE ABSENCE RULE, which is why these belong here: a row with no usable id or no name is
+      // DROPPED rather than offered. An item the merchant can pick and the server will refuse is
+      // worse than one they never see.
+      expect(
+        ProductTaxonomyTerm.listFrom(<String, dynamic>{
+          'status': 1,
+          'data': <dynamic>[
+            <String, dynamic>{'id': 0, 'name': 'Unusable'},
+            <String, dynamic>{'id': 7},
+          ],
+        }),
+        isEmpty,
+      );
     });
   });
 }
