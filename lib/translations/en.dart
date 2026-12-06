@@ -1254,4 +1254,13 @@ const Map<String, String> en = {
   "gateway_save_failed": "The payment method could not be saved.",
   "gateway_stripe_keys_required": "Enter your Stripe publishable key and secret key before turning Stripe on.",
   "gateway_currency_missing": "Set your store currency in Store language and currencies first.",
+
+  // REVIEW MODERATION. The storefront publishes a review only while its status is 1, and this app
+  // could show the `visible` / `hidden` pill without being able to move it -- so an abusive review
+  // stayed up and a pending one stayed down until somebody opened a desktop browser.
+  "publish_review": "Publish",
+  "hide_review": "Hide",
+  "please_wait": "Please wait",
+  "review_visibility_updated": "The review's visibility was updated.",
+  "review_visibility_failed": "The review's visibility could not be changed.",
 };

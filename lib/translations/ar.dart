@@ -1215,4 +1215,11 @@ const Map<String, String> ar = {
   "gateway_save_failed": "تعذّر حفظ طريقة الدفع.",
   "gateway_stripe_keys_required": "أدخل المفتاح العام والمفتاح السري لـ Stripe قبل تفعيلها.",
   "gateway_currency_missing": "حدّد عملة متجرك من لغة المتجر والعملات أولاً.",
+
+  // مراجعة التقييمات. انظر التعليق في `en.dart`.
+  "publish_review": "نشر",
+  "hide_review": "إخفاء",
+  "please_wait": "يرجى الانتظار",
+  "review_visibility_updated": "تم تحديث ظهور التقييم.",
+  "review_visibility_failed": "تعذّر تغيير ظهور التقييم.",
 };

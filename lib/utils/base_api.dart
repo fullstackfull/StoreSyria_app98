@@ -76,7 +76,24 @@ class API {
   static String addReviewUrl = '/addreview';
   static String updateReviewUrl = '/updatereview';
   static String reviewListUrl = '/reviewlist';
-  // static String reviewStatusUrl = '/reviewstatus';
+  // REVIEW MODERATION -- publish or hide ONE review.
+  //
+  // It was declared here, commented out, with a commented-out repository method and a
+  // commented-out controller method behind it: the whole limb was drafted and never finished, so
+  // a merchant could see a review's `visible` / `hidden` pill in this app and had no way to move
+  // it. The storefront shows only `status == 1`, so an abusive review stayed up and a pending one
+  // stayed down until somebody opened a desktop browser.
+  //
+  // A TOGGLE, NOT A SETTER. `DashboardController::ReviewStatus` reads the stored row and writes
+  // the other value; there is no field to send. So the client sends the id and re-reads the list,
+  // rather than deciding the new state itself -- two taps racing would otherwise leave the pill
+  // disagreeing with the row.
+  //
+  // GATED ON `Edit Testimonial`, which is the WEB review editor's own permission name, and the
+  // refusal is a 403 with the server's sentence. The list beside it is gated on
+  // `Manage Testimonial`, so a staff member can hold the read and not the write -- which is why
+  // the refusal must read as a refusal and not as a fault.
+  static String reviewStatusUrl = '/reviewstatus';
   static String deleteReviewUrl = '/deletereview/';
 
   static String staticsDataUrl = '/staticsdata';

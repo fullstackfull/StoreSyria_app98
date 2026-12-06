@@ -120,32 +120,75 @@ class AddReviewController extends GetxController {
     }
   }
 
-  // Future<void> changeReviewData(
-  //     int reviewId, {
-  //       required String productId,
-  //     }) async {
-  //   //Loader.showLoader();
-  //
-  //   final response =
-  //   await reviewRepository.changeReviewStatus(reviewId);
-  //
-  //   //Loader.hideLoader();
-  //
-  //   response.fold(
-  //     onSuccess: (data) {
-  //       commonToast(
-  //         data['data']?['message'] ??
-  //             data['message'] ??
-  //             "Success",
-  //       );
-  //
-  //       getReviewData(productId);
-  //     },
-  //     onFailure: (reason, message, validationErrors) {
-  //       commonToast(message);
-  //     },
-  //   );
-  // }
+  /// WHICH reviews have a moderation write in flight, by id.
+  ///
+  /// A SET AND NOT A SINGLE BOOL, because the control sits on every row: one flag would disable
+  /// the whole list while one review was being toggled, and a merchant working through a page of
+  /// reviews would be stopped after each tap. It also guards the double tap -- the endpoint is a
+  /// TOGGLE, so two taps that both reach the server leave the review where it started while the
+  /// merchant believes they changed it.
+  final RxSet<String> moderatingReviewIds = <String>{}.obs;
+
+  bool isModerating(String reviewId) => moderatingReviewIds.contains(reviewId);
+
+  /// Publish or hide one review, then re-read the list.
+  ///
+  /// THE DRAFT THIS REPLACES WAS COMMENTED OUT AND WOULD HAVE BEEN WRONG. It toasted
+  /// `data['data']?['message'] ?? ... ?? "Success"` on every `onSuccess`, and this API refuses at
+  /// HTTP 200 with `{status: 0}` -- `ApiResponser::error()` -- so a refused toggle would have shown
+  /// a green message and the list would have been re-read unchanged. `apiRefused` is the predicate
+  /// `deleteReviewData` already uses for the same reason.
+  ///
+  /// RE-READ RATHER THAN FLIP LOCALLY. The handler reads the stored row and writes the other
+  /// value, so the authority for the new state is the row, not this client's arithmetic -- and a
+  /// local flip after a refusal would show the merchant a state the storefront does not have.
+  Future<void> toggleReviewVisibility({
+    required String reviewId,
+    required String productId,
+  }) async {
+    if (reviewId.trim().isEmpty || isModerating(reviewId)) return;
+
+    moderatingReviewIds.add(reviewId);
+
+    try {
+      final response = await reviewRepository.changeReviewStatus(reviewId);
+
+      await response.fold(
+        onSuccess: (Map<String, dynamic> data) async {
+          if (apiRefused(data)) {
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'review_visibility_failed'.tr),
+            );
+            return;
+          }
+
+          commonToast(
+            type: AppSnackBarType.success,
+            apiMessage(data, fallback: 'review_visibility_updated'.tr),
+          );
+
+          await getReviewData(productId);
+        },
+        onFailure: (
+          FailureReason reason,
+          String message,
+          Map<String, dynamic>? validationErrors,
+        ) async {
+          /// A REFUSAL IS NOT A FAULT. The write is gated on `Edit Testimonial` while the list
+          /// beside it needs only `Manage Testimonial`, so a staff member can legitimately read
+          /// the reviews and be refused the toggle -- and the server's own sentence is the only
+          /// honest thing to say about that.
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(reason, message, 'review_visibility_failed'.tr),
+          );
+        },
+      );
+    } finally {
+      moderatingReviewIds.remove(reviewId);
+    }
+  }
 
   Future<void> deleteReviewData({
     required String reviewId,
