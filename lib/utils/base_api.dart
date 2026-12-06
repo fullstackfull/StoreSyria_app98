@@ -160,27 +160,6 @@ class API {
   static String addBalanceUrl = '/wallet/add-balance';
   static String deductBalanceUrl = '/wallet/deduct-balance';
 
-  // STORE PAYMENT METHOD CONFIGURATION -- read and write, three gateways.
-  //
-  // `/getActivePaymentMethods` above only LISTS what is already switched on, so until these six
-  // were wired a merchant holding nothing but this app could not turn Cash on Delivery on, publish
-  // the bank account a shopper transfers into, or enter their Stripe keys. The endpoints have been
-  // on the admin API all along and nothing here called them.
-  //
-  // THE THREE WRITERS DO NOT SHARE A FIELD VOCABULARY (`cod_info`, `bank_transfer`, `stripe_unfo`)
-  // and the per-gateway contract is spelled once, in `core/model/payment_gateway_config.dart`,
-  // rather than three times across a screen, a controller and a repository.
-  //
-  // DECLARED HERE AND NOT AS LITERALS IN THE REPOSITORY, which is the lesson the order endpoints
-  // below record: a path written inline is outside repo A's generated manifest, so a server-side
-  // rename passes CI and 404s on every installed phone.
-  static String getCodPaymentUrl = '/get-cod-payment';
-  static String codPaymentUrl = '/cod-payment';
-  static String getBankPaymentUrl = '/get-bank-payment';
-  static String bankPaymentUrl = '/bank-payment';
-  static String getStripePaymentUrl = '/get-stripe-payment';
-  static String stripePaymentUrl = '/stripe-payment';
-
   //plans
   static String myPlanUrl = '/indexAllPlan';
 

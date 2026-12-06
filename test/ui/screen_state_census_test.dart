@@ -127,16 +127,6 @@ const Map<String, ScreenKind> kScreenKinds = {
   'setting_screen/language_screen.dart': ScreenKind.form,
   'setting_screen/loyality_setting_screen.dart': ScreenKind.form,
 
-  // One store payment method's configuration -- a single record, so there is nothing for it to be
-  // empty OF, and a gateway with nothing stored is a form with blank fields rather than an empty
-  // list. It owns loading (a progress indicator while the stored configuration is read), error
-  // (`ErrorState` with a retry, for a fault) and -- separately from both -- a REFUSAL banner for
-  // the 403 a staff member without `Manage Setting` gets, which is deliberately not an error
-  // state: offering a retry for a permission the caller will never hold is the dishonesty this
-  // census exists to stop.
-  'setting_screen/payment_setting_screen/payment_gateway_config_screen.dart':
-      ScreenKind.form,
-
 
 
   'setting_screen/store_setting_screen.dart': ScreenKind.form,
@@ -347,8 +337,7 @@ void main() {
 
       expect(
         countOf(ScreenKind.collection) + countOf(ScreenKind.form) + countOf(ScreenKind.staticPage),
-        // 35 until the payment gateway configuration form landed.
-        36,
+        35,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );
