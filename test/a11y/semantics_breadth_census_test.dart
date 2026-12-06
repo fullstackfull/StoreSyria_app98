@@ -22,7 +22,9 @@
 //   3. SO THE POPULATION USED HERE IS `lib/view/**.dart` PLUS `lib/store_go.dart` -- 86 files, the
 //      app's entire widget surface and its root. `lib/store_go.dart` is included because it is the
 //      only widget-bearing file outside `lib/view/` (measured: it is the one file outside that
-//      directory containing `Widget build(` or `extends StatelessWidget`).
+//      directory containing `Widget build(` or `extends StatelessWidget`). 86 at that sweep,
+//      87 since `accessible_rating_bar.dart` -- the figure is prose and the SET below is what
+//      is asserted, so read the list rather than quoting the number.
 //
 // ── WHAT "UNCOVERED" DOES AND DOES NOT MEAN, STATED PLAINLY SO THE NUMBER IS NOT MISREAD ─────────
 //
@@ -120,9 +122,12 @@ bool _carriesSemantics(String rel) {
 
 /// EVERY UI FILE THAT CARRIES AT LEAST ONE SEMANTICS DECISION.
 ///
-/// 61 of 86 as of this sweep, up from 23. Add to this list when a file gains semantics; the
+/// 62 of 87 as of 2026-12-06, up from 23. Add to this list when a file gains semantics; the
 /// test below fails in both directions, so neither a loss nor a gain can go unrecorded.
 const List<String> coveredUiFiles = <String>[
+    // `G4`, 2026-12-06. The shared wrapper that answered this census's own open question
+    // about `add_rating_screen.dart` -- see the residue header below.
+    'lib/view/new_widgets/accessible_rating_bar.dart',
     'lib/view/new_widgets/app_snackbar.dart',
     'lib/view/new_widgets/app_txt_field.dart',
     'lib/view/new_widgets/balance_bottomsheet.dart',
@@ -217,14 +222,25 @@ const List<String> coveredUiFiles = <String>[
 ///    pickers with `commonDropdownButtonWidget` and their options with `mainCard` -- every one
 ///    of those is in `coveredUiFiles`. That is why a marker count is a measure of ATTENTION,
 ///    not of defects, and why this list must be read with its header rather than quoted.
-///  * GENUINELY OPEN, AND NAMED AS SUCH. `add_rating_screen.dart`: the five stars come from
-///    the vendored `flutter_rating_bar` package, whose own `GestureDetector`s carry no label.
-///    A wrapper on the bar cannot be written blind -- whether the wrapper's label reaches the
-///    stars or replaces them depends on how that package's nodes merge, which is a question
-///    only a driven tree can answer. `product_detail_screen.dart` has the largest remaining
-///    icon count on one surface -- MEASURED 12, against 2 for the next -- and no unnamed
-///    tappable among them, so what is left there is a judgement about which of its images are
-///    content, not a missing name.
+///  * ANSWERED, 2026-12-06 -- `add_rating_screen.dart`. This bullet used to call it GENUINELY
+///    OPEN and say a wrapper could not be written blind, because whether a wrapper's label
+///    reached the stars or replaced them depended on how `flutter_rating_bar`'s nodes merge
+///    and only a driven tree could answer it. **The tree was driven.** The package contains no
+///    `Semantics` at all, so there was nothing to merge WITH: the five stars were five nodes
+///    with no label and no value, each offering `tap`, and the `3 / 5` caption was a separate
+///    node belonging to none of them. The read-only bar on `product_detail_screen.dart` was
+///    worse and this census did not know it -- `ignoreGestures: true` left five nodes with no
+///    label and NO action, so a review's score was never announced. Both now draw
+///    `AccessibleRatingBar` (in `coveredUiFiles`), which replaces the bar's nodes with one:
+///    an adjustable control on the review form, one content node on the review card.
+///    `rating_bar_accessible_name_test.dart` holds it, five mutants, in four combinations.
+///    **The two screens stay in THIS list**, which is the header's point made by example: their
+///    semantics now come from a shared widget, exactly as the 18 `simpleAppBar` screens' headings
+///    do, so a marker count still measures attention rather than defects.
+///  * STILL OPEN, AND NARROWER THAN IT LOOKS. `product_detail_screen.dart` has the largest
+///    remaining icon count on one surface -- MEASURED 12, against 2 for the next -- and no
+///    unnamed tappable among them, so what is left there is a judgement about which of its
+///    images are content, not a missing name.
 const List<String> uncoveredUiFiles = <String>[
     'lib/store_go.dart',
     'lib/view/new_widgets/convert_to_ago.dart',

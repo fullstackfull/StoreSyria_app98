@@ -4,7 +4,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_rating_bar/flutter_rating_bar.dart';
+import 'package:store_go_app/view/new_widgets/accessible_rating_bar.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/text_style.dart';
 import 'package:store_go_app/view/widget/common_appbar_widget.dart';
@@ -1059,13 +1059,15 @@ class _ProductDetailScreenState
                                 ),
                               ),
 
-                              RatingBar.builder(
-                                initialRating:
-                                rating,
+                              // `G4`. A shopper's score is CONTENT, so this reads as one
+                              // named node and offers no action. Measured before the change:
+                              // `ignoreGestures: true` strips the gestures but leaves five
+                              // nodes with no label at all, so the score was never announced
+                              // and a reader had five blank stops to walk past.
+                              AccessibleRatingBar(
+                                rating: rating,
                                 itemCount: 5,
                                 itemSize: 13.sp,
-                                ignoreGestures:
-                                true,
                                 itemBuilder:
                                     (_, __) =>
                                 const Icon(
@@ -1075,8 +1077,6 @@ class _ProductDetailScreenState
                                     0xFFFFC107,
                                   ),
                                 ),
-                                onRatingUpdate:
-                                    (_) {},
                               ),
                             ],
                           ),
