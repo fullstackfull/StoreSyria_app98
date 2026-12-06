@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store_go_app/core/model/customer_model.dart';
 import 'package:store_go_app/core/model/customer_orders_model.dart';
+import 'package:store_go_app/core/model/order_bundle_line.dart';
 import 'package:store_go_app/core/model/order_detail_model.dart';
 import 'package:store_go_app/core/model/notification_read_state.dart';
 import 'package:store_go_app/core/model/order_model.dart';
@@ -100,13 +101,21 @@ void main() {
         // `notes` row of `vieworder`. All three are additive and NONE is sent yet, which
         // is exactly why they are published: a reader on the server side needs the list
         // of fields this client is built to render, not only the ones it already gets.
-        33,
+        // 33 -> 34 on 2026-12-06 [`J62`/`PRD-005` (ii)]. `bundle` on each `vieworder`
+        // product line: the stored document the checkout wrote, which
+        // `Order::order_detail()` had been DROPPING through its own rebuild -- both of that
+        // method's branches replace the line with a fixed key list, so both web order
+        // screens printed nothing for every bundle ever bought. The key is conditional on
+        // the server side, set only when the line has one, so it is absent on every order
+        // written before the feature and this client renders those lines unchanged.
+        34,
         reason: 'the count is stated so a silent addition cannot pass. 7 -> 17 (P04-FL-03, ten '
             'cod_* keys), 7 -> 12 (P04-RET-02, five return_window_* keys) and 7 -> 14 (INV-008, '
             'seven shipment_* keys) were declared independently on three branches; 29 is all '
             'three, re-checked by running this case on the merged tree. 29 -> 30 adds '
             '`unread_count` on `notification` (P02-K12); 30 -> 33 adds `order_source` on '
-            '`vieworder` and `customer/orders` and `author_name` on a note (P02-K8).',
+            '`vieworder` and `customer/orders` and `author_name` on a note (P02-K8); '
+            '33 -> 34 adds `bundle` on a vieworder product line (J62).',
       );
     });
 
@@ -158,6 +167,7 @@ void main() {
         'shipments',
         'shipment_reconciliation',
         'shipment_reconciliation_label',
+        'bundle',
       ]);
 
       final detail = OrderDetailData.fromJson(<String, dynamic>{
@@ -545,6 +555,47 @@ void main() {
         expect(NotificationReadState.unreadCountIn(body), isNull,
             reason: 'unreadCountIn must refuse $body rather than invent a badge from it');
       }
+    });
+
+    /// `vieworder` — `bundle`, the document that says what a line was bought as (`J62`).
+    ///
+    /// PUBLISHED EVEN THOUGH IT IS CONDITIONAL, and that is the point rather than an exception.
+    /// The server sets the key only when the line has one, so it is absent on every order written
+    /// before the feature; a server-side reader diffing this list needs to know that when the key
+    /// IS sent, this client renders it. The teeth are on `Product.bundle` really being the source:
+    /// a line without the key must come back null rather than an empty document.
+    test('vieworder: a line bundle survives Product.fromJson', () {
+      expect(declared()['vieworder'], contains('bundle'));
+
+      final document = <String, dynamic>{
+        'parent': 9,
+        'group': '0123456789abcdef',
+        'kind': 'flexible',
+        'selection': <String, dynamic>{'41': 2},
+      };
+
+      final line = Product.fromJson(<String, dynamic>{
+        'product_id': 41,
+        'name': 'Aleppo soap',
+        'qty': 2,
+        'bundle': document,
+      });
+
+      expect(line.bundle, isNotNull);
+      expect(OrderBundleLine.documentOn(line)?.kind, 'flexible');
+      expect(line.toJson()['bundle'], document);
+
+      final bare = Product.fromJson(<String, dynamic>{
+        'product_id': 41,
+        'name': 'Aleppo soap',
+        'qty': 2,
+      });
+
+      expect(bare.bundle, isNull);
+      expect(OrderBundleLine.documentOn(bare), isNull);
+      expect(bare.toJson().containsKey('bundle'), isFalse,
+          reason: 'a round-trip of a pre-feature line must add no key, which is the rule the '
+              'server applies when it preserves this one');
     });
 
     /// THE TEETH. Every case above would still pass if the model ignored the key and something

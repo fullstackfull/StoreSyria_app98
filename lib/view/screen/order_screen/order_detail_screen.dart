@@ -15,6 +15,7 @@ import '../../../core/model/cod_collection.dart';
 import '../../../core/model/fulfilment_stage.dart';
 import '../../../core/model/return_window.dart';
 import '../../../core/model/order_detail_model.dart';
+import '../../../core/model/order_bundle_line.dart';
 import '../../../core/model/order_shipment.dart';
 import '../../../core/model/order_source.dart';
 import '../../new_widgets/customer_contact.dart';
@@ -2260,6 +2261,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               return _productRow(
                 index: index + 1,
                 name: product.name ?? "-",
+                /// `J62` / `PRD-005`. What this line was bought as, joined to the order's own
+                /// other lines -- which is where the member names and the BOUGHT quantities come
+                /// from. Null for every line with no `bundle` key, which is every line of every
+                /// order written before the feature.
+                bundle: OrderBundleLine.describe(product, detail.product!),
                 /// `INV-008`. WHERE THIS LINE STANDS, when there is anything to say.
                 ///
                 /// `index`, not `index + 1`: the shipment line's key is the stored
@@ -2335,6 +2341,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     required Color primaryText,
     required Color accentColor,
     ShipmentLineStanding? standing,
+    DescribedBundle? bundle,
   }) {
     return Padding(
       padding: EdgeInsets.symmetric(
@@ -2383,6 +2390,49 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 /// `INV-008`. ABSENT BY DEFAULT: an order with no parcel recorded and nothing
                 /// withdrawn renders exactly as it did before this slice, down to the row height,
                 /// because `standingFor` answers null for every one of its lines.
+                /// `J62`. The badge and the sentence, above the shipping standing because
+                /// "what is this line" comes before "where has it got to". Absent for every line
+                /// that carries no bundle document.
+                if (bundle != null) ...[
+                  SizedBox(height: 4.h),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 6.w,
+                          vertical: 2.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accentColor.withValues(alpha: .10),
+                          borderRadius: BorderRadius.circular(6.r),
+                        ),
+                        child: Text(
+                          OrderBundleLine.labelFor(bundle.kind),
+                          key: Key('bundle-label-$index'),
+                          style: TextStyle(
+                            fontSize: 9.sp,
+                            fontWeight: FontWeight.w700,
+                            color: primaryText,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 3.h),
+                  Text(
+                    OrderBundleLine.sentenceOf(bundle),
+                    key: Key('bundle-sentence-$index'),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w500,
+                      color: secondaryText,
+                    ),
+                  ),
+                ],
+
                 if (standing != null) ...[
                   SizedBox(height: 3.h),
                   Text(

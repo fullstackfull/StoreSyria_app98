@@ -150,7 +150,8 @@
       "shipment_lines",
       "shipments",
       "shipment_reconciliation",
-      "shipment_reconciliation_label"
+      "shipment_reconciliation_label",
+      "bundle"
     ],
     "customerlist": [
       "ledger"

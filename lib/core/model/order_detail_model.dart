@@ -1,4 +1,6 @@
 import 'package:store_go_app/utils/app_log.dart';
+
+import 'order_bundle_line.dart';
 import 'package:store_go_app/network/result.dart';
 import 'order_shipment.dart';
 
@@ -398,6 +400,16 @@ class Product {
   String? variantName;
   bool? productReturn;
 
+  /// `J62` / `PRD-005`. The stored bundle document, VERBATIM and unparsed.
+  ///
+  /// `dynamic` deliberately: the key is an ARRAY on an order line and a JSON STRING on a `carts`
+  /// row, because `product_json` is encoded and decoded as a whole, and `OrderBundleLine` reads
+  /// both. Parsing here would force one of the two shapes on the other.
+  ///
+  /// CONDITIONAL ON THE WIRE. `Order::order_detail()` sets it only when the line has one, so it is
+  /// null on every order written before the feature and on every POS line.
+  dynamic bundle;
+
   Product({this.productId, this.image, this.name, this.orignalPrice, this.totalOrignalPrice, this.perProductDiscountPrice, this.discountPrice, this.finalPrice, this.qty, this.variantId, this.variantName, this.productReturn});
 
   Product.fromJson(Map<String, dynamic> json) {
@@ -413,6 +425,7 @@ class Product {
     qty = myPaymnetType == "POS" ? json["quantity"].toString() : json['qty'].toString();
     variantId = json['variant_id'].toString();
     variantName = json['variant_name'];
+    bundle = json[OrderBundleLine.key];
     final returnValue = json['return'];
 
     if (returnValue == true || returnValue == 1 || returnValue == '1') {
@@ -435,6 +448,9 @@ class Product {
     data['variant_id'] = this.variantId;
     data['variant_name'] = this.variantName;
     data['return'] = this.productReturn;
+    // Written back only when there is one, so a round-trip of a pre-feature line adds no key —
+    // the same rule the server applies when it preserves this key through `order_detail()`.
+    if (bundle != null) data[OrderBundleLine.key] = bundle;
     return data;
   }
 }
