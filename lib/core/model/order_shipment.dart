@@ -213,6 +213,52 @@ class ShipmentLine {
   /// affordance here and never the control.
   final int remaining;
 
+  /// What may still be shipped of this line at all, ever.
+  ///
+  /// `ordered` is what the customer bought BEFORE anything was withdrawn, and [withdrawn] counts
+  /// units cancelled, returned or exchanged — so `ordered` is the wrong denominator for "how much
+  /// of this line is done". A line of three with one returned can only ever ship two: against
+  /// `ordered` it reads a third complete when it is half complete, and the missing third reads as
+  /// the merchant's outstanding work when nobody owes it.
+  int get shippable => (ordered - withdrawn).clamp(0, ordered);
+
+  /// The one sentence to show beside this line, with its tone. Never called for an empty line —
+  /// [ShipmentPosition.standingFor], which owns the decision about whether to say anything.
+  ShipmentLineStanding get standing {
+    if (shippable <= 0) {
+      return ShipmentLineStanding(
+        label: 'shipment_line_all_withdrawn'
+            .trParams(<String, String>{'count': withdrawn.toString()}),
+        tone: ShipmentLineTone.withdrawn,
+      );
+    }
+
+    // `>=` and not `==`: the server re-checks the bound inside a lock, and a figure above the
+    // shippable count would be a disagreement this caption must not render as arithmetic.
+    if (shipped >= shippable) {
+      return ShipmentLineStanding(
+        label: 'shipment_line_all_shipped'
+            .trParams(<String, String>{'count': shippable.toString()}),
+        tone: ShipmentLineTone.shipped,
+      );
+    }
+
+    if (shipped > 0) {
+      return ShipmentLineStanding(
+        label: 'shipment_line_partially_shipped'.trParams(<String, String>{
+          'shipped': shipped.toString(),
+          'total': shippable.toString(),
+        }),
+        tone: ShipmentLineTone.partial,
+      );
+    }
+
+    return ShipmentLineStanding(
+      label: 'shipment_line_not_shipped'.tr,
+      tone: ShipmentLineTone.pending,
+    );
+  }
+
   factory ShipmentLine.fromJson(Map<String, dynamic> json) => ShipmentLine(
         lineKey: json['line_key']?.toString() ?? '',
         productId: _asInt(json['product_id']),
@@ -280,6 +326,35 @@ class OrderShipment {
                 .toList(growable: false)
             : const <ShipmentShippedLine>[],
       );
+}
+
+/// One product line's shipping standing: the sentence, already in the merchant's language, and the
+/// tone a screen should paint it in.
+///
+/// THE COPY DECISION LIVES HERE AND NOT IN THE WIDGET, which is the position `OrderSource.labelFor`
+/// and `ShipmentFulfilment.labelFor` already take in this app: a caption chosen in a `build()` is a
+/// caption no test can reach without mounting a screen.
+class ShipmentLineStanding {
+  const ShipmentLineStanding({required this.label, required this.tone});
+
+  final String label;
+  final ShipmentLineTone tone;
+}
+
+/// The four standings a line can be in. A TONE, not a colour — the screens own their palettes, and
+/// a model that named a `Color` would have to know which theme it was being read in.
+enum ShipmentLineTone {
+  /// Everything shippable has gone.
+  shipped,
+
+  /// Some of it has gone.
+  partial,
+
+  /// None of it has gone, on an order where something else has.
+  pending,
+
+  /// None of it can ever go: every unit was cancelled, returned or exchanged.
+  withdrawn,
 }
 
 /// What one parcel holds of one order line.
@@ -351,6 +426,55 @@ class ShipmentPosition {
   bool get readable => fulfilment != ShipmentFulfilment.unreadable;
 
   String get fulfilmentLabel => ShipmentFulfilment.labelFor(fulfilment);
+
+  /// WHERE ONE PRODUCT LINE OF THIS ORDER STANDS, or `null` when there is nothing to say.
+  ///
+  /// `shipment_lines` has been on the wire and parsed since `INV-008`, and was read in exactly one
+  /// place — the record-a-parcel sheet, filtered to `remaining > 0`, i.e. only to decide what a new
+  /// parcel may take. So the order detail could tell a merchant that three units were left and not
+  /// which products they belonged to, with the answer already on the device.
+  ///
+  /// ── THE MATCH, AND WHY IT FAILS CLOSED ─────────────────────────────────────────────────────────
+  ///
+  /// [ShipmentLine.lineKey] is the stored `product_json` array KEY — `OrderShipments`' own `$slot`,
+  /// preserved through `Order::order_detail()`'s `$products[$key] = [...]` — and the app's product
+  /// list is built from that same decoded array in that same order, so position is the match the
+  /// server's contract offers. It is nevertheless a positional coupling between two independently
+  /// built lists, so [productId] is checked too and a disagreement answers `null`. Attributing
+  /// "2 shipped" to the wrong product is how a merchant ships the same units twice, which is worse
+  /// than saying nothing.
+  ///
+  /// ── THE SEAM ───────────────────────────────────────────────────────────────────────────────────
+  ///
+  /// An order with no parcel recorded and nothing withdrawn answers `null` for every line, so the
+  /// commonest order in the system renders exactly as it did before this change. Without that gate
+  /// every line of every unshipped order would carry an identical "Not shipped yet" caption saying
+  /// what the order-level tile says once.
+  ShipmentLineStanding? standingFor({required int index, required String? productId}) {
+    if (!readable || lines.isEmpty) return null;
+
+    final int? rowProduct = int.tryParse((productId ?? '').trim());
+    if (rowProduct == null || rowProduct <= 0) return null;
+
+    final String key = index.toString();
+
+    for (final ShipmentLine line in lines) {
+      if (line.lineKey != key) continue;
+
+      // FAIL CLOSED: the position matched and the product did not, so the lists are not aligned.
+      if (line.productId != rowProduct) return null;
+
+      if (line.ordered <= 0) return null;
+
+      // Nothing recorded and nothing withdrawn: this line is in the state the whole order is in,
+      // and the order-level tile already says so.
+      if (shipments.isEmpty && line.withdrawn <= 0) return null;
+
+      return line.standing;
+    }
+
+    return null;
+  }
 
   factory ShipmentPosition.empty() => ShipmentPosition(
         fulfilment: ShipmentFulfilment.unreadable,

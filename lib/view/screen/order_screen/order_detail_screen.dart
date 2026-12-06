@@ -2260,6 +2260,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               return _productRow(
                 index: index + 1,
                 name: product.name ?? "-",
+                /// `INV-008`. WHERE THIS LINE STANDS, when there is anything to say.
+                ///
+                /// `index`, not `index + 1`: the shipment line's key is the stored
+                /// `product_json` array key, so it is the zero-based position and not the
+                /// human row number beside it. The match also checks the product id and
+                /// answers null on a disagreement -- see `ShipmentPosition.standingFor`.
+                standing: detail.shipments.standingFor(
+                  index: index,
+                  productId: product.productId,
+                ),
                 quantity: product.qty?.toString() ?? "0",
                 price:
                 '${product.finalPrice ?? "0"} ${orderController.currencySymbol
@@ -2286,6 +2296,35 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
+  /// The ink for a line standing, AND IT INTRODUCES NO COLOUR.
+  ///
+  /// The shipments tile directly above these rows paints every one of its own captions in either
+  /// `primaryText` or `secondaryText` and uses no hue at all -- measured in this file rather than
+  /// assumed -- so that is the palette decision this card has already made, and a second one here
+  /// would be two vocabularies for the same kind of fact on one screen. A hue would also have to
+  /// clear 4.5:1 against both card colours at 10sp, which is where small coloured captions in this
+  /// app have failed before.
+  ///
+  /// Emphasis instead of hue: the two standings a merchant acts on read in the primary colour, and
+  /// the two they do not read in the secondary one. `withdrawn` is deliberately in the quiet half
+  /// with `pending` -- units nobody owes are not outstanding work, and an alarm colour on them
+  /// would make a correctly-handled return look like a problem. The caption names the state in
+  /// words either way, so colour carries nothing on its own.
+  Color _shipmentLineInk(
+    ShipmentLineTone tone,
+    Color primaryText,
+    Color secondaryText,
+  ) {
+    switch (tone) {
+      case ShipmentLineTone.shipped:
+      case ShipmentLineTone.partial:
+        return primaryText;
+      case ShipmentLineTone.pending:
+      case ShipmentLineTone.withdrawn:
+        return secondaryText;
+    }
+  }
+
   Widget _productRow({
     required int index,
     required String name,
@@ -2295,6 +2334,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     required Color secondaryText,
     required Color primaryText,
     required Color accentColor,
+    ShipmentLineStanding? standing,
   }) {
     return Padding(
       padding: EdgeInsets.symmetric(
@@ -2325,15 +2365,39 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
           Expanded(
             flex: 3,
-            child: Text(
-              name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w600,
-                color: primaryText,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                    color: primaryText,
+                  ),
+                ),
+
+                /// `INV-008`. ABSENT BY DEFAULT: an order with no parcel recorded and nothing
+                /// withdrawn renders exactly as it did before this slice, down to the row height,
+                /// because `standingFor` answers null for every one of its lines.
+                if (standing != null) ...[
+                  SizedBox(height: 3.h),
+                  Text(
+                    standing.label,
+                    key: Key('shipment-line-standing-$index'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w600,
+                      color: _shipmentLineInk(standing.tone, primaryText, secondaryText),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
 
