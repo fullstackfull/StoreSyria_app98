@@ -99,6 +99,16 @@ class NotificationReadState {
   /// so a count added there sits beside `count` at the top level, while the two write endpoints
   /// answer the `ApiResponser` envelope whose payload is nested under `data`.
   ///
+  /// `unread` — the WEB PANEL'S OWN SPELLING — is read after both, and is not a guess at a shape
+  /// nobody sends. `MerchantNotificationController::marked` is the reviewed, tenant-confined
+  /// writer that the requested API addition asks the server to REUSE rather than reimplement, and
+  /// it answers `{'unread': N}` with no envelope and no suffix. A thin wrapper that forwards that
+  /// method's return value is both the likeliest implementation and the one least able to go wrong,
+  /// so accepting its spelling costs one list entry and removes the failure mode where the endpoint
+  /// lands, records the write correctly, and the badge still comes from the device heuristic
+  /// because the figure arrived under the other name. `unread_count` is requested and read first,
+  /// so a server sending both cannot make the badge depend on which key is found.
+  ///
   /// A negative figure is rejected rather than clamped: it means the server and this reader
   /// disagree about what the key is, and keeping the previous count is more honest than displaying
   /// a number derived from a misunderstanding.
@@ -106,6 +116,8 @@ class NotificationReadState {
     for (final path in const <List<String>>[
       <String>['unread_count'],
       <String>['data', 'unread_count'],
+      <String>['unread'],
+      <String>['data', 'unread'],
     ]) {
       final value = apiValueAt(body, path);
 

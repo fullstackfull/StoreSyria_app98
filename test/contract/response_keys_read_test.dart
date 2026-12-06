@@ -497,6 +497,32 @@ void main() {
         3,
       );
 
+      // AND THE WEB PANEL'S OWN SPELLING, which is `unread` with no suffix:
+      // `MerchantNotificationController::marked` — the reviewed writer the API addition is asked
+      // to reuse rather than reimplement — answers `{'unread': N}` bare. A thin API wrapper over
+      // that method is the likeliest implementation and the cheapest one, so the reader accepts
+      // that shape too. This is tolerance for a shape the server ALREADY sends on the web route,
+      // not an invented contract: `unread_count` stays the requested key and is read first.
+      expect(
+        NotificationReadState.unreadCountIn(<String, dynamic>{'unread': 4}),
+        4,
+      );
+      expect(
+        NotificationReadState.unreadCountIn(<String, dynamic>{
+          'status': 1,
+          'data': <String, dynamic>{'unread': 0},
+        }),
+        0,
+      );
+
+      // Precedence, asserted rather than assumed: when a body carries both, the requested key
+      // wins, so a server sending both cannot make the badge depend on map iteration order.
+      expect(
+        NotificationReadState.unreadCountIn(
+            <String, dynamic>{'unread_count': 2, 'unread': 9}),
+        2,
+      );
+
       // THE TEETH: a server that has not been widened sends `count` and no `unread_count`, and
       // the answer must be null — not 0, and not the total.
       expect(

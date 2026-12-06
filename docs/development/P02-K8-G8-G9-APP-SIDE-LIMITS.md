@@ -155,3 +155,46 @@ response keys whose absence would blank a shipped tile (`order_source`, the four
 and `ledger` on both customer endpoints) — and `test/contract/response_keys_read_test.dart` parses
 a fixture through each real model, so the published list cannot become one more derived record that
 nothing checks. Deleting the `order_source` reader turns it red; so does deleting the ledger reader.
+
+---
+
+# APPENDIX — 2026-12-06: §4's "escalated, not made here" IS NOW STALE. The client half is built.
+
+This document's §2, §3 and §4 described both remaining limbs as blocked on an owner decision and
+said the app side was *"not pre-built here, because the key has no agreed name"*. That was the
+position on 2026-12-01. It is no longer the state of this repository, and leaving it uncorrected
+would send a reader to a document that says engineering is blocked when the engineering is done —
+the stale-record hazard `CLAUDE.md` records as worse than a wrong one, because the claim it carries
+is still *true* about the server and sends the reader to the wrong place to verify it.
+
+**Decided and built on 2026-12-06 (`3649975`), under Lane J's autonomous decision authority.** The
+key names are the obvious ones and the ones the server already uses for the same facts:
+`order_source` (the raw column's own name, already on the wire for the order LIST) and `author_name`
+on each `notes` row. Choosing them here rather than waiting cost nothing reversible: a rename is one
+line in `OrderDetailData.fromJson`, one in `Note.fromJson` and one in `CustomerOrder.fromJson`, each
+with a test.
+
+What exists now, and what still does not:
+
+| | |
+|---|---|
+| the models read the keys | `OrderDetailData.orderSource`, `Note.authorName`, `CustomerOrder.orderSource` |
+| the detail screen draws the chip | `_buildOrderHeader` → the existing `orderSourceChip`, behind `OrderSource.labelFor(...) != null` |
+| the note card draws the author | `_NoteCard` — a `Wrap` beside the timestamp, so a long Arabic name wraps instead of being clipped, and follows the ambient `Directionality` |
+| the customer history passes it | `customers_details.dart` `_orderItem` → `allOrdersListItemWidget(orderSource: ...)` |
+| the top-orders strip | already read and drew it; still receives nothing |
+| **the server sends none of the three** | unchanged — see `LANE-J-BACKEND-CONTRACT-REQUESTS.md` §2 for the exact shapes |
+
+**And §4's `Top_orders` item was wrong by one line.** It said the dashboard strip needs the column
+added to the handler's `select()`. Re-read on 2026-12-06: `Top_orders` has the `select()` **and**
+maps every row into an explicit literal array, so the `select()` alone changes nothing on the wire.
+It needs `'order_source' => $order->order_source` in the map as well.
+
+**§3's `OrderNote::authorNameFor` was also written as a static call.** It is an instance method, so
+the call is `$note->authorNameFor(auth()->user())`. The reasoning in §3 is unaffected; the spelling
+would not have compiled.
+
+The honest-absence rule §3 asked for is implemented and has teeth in both directions: with neither
+key sent, the real screen draws no chip in any of six spellings and no author line, while the notes
+still render (`test/screens/order_detail_source_and_note_author_test.dart`). An empty-string author
+is treated as an absence too, so no card can print `by` with nothing after it.
