@@ -366,6 +366,14 @@ void main() {
       'lib/view/new_widgets/lang_widget.dart',
       'lib/view/new_widgets/my_plan_widget.dart',
       'lib/view/screen/announcement_screen/announcement_screen.dart',
+      // The payment gateway configuration form. Its one non-literal `children:` is the `_card`
+      // helper, which passes its own `List<Widget>` parameter straight through -- and READ ONCE,
+      // as this set requires: every call site in the file hands it a literal list of `Text`,
+      // `AddProductTextField`, `CupertinoSwitch` and `Row` children, none flexible. The shape
+      // this file measures cannot arise here anyway: the screen has no fixed header above a
+      // flexible child, because the whole body IS the scrollable (a `ListView` inside a
+      // `RefreshIndicator`), so there is nothing for the keyboard to squeeze.
+      'lib/view/screen/setting_screen/payment_setting_screen/payment_gateway_config_screen.dart',
     };
 
     /// The balanced `( ... )` beginning at [open].
