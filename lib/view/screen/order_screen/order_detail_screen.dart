@@ -1932,7 +1932,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
               SizedBox(width: 8.w),
               Text(
-                ShipmentStates.labelFor(parcel.state),
+                /// `parcel.stateLabel`, not `ShipmentStates.labelFor(parcel.state)`: the
+                /// resolver's own translation for a state this app knows, and the server's
+                /// `state_label` for one it has never been taught. `stateOf()` normalises an
+                /// unknown value to `''`, so without the fallback a new server state printed
+                /// "Not recognised" while the payload carried a true sentence for it.
+                parcel.stateLabel,
                 key: Key('shipment-state-${parcel.id}'),
                 style: TextStyle(
                   fontSize: 11.sp,

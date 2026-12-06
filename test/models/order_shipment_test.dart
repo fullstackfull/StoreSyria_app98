@@ -585,4 +585,122 @@ void main() {
       expect(json['lines'], <String, int>{});
     });
   });
+  /// ── THE SERVER'S OWN SENTENCE, AS A FALLBACK AND ONLY AS A FALLBACK ────────────────────────
+  ///
+  /// `App\Support\Api\ShipmentPayload` sends a `*_label` beside every `*_state` / `*_fulfilment`,
+  /// and its header states the rule it follows: the key is the stable machine value, the label is
+  /// the display string **in the merchant's own language**. MEASURED in
+  /// `OrderStatusContract::localeForRequest()`: "their own language" means `users.language`, the
+  /// account's STORED language, falling back to `app()->getLocale()` — it is NOT the phone's
+  /// locale, and a merchant changes it on the web, not in this app.
+  ///
+  /// So "render the label and do not map the enum in the app" would be a REGRESSION here: an
+  /// Arabic-speaking merchant whose account language is English would read English labels inside
+  /// an Arabic screen. That is exactly the defect `D-30` closed on the plan screen's status row.
+  ///
+  /// THE OTHER HALF WAS A REAL GAP THOUGH, and these cases are its witnesses: before them,
+  /// `shipment_fulfilment_label` was read NOWHERE in `lib/` and the merchant parcel never read
+  /// `state_label` at all, so a state this app has not been taught printed the generic
+  /// "Not recognised" while the server had already sent a true sentence for it. `ShipmentStates`
+  /// is the only vocabulary the app has, and the server's set can grow without it.
+  group('a state this app has never heard of', () {
+    test('prints the server sentence rather than "not recognised"', () {
+      Get.updateLocale(_en);
+
+      final OrderShipment parcel = OrderShipment.fromJson(<String, dynamic>{
+        'id': 9,
+        'reference': 'SH-2',
+        'state': 'held_at_customs',
+        'state_label': 'Held at customs',
+      });
+
+      // PREMISE: the app really cannot name it — `stateOf` normalises an unknown value away, so
+      // the fallback is the only thing that can speak.
+      expect(parcel.state, '');
+      expect(ShipmentStates.labelFor(parcel.state), isNot('Held at customs'));
+
+      expect(parcel.stateLabel, 'Held at customs');
+    });
+
+    test('says "not recognised" when the server sent no sentence either', () {
+      Get.updateLocale(_en);
+
+      final OrderShipment parcel = OrderShipment.fromJson(<String, dynamic>{
+        'id': 9,
+        'reference': 'SH-2',
+        'state': 'held_at_customs',
+      });
+
+      expect(parcel.stateLabel, ShipmentStates.labelFor(''));
+      expect(parcel.stateLabel, isNot(contains('_')),
+          reason: 'the machine value reached the merchant');
+    });
+
+    /// THE DIRECTION THAT MATTERS MOST. A state the app knows is translated by the app, and the
+    /// server's label — resolved from `users.language` — is ignored. The fixture's parcels carry
+    /// an Arabic `state_label` deliberately, so this is not hypothetical.
+    test('a state the app knows ignores the server label', () {
+      Get.updateLocale(_en);
+
+      final OrderShipment parcel = OrderShipment.fromJson(<String, dynamic>{
+        'id': 9,
+        'reference': 'SH-2',
+        'state': 'dispatched',
+        'state_label': 'تمّ الإرسال',
+      });
+
+      expect(parcel.state, 'dispatched');
+      expect(parcel.stateLabel, ShipmentStates.labelFor('dispatched'));
+      expect(parcel.stateLabel, isNot('تمّ الإرسال'),
+          reason: 'the server resolves its label from `users.language`, so an English account '
+              'reading an Arabic phone would get the account language here');
+    });
+
+    test('an unknown fulfilment prints the server sentence', () {
+      Get.updateLocale(_en);
+
+      final ShipmentPosition position = ShipmentPosition.fromJson(<String, dynamic>{
+        'shipment_fulfilment': 'awaiting_customs',
+        'shipment_fulfilment_label': 'Awaiting customs clearance',
+        'shipment_remaining': 1,
+        'shipments': <Map<String, dynamic>>[],
+        'shipment_lines': <Map<String, dynamic>>[],
+      });
+
+      // THE LOGIC IS UNCHANGED AND ONLY THE SENTENCE MOVES: the position is still `unreadable`
+      // and `readable` still answers false, so every path keyed on it still fails closed.
+      // `canShipMore` is `remaining > 0` alone — measured, not assumed, and that is why this
+      // asserts `readable` rather than the thing a first draft of this comment claimed.
+      expect(position.fulfilment, ShipmentFulfilment.unreadable);
+      expect(position.readable, isFalse);
+
+      expect(position.fulfilmentLabel, 'Awaiting customs clearance');
+    });
+
+    test('a known fulfilment ignores the server sentence', () {
+      Get.updateLocale(_en);
+
+      final ShipmentPosition position = ShipmentPosition.fromJson(<String, dynamic>{
+        'shipment_fulfilment': 'partially_shipped',
+        'shipment_fulfilment_label': 'مشحونة جزئياً',
+        'shipment_remaining': 1,
+        'shipments': <Map<String, dynamic>>[],
+        'shipment_lines': <Map<String, dynamic>>[],
+      });
+
+      expect(position.fulfilmentLabel, ShipmentFulfilment.labelFor('partially_shipped'));
+      expect(position.fulfilmentLabel, isNot('مشحونة جزئياً'));
+    });
+
+    /// FAILING CLOSED IS NOT THE SAME AS NOT KNOWING. A payload carrying none of the seven keys
+    /// reads `unreadable`, which the app CAN name, so the fallback must not hijack it.
+    test('a payload with no shipment keys keeps the app\'s own unreadable sentence', () {
+      Get.updateLocale(_en);
+
+      final ShipmentPosition position = ShipmentPosition.fromJson(<String, dynamic>{'id': 1});
+
+      expect(position.fulfilment, 'unreadable');
+      expect(position.fulfilmentLabel, ShipmentFulfilment.labelFor('unreadable'));
+    });
+  });
 }

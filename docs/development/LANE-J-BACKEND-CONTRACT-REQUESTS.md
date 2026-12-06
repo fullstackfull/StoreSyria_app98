@@ -1037,3 +1037,89 @@ The app's own `invoice.dart` is a CUSTOMER ORDER invoice built locally from `Ord
 has nothing to do with subscription billing; it must not be repurposed, and no placeholder billing
 screen was built. One warning for whoever builds that route: `plan_orders` carries `card_number`,
 `card_exp_month` and `card_exp_year`, and **none of the three may appear in the payload**.
+
+---
+
+## 11 · `INV-008`'s partial-shipment contract, re-measured against repo B — **ALREADY BUILT, WITH ONE REAL GAP AND ONE PREMISE TO CORRECT** (2026-12-06)
+
+A hand-over arrived from the lane that built the server side, listing the read keys, the two write
+routes and their authorization, and saying *"repo B needs UI only"*. Re-measured here before
+building anything. **Almost all of it already exists in this app**, so the useful part of this
+section is the two things that did not.
+
+### 11.1 What was already here
+
+| handed over | in repo B |
+|---|---|
+| the order-level keys and `shipment_lines[]` | `ShipmentPosition` / `ShipmentLine` (`lib/core/model/order_shipment.dart`) |
+| the per-parcel keys and `lines[]` | `OrderShipment` / `ShipmentShippedLine` |
+| `POST orders/shipment` | `API.recordOrderShipmentUrl` → `OrderRepository` → `showOrderShipmentSheet` |
+| `POST orders/shipment-state` | `API.updateOrderShipmentStateUrl` → `OrderRepository` → the parcel's state controls |
+| the merchant tile | `_buildShipmentsTile` on the order detail screen |
+| the shopper's view of the same order | `ShopperShipmentView`, built in this lane's previous slice |
+
+Every declared constant already has a caller — the census added in §9.4 asserts that in both
+directions, and it did not move.
+
+### 11.2 THE PREMISE TO CORRECT: *"every label is pre-localised server-side, so render the string and do not map the enum in the app"*
+
+**Following that sentence would be a regression in this app, and the reason is measured.**
+`ShipmentPayload`'s labels go through `OrderStatusContract::localeForRequest()`, which is:
+
+```php
+$user = auth()->user();
+if ($user instanceof User) { $language = trim((string) ($user->language ?? '')); ... }
+return app()->getLocale();
+```
+
+— **`users.language`, the account's STORED language**, falling back to the application locale.
+That is not the locale the phone is running in, and a merchant changes it on the web, not in this
+app. So an Arabic-speaking merchant whose account language is English would read English labels
+inside an Arabic screen, which is exactly the defect `D-30` closed on the plan screen's status row
+and §10.2 closed on its duration row.
+
+The rule this app follows, unchanged: **the key is translated here; the server's `*_label` is the
+FALLBACK for a value this app has never been taught.** `ShipmentStates`, `ShipmentFulfilment`,
+`CodCollectionState`, `PlanLifecycle` and `PlanDuration` are all written that way.
+
+The hand-over's own framing supports this once the measurement is in: it cited this lane's
+`PlanLifecycle` decision as the reason to render the server string, and that decision says the
+opposite — translate the key, keep the string as the fallback.
+
+### 11.3 THE REAL GAP, which that framing was half right about
+
+The FALLBACK was missing, and it was missing on both halves of the payload:
+
+- `shipment_fulfilment_label` was **declared** in `client-endpoints.json` and read **nowhere** in
+  `lib/`.
+- the merchant parcel never read `state_label` **at all**.
+
+`ShipmentStates.stateOf()` normalises an unrecognised state to `''`, so a state the server adds
+tomorrow printed the generic **"Not recognised"** on the merchant's parcel row while the payload
+carried a true sentence for it. The server's vocabulary can grow without this app's — `ShipmentStates`
+is a transcription of `shipment_states` at a moment in time.
+
+Both now fall back, and **only** as a fallback. One subtlety worth recording because it was nearly
+got wrong: `ShipmentPosition.fromJson` normalises an unknown fulfilment INTO `unreadable`, so the
+fallback cannot key on the normalised value — "the record could not be read" and "the server reads
+it fine, this client does not know the word" are different facts and a merchant must not be told
+the first when the second is true. A `fulfilmentIsNamed` flag keeps them apart; the normalisation
+itself is untouched, so `readable` still answers false and every path keyed on it still fails
+closed. (`canShipMore` is `remaining > 0` alone — measured while writing this, after a first draft
+of the comment claimed otherwise.)
+
+Pinned in both directions, including the regression the hand-over's wording would have caused: a
+mutant that PREFERS the server label over a state the app knows is red.
+
+### 11.4 Not changed, and why
+
+- **No contract movement.** `shipment_fulfilment_label` was already declared; the per-parcel
+  `state_label` is nested inside the already-declared `shipments[]`. The count stays at 54.
+- **The reconciliation sentence still prints the server's own words**, deliberately and as before:
+  its vocabulary is a product decision in flight, so a client copy would be the version that goes
+  stale. That is the one documented exception to §11.2's rule and it is unchanged.
+- **No refusal test was added for the two write routes.** They authorize inside the handler and
+  `ApiResponser::error()` answers HTTP 200 with `{status: 0}`, so several different refusals on one
+  path are indistinguishable by status — a client-side test asserting a status would assert
+  nothing. The app already surfaces the server's refusal sentence verbatim, which is the only thing
+  it can honestly key on.

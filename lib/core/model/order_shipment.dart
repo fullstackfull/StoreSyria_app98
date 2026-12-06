@@ -94,7 +94,13 @@ class ShipmentStates {
   /// NOT `state.tr`. GetX returns the KEY when a lookup misses, so an unrecognised value would be
   /// printed to the merchant verbatim — the defect `getOrderLabel`'s `default:` records, where
   /// `'unknown'` had no entry and rendered the raw lowercase word.
-  static String labelFor(String state) {
+  /// [serverLabel] is the payload's `state_label` and is used ONLY for a state this app cannot
+  /// name. It is never preferred over a known state: `ShipmentPayload` resolves it through
+  /// `OrderStatusContract::localeForRequest()`, which reads `users.language` — the account's
+  /// STORED language, which a merchant changes on the web and not in this app — so printing it
+  /// over a state the app can translate would put the account's language inside a screen running
+  /// in the phone's. That is the defect `D-30` closed on the plan screen's status row.
+  static String labelFor(String state, {String serverLabel = ''}) {
     switch (state) {
       case draft:
         return 'shipment_state_draft'.tr;
@@ -105,7 +111,9 @@ class ShipmentStates {
       case cancelled:
         return 'shipment_state_cancelled'.tr;
       default:
-        return 'shipment_state_unrecognised'.tr;
+        return serverLabel.trim().isNotEmpty
+            ? serverLabel.trim()
+            : 'shipment_state_unrecognised'.tr;
     }
   }
 
@@ -158,7 +166,9 @@ class ShipmentFulfilment {
     unreadable,
   ];
 
-  static String labelFor(String fulfilment) {
+  /// [serverLabel] is `shipment_fulfilment_label`, used ONLY for a value this app cannot name —
+  /// see the locale reasoning on [ShipmentStates.labelFor].
+  static String labelFor(String fulfilment, {String serverLabel = ''}) {
     switch (fulfilment) {
       case nothingToShip:
         return 'shipment_nothing_to_ship'.tr;
@@ -171,7 +181,9 @@ class ShipmentFulfilment {
       case unreadable:
         return 'shipment_record_unreadable'.tr;
       default:
-        return 'shipment_state_unrecognised'.tr;
+        return serverLabel.trim().isNotEmpty
+            ? serverLabel.trim()
+            : 'shipment_state_unrecognised'.tr;
     }
   }
 }
@@ -283,6 +295,7 @@ class OrderShipment {
     this.deliveredAt,
     this.cancelledAt,
     this.notes,
+    this.serverStateLabel = '',
     this.lines = const <ShipmentShippedLine>[],
   });
 
@@ -298,7 +311,17 @@ class OrderShipment {
   final String? deliveredAt;
   final String? cancelledAt;
   final String? notes;
+
+  /// The payload's `state_label`, kept ONLY as the fallback for a [state] this app cannot name.
+  /// Read [stateLabel], never this.
+  final String serverStateLabel;
+
   final List<ShipmentShippedLine> lines;
+
+  /// WHAT THE PARCEL ROW PRINTS: this app's own translation of [state], or the server's sentence
+  /// for a state it has never been taught. See [ShipmentStates.labelFor] for why that order and
+  /// not the other.
+  String get stateLabel => ShipmentStates.labelFor(state, serverLabel: serverStateLabel);
 
   /// The moves a screen may offer for this parcel.
   List<String> get targets => ShipmentStates.targetsFrom(state);
@@ -318,6 +341,7 @@ class OrderShipment {
         dispatchedAt: json['dispatched_at']?.toString(),
         deliveredAt: json['delivered_at']?.toString(),
         cancelledAt: json['cancelled_at']?.toString(),
+        serverStateLabel: json['state_label']?.toString() ?? '',
         notes: json['notes']?.toString(),
         lines: json['lines'] is List
             ? (json['lines'] as List)
@@ -394,10 +418,28 @@ class ShipmentPosition {
     required this.reconciliationLabel,
     required this.shipments,
     required this.lines,
+    this.serverFulfilmentLabel = '',
+    this.fulfilmentIsNamed = true,
   });
 
   final String fulfilment;
   final int remaining;
+
+  /// The payload's `shipment_fulfilment_label`, kept ONLY as the fallback for a value this app
+  /// cannot name. Read [fulfilmentLabel], never this — the server resolves it from
+  /// `users.language`, not from the phone's locale.
+  final String serverFulfilmentLabel;
+
+  /// Whether [fulfilment] is a value this app can name, as opposed to one normalised INTO
+  /// [ShipmentFulfilment.unreadable] because the server sent something new.
+  ///
+  /// THE TWO ARE DIFFERENT FACTS AND ONLY THIS FLAG KEEPS THEM APART. An absent payload is
+  /// genuinely unreadable and must say so. A payload carrying `awaiting_customs` is perfectly
+  /// readable BY THE SERVER, which sent a sentence for it — telling the merchant "the record
+  /// could not be read" there would be false. The normalisation itself is unchanged, so [readable]
+  /// still answers false and every logic path keyed on it still fails closed. ([canShipMore] is
+  /// `remaining > 0` alone and was never keyed on readability — checked, not assumed.)
+  final bool fulfilmentIsNamed;
 
   /// The server's divergence verdict between the parcels and `orders.delivered_status`.
   ///
@@ -439,7 +481,9 @@ class ShipmentPosition {
   int get draftParcels =>
       shipments.where((OrderShipment s) => s.state == ShipmentStates.draft).length;
 
-  String get fulfilmentLabel => ShipmentFulfilment.labelFor(fulfilment);
+  String get fulfilmentLabel => fulfilmentIsNamed
+      ? ShipmentFulfilment.labelFor(fulfilment)
+      : ShipmentFulfilment.labelFor('', serverLabel: serverFulfilmentLabel);
 
   /// WHERE ONE PRODUCT LINE OF THIS ORDER STANDS, or `null` when there is nothing to say.
   ///
@@ -503,11 +547,14 @@ class ShipmentPosition {
     if (json == null) return ShipmentPosition.empty();
 
     final fulfilment = json['shipment_fulfilment']?.toString() ?? '';
+    final bool named = ShipmentFulfilment.all.contains(fulfilment) || fulfilment.trim().isEmpty;
 
     return ShipmentPosition(
       fulfilment: ShipmentFulfilment.all.contains(fulfilment)
           ? fulfilment
           : ShipmentFulfilment.unreadable,
+      serverFulfilmentLabel: json['shipment_fulfilment_label']?.toString() ?? '',
+      fulfilmentIsNamed: named,
       remaining: _asInt(json['shipment_remaining']),
       reconciliation: json['shipment_reconciliation']?.toString() ?? '',
       reconciliationLabel: json['shipment_reconciliation_label']?.toString() ?? '',

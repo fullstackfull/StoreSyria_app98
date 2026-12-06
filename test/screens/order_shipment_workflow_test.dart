@@ -912,4 +912,63 @@ void main() {
     expect(labels, isNotEmpty,
         reason: 'no shipment control carries a semantic name at all');
   });
+  /// ── A PARCEL STATE THIS APP HAS NEVER BEEN TAUGHT ─────────────────────────────────────────
+  ///
+  /// `ShipmentStates.stateOf()` normalises an unrecognised value to `''`, so before the fallback
+  /// the row printed "Not recognised" while the payload carried a true sentence for it. The
+  /// server's vocabulary can grow without this app's: `shipment_states` is the server's machine,
+  /// and `ShipmentStates` is a transcription of it at a moment in time.
+  ///
+  /// THE ORDER IS THE POINT, not the fallback. A state the app DOES know is translated by the app
+  /// — the case above this one asserts that for the fulfilment reading, with the fixture's Arabic
+  /// `state_label` as its witness — because the server resolves its labels from `users.language`,
+  /// the account's stored language, and not from the locale this phone is running in.
+  testWidgets('a parcel state the app cannot name prints the server sentence', (tester) async {
+    final api = ApiStub()
+      ..on(
+        'vieworder',
+        _orderWithShipments(
+          block: _shipmentBlock(
+            shipments: <Map<String, dynamic>>[
+              _parcel(state: 'held_at_customs'),
+            ],
+          ),
+        ),
+      );
+
+    await _mount(tester, api);
+
+    expect(find.byKey(const Key('shipments-tile')), findsOneWidget,
+        reason: 'the panel is not on the screen, so nothing below is about a parcel row');
+
+    // The fixture's parcels carry `'state_label': 'تمّ الإرسال'`, which is what the real API
+    // sends; for a state the app cannot name that sentence is the only true thing available.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('shipments-tile')),
+        matching: find.text('تمّ الإرسال'),
+      ),
+      findsOneWidget,
+      reason: 'the row fell back to the generic "Not recognised" while the payload carried a '
+          'sentence for this state',
+    );
+
+    // SCOPED TO THE STATE ROW, because the panel says TWO different things about this parcel and
+    // only one of them changed. The row now names the state; the caption below it still explains
+    // why no action is offered, and `noTargetsReasonFor` deliberately answers "not recognised"
+    // for a stored state nobody can act on — a different statement from "we cannot name it".
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('shipment-state-7')),
+        matching: find.text('Not recognised'),
+      ),
+      findsNothing,
+      reason: 'the state row fell back to the generic sentence',
+    );
+    expect(find.byKey(const Key('shipment-no-targets-7')), findsOneWidget,
+        reason: 'the panel stopped saying why it offers no action on an unactionable parcel');
+
+    expect(find.textContaining('held_at_customs'), findsNothing,
+        reason: 'the machine value reached the merchant');
+  });
 }
