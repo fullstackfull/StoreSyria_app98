@@ -107,6 +107,26 @@ void main() {
         ],
       };
 
+  /// The MERCHANT's view of an order that is packed and not handed over: one `draft` parcel and no
+  /// departure. The merchant tile shows a parcel; the shopper has nothing to see. **This is the
+  /// state the merchant/shopper split makes most likely to be misread**, which is why the empty
+  /// case is driven on it rather than on an order with no parcels at all.
+  Map<String, dynamic> merchantBlockDraftOnly() {
+    final Map<String, dynamic> block = merchantBlock();
+    final List<Map<String, dynamic>> parcels =
+        (block['shipments'] as List<Map<String, dynamic>>);
+
+    parcels.removeWhere((Map<String, dynamic> p) => p['state'] != 'draft');
+
+    block['shipment_fulfilment'] = 'partially_shipped';
+    block['shipment_remaining'] = 2;
+    (block['shipment_lines'] as List<Map<String, dynamic>>)[0]
+      ..['shipped'] = 1
+      ..['remaining'] = 2;
+
+    return block;
+  }
+
   /// The seven SHOPPER keys for the same order. ONE visible parcel — the draft is invisible by the
   /// server's own rule — and the labels are ARABIC even in the English cases, because the admin API
   /// resolves them from `users.language` and never from this phone.
@@ -282,18 +302,70 @@ void main() {
       expect(find.text('1 / 3'), findsOneWidget);
     });
 
-    testWidgets('the section is absent on an order whose customer has nothing to see',
-        (tester) async {
-      await openOrder(
-        tester,
-        stub(<Map<String, dynamic>>[nothingTheCustomerSees()]),
-        kFourCombinations.first,
-      );
+    /// THE EMPTY CASE, DRIVEN IN ALL FOUR COMBINATIONS AND ON THE ORDER THAT MAKES IT HARDEST.
+    ///
+    /// The order HAS a parcel -- one `draft`, which the merchant tile above draws -- and the
+    /// customer has nothing to see, because a draft has not departed. So "there is a parcel" and
+    /// "the customer has been told something" come apart here, which is exactly the divergence
+    /// this section exists to explain and therefore the state in which drawing an empty section
+    /// would mislead a merchant most.
+    ///
+    /// THE PAYLOAD IS ASSERTED THROUGH THE MODEL AS WELL AS THROUGH THE SCREEN. The section being
+    /// absent proves nothing on its own -- a payload that failed to parse would look identical --
+    /// so the controller is read for the figures that ARE there: a remainder of THREE behind an
+    /// empty parcel list. A section gated on the remainder could not pass this.
+    for (final combination in kFourCombinations) {
+      testWidgets('the section is absent on a packed-but-undeparted order in ${combination.name}',
+          (tester) async {
+        final OrderController orders = await openOrder(
+          tester,
+          stub(<Map<String, dynamic>>[merchantBlockDraftOnly(), nothingTheCustomerSees()]),
+          combination,
+        );
 
-      // THE SEAM. `customer_shipment_remaining` is 3 in this payload, so a section gated on the
-      // remainder would be drawn here -- on every order nobody has packed, which is most of them.
-      expect(find.byKey(const Key('customer-shipment-view')), findsNothing);
-    });
+        // PREMISE: the ORDER did load and really does carry a parcel, so the absence below is
+        // about the shopper's payload and not about a screen that never rendered.
+        expect(find.byKey(const Key('shipments-tile')), findsOneWidget);
+        expect(orders.orderDetail!.shipments.shipments, hasLength(1));
+        expect(orders.orderDetail!.shipments.draftParcels, 1);
+
+        // PREMISE: the shopper payload parsed, and its remainder is NOT zero.
+        expect(orders.orderDetail!.customerShipments.remaining, 3,
+            reason: 'the shopper payload did not parse, so the absence below would be a parse '
+                'failure wearing the right answer');
+        expect(orders.orderDetail!.customerShipments.parcels, isEmpty);
+
+        // THE SEAM. A section gated on `remaining == 0` would be drawn here -- on every order
+        // nobody has handed over, which is most of them.
+        expect(find.byKey(const Key('customer-shipment-view')), findsNothing,
+            reason: 'the customer-view section was drawn for a customer who has been told '
+                'nothing, in ${combination.name}');
+
+        expect(
+          Theme.of(tester.element(find.byType(OrderDetailScreen))).brightness,
+          combination.dark ? Brightness.dark : Brightness.light,
+        );
+        expect(Directionality.of(tester.element(find.byType(OrderDetailScreen))),
+            combination.direction);
+
+        // A SHORTER DRAG THAN THE POSITIVE CASE, and the reason is the thing being photographed:
+        // with no customer section the page is shorter, so the positive case's offset scrolls the
+        // shipments tile off the top and the PNG shows the order items instead -- evidence of
+        // nothing. `ensureVisible` is not used because the tile is inside the page's own scroll
+        // view and the merchant tile is what must be IN FRAME beside the absence.
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -380));
+        await pumpFrames(tester, frames: 8);
+
+        // The drag cannot change what was asserted above it, but it can scroll the premise out of
+        // view -- so the tile is re-found here, after the scroll, for the capture to be evidence.
+        expect(find.byKey(const Key('shipments-tile')), findsOneWidget);
+
+        await captureScreen(
+          tester,
+          captureName('customer-shipment-view-empty', combination),
+        );
+      });
+    }
 
     testWidgets('a server with no shipment migrations draws no section at all', (tester) async {
       await openOrder(tester, stub(<Map<String, dynamic>>[]), kFourCombinations.first);

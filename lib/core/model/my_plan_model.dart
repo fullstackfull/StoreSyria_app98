@@ -321,7 +321,13 @@ class PlanFeatures {
 ///
 /// So a state this app KNOWS is translated here; a state it does not know prints the server's own
 /// sentence, which is at least true; and with neither available the row says the status is
-/// unavailable rather than showing a merchant a machine token. **`status.tr` would not do**: GetX
+/// unavailable rather than showing a merchant a machine token.
+///
+/// **DO NOT COLLAPSE THIS TO `stateLabel`.** It is the obvious simplification and it is wrong for
+/// the measured reason above, which is a property of the SERVER and not a preference here: the
+/// label is resolved from the account's stored `users.language`, which a merchant changes on the
+/// web and not in this app. Confirmed as a decision by the integrator on 2026-12-06 and recorded
+/// here rather than only in a report, because a docblock is what the next reader has. **`status.tr` would not do**: GetX
 /// returns the KEY when a lookup misses, so an unmapped value would be printed verbatim — the exact
 /// defect this class exists to close, which is why `ShipmentStates.labelFor` is written as a switch
 /// as well.

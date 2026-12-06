@@ -821,3 +821,71 @@ it is declared in `client-endpoints.json` before the server sends it.
 on the wire, this lane has not measured them, and a reader written against an unpublished shape is
 the thing this register exists to avoid. Say when they land and the plan screen can show the
 merchant why their selling is restricted.
+
+---
+
+## 9 · Follow-ups from the 2026-12-06 review — two constants traced, one census added, one observation left open
+
+### 9.1 · OPEN OBSERVATION, not a defect in any one section: an RTL timestamp's intra-field order
+
+In Arabic a stored `2026-12-05 09:10:00` renders as `09:10:00 2026-12-05`. It is bidi reordering of
+a field that mixes a date and a time, and it is a property of **`_codRow` in
+`order_detail_screen.dart`** — the shared label/value row — not of the customer-view section.
+Every surface built on that helper behaves the same way: the merchant shipment tile's
+`shipment_dispatched_at`, `shipment_delivered_at` and `shipment_cancelled_at`, the cash-collection
+tile's `cod_collected_at`, and now the customer view's own three stamps.
+
+**Deliberately not fixed here.** Repairing it inside one section would make two tiles on the same
+screen disagree about how a timestamp reads, which is worse than one consistent oddity. It is a
+localisation ruling across every caller of that helper — whether to force LTR isolation on a
+timestamp field, and whether digits stay Western — and the owner's call rather than this lane's.
+Left open with the helper named so whoever takes it knows the blast radius is every surface that
+prints a stamp. Integrator agreed, 2026-12-06.
+
+### 9.2 · `recordCodCollectionUrl` — CALLED, and here is the chain
+
+Not the `customer_shipment` shape. Traced to a widget a merchant can reach:
+
+```
+cod_collection_bottom_sheet.dart  showCodCollectionSheet()
+  -> OrderController.recordCodCollection()
+    -> OrderRepository.recordCodCollection()
+      -> API.recordCodCollectionUrl  ('/orders/cod-collection')
+```
+
+and `showCodCollectionSheet` is opened from `payment_status_bottom_sheet.dart`, which three screens
+present: the order list, the order detail and the customer detail. Nothing built, nothing asked for.
+
+### 9.3 · `productBrandListUrl` / `productLabelListUrl` — CALLED, by this lane's own `N-C2`
+
+```
+add_new_product_screen.dart  initState -> getProductTaxonomy()
+  -> AddProductController._loadTaxonomy()
+    -> ProductRepository.getProductBrandList() / .getProductLabelList()
+      -> API.productBrandListUrl / API.productLabelListUrl
+```
+
+### 9.4 · The question generalised into a ratchet, because asking it by hand does not scale
+
+All seven constants added since the manifest was last generated have a caller — checked one at a
+time, which is exactly the method that will miss the eighth. So the question is now asked by a
+census, in `endpoint_call_site_census_test.dart` beside its opposite: that file already proves **no
+call site invents a path**, and the new group proves **no declared path lacks a caller**.
+
+Measured across `base_api.dart`: **94 declarations whose value begins with `/`, every one
+referenced outside that file.** One declaration is not: `mainCategoryUrl`, which is a query
+FRAGMENT (`&maincategory_id=`) rather than a path — named in the test's `declaredWithoutACaller`
+map with its reason and asserted in BOTH directions, so an exception that quietly acquires a caller
+fails too rather than overstating what is unused.
+
+The census reconciles with the repo A manifest once one detail is known, recorded here because it
+looks like a disagreement and is not: the manifest lists **93** live endpoints to this census's 94,
+and the extra is `deliveryBoyIdUrl = '/'` — a bare separator appended before a record id, which the
+extractor does not classify as an endpoint. 93 live + 2 commented = the 95 in
+`flutter-endpoints.json`.
+
+**Why it belongs in the suite rather than in a report.** A constant that arrives ahead of its caller
+publishes a dependency to repo A's manifest for a feature that does not exist — the server then
+holds a route open for a client that never calls it — and no test in either repository says so.
+That is the `customer_shipment` failure one layer down, and §8.2 is what it cost to find that one
+by eye.
