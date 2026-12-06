@@ -889,3 +889,29 @@ publishes a dependency to repo A's manifest for a feature that does not exist �
 holds a route open for a client that never calls it — and no test in either repository says so.
 That is the `customer_shipment` failure one layer down, and §8.2 is what it cost to find that one
 by eye.
+
+### 9.5 · The manifest re-asked against the INTEGRATED server tree — nothing moved
+
+Asked whether five lanes merging into the Laravel integration branch had moved the API surface
+under the admin app, since a contract change the app did not ask for is a compatibility question
+and not a rebase chore.
+
+**Re-generated against integrated head `f2fbae242` and the output is BYTE-IDENTICAL to the copies
+committed here**, which were produced against `10e9d4885`. Zero endpoints removed, zero paths
+changed, zero fragments changed, zero server routes removed. Every movement is additive and in the
+direction this app asked for: the seven live constants, and eight server routes — those seven plus
+`/api/admin/cod-collection-confirm`, which this app does not call and correctly has no constant
+for.
+
+`tests/Unit/ApiContract` is **16 tests / 394 assertions green** against repo A's manifests as they
+stand, and **2 failures** against the regenerated pair — both by design, because
+`FlutterEndpointManifestTest` pins the manifest whole so that a regeneration cannot land silently.
+The two pins and the measured values they move to are in
+`docs/evidence/api-contract-manifests-2026-12-06/README.md`; they are **repo A source**, so they are
+handed over rather than edited here.
+
+Method, stated because it is the part that could have gone wrong: the generator and the tests ran
+against a `git archive` mirror in the scratchpad, PHPUnit with `--no-configuration` and
+`--do-not-cache-result` and repo A's autoloader by absolute path. **No file under the Laravel
+checkout was created or modified**, which also means the run could not have disturbed a suite
+running there.
