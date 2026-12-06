@@ -84,4 +84,77 @@ void main() {
     expect(tester.takeException(), isNull,
         reason: 'an expired plan threw rather than rendering its expiry notice');
   });
+
+  /// `D-30` -- THE STATUS ROW PRINTED A MACHINE VALUE.
+  ///
+  /// `plan_status.status` is the server's stable key, not a sentence.
+  /// `Api\DashboardController::indexAllPlan()` writes four of them today -- `active`, `expired`,
+  /// `expiring_soon`, `unlimited` -- so two already reached a merchant as lower-case English tokens,
+  /// and `App\Support\Saas\SubscriptionLifecycle` holds nine more. The SaaS lane's plan-quota
+  /// change puts those on this key, which is how `in_grace` was about to be shown to a paying
+  /// merchant whose subscription the platform was still honouring.
+  ///
+  /// DRIVEN ON THE SCREEN AND NOT ONLY ON THE MODEL, because the model cannot fail this way: the
+  /// defect was a widget printing the wrong FIELD, and a model test of a correct field would have
+  /// passed throughout.
+  Map<String, dynamic> planWithStatus(String status, {String? stateLabel}) {
+    final Map<String, dynamic> payload = currentPlanResponse();
+    final Map<String, dynamic> planStatus =
+        ((payload['data'] as Map<String, dynamic>)['current_plan']
+            as Map<String, dynamic>)['plan_status'] as Map<String, dynamic>;
+
+    planStatus['status'] = status;
+    if (stateLabel != null) planStatus['state_label'] = stateLabel;
+
+    return payload;
+  }
+
+  Future<void> openPlan(WidgetTester tester, Map<String, dynamic> payload) async {
+    final api = ApiStub()..on('indexAllPlan', payload);
+
+    await pumpScreen(tester, Builder(builder: (_) => const MyPlanScreen()), api: api);
+
+    await pumpUntil(
+      tester,
+      () => api.sawRequestFor('indexAllPlan'),
+      reason: 'the plan endpoint was never called. Recorded: ${api.calls}',
+    );
+    await pumpFrames(tester, frames: 14);
+    await drainToasts(tester);
+
+    expect(tester.takeException(), isNull);
+  }
+
+  testWidgets('a lifecycle state is never printed to the merchant raw', (tester) async {
+    await openPlan(tester, planWithStatus('in_grace'));
+
+    expect(find.textContaining('in_grace'), findsNothing,
+        reason: 'the merchant is reading a machine value. `PlanStatus.label` resolves the known '
+            'states; `planStatus.status` is the field that must never reach a Text widget.');
+    expect(find.text('Expired, within the grace period'), findsOneWidget,
+        reason: 'the state is one this app knows, so it must be said in the phone\'s own language '
+            'rather than left to the server, whose label is resolved from `users.language`');
+  });
+
+  testWidgets('a state this app has never heard of shows the server sentence', (tester) async {
+    await openPlan(
+      tester,
+      planWithStatus('suspended_by_operator', stateLabel: 'Suspended by the platform'),
+    );
+
+    expect(find.textContaining('suspended_by_operator'), findsNothing);
+    expect(find.text('Suspended by the platform'), findsOneWidget,
+        reason: 'a state the client cannot name must still say something true, which is the only '
+            'thing `state_label` is read for');
+  });
+
+  testWidgets('expiring_soon -- which the server sends TODAY -- is a sentence', (tester) async {
+    // NOT A HYPOTHETICAL. `indexAllPlan` writes this literal when the plan expires within the
+    // warning window, and no `state_label` accompanies it on the current server, so the screen was
+    // printing `expiring_soon` to merchants before this change.
+    await openPlan(tester, planWithStatus('expiring_soon'));
+
+    expect(find.textContaining('expiring_soon'), findsNothing);
+    expect(find.text('Expiring soon'), findsOneWidget);
+  });
 }

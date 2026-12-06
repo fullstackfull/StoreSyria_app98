@@ -168,7 +168,13 @@ class _MyPlanScreenState extends State<MyPlanScreen> {
                       divider(isDark),
                       detailRow(
                         title: 'status'.tr,
-                        value: plan.planStatus.status,
+                        /// `D-30`. NEVER `planStatus.status`: that is the server's MACHINE value,
+                        /// and `SubscriptionLifecycle` reports nine states beyond the four this
+                        /// handler writes today — so this row printed `expiring_soon` to a merchant
+                        /// already and was about to print `in_grace`. `PlanStatus.label` resolves
+                        /// the known states in the phone's own language and falls back to the
+                        /// server's `state_label` sentence for one it has never heard of.
+                        value: plan.planStatus.label,
                         icon: Icons.verified_outlined,
                         valueColor: plan.planStatus.isExpired
                             ? const Color(0xFFEF4444)

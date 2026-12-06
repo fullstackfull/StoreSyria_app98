@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:store_go_app/core/model/customer_model.dart';
 import 'package:store_go_app/core/model/customer_orders_model.dart';
 import 'package:store_go_app/core/model/order_bundle_line.dart';
+import 'package:store_go_app/core/model/my_plan_model.dart';
 import 'package:store_go_app/core/model/order_detail_model.dart';
 import 'package:store_go_app/core/model/notification_read_state.dart';
 import 'package:store_go_app/core/model/product_model.dart';
@@ -70,6 +71,7 @@ void main() {
             'viewproduct',
             'productbrandlist',
             'productlabellist',
+            'indexAllPlan',
           },
           reason: 'an endpoint was added to or removed from `response_keys_read` without a case '
               'below. Every published key must be parsed through its real model here, or the '
@@ -138,7 +140,19 @@ void main() {
         // `logo`, `is_popular` and `slug` ARE DELIBERATELY NOT DECLARED, which is the half worth
         // reading: the door serves them, and publishing a key this app does not render would pin
         // the server to a column for nobody's benefit. This list is what the client DEPENDS on.
-        43,
+        // 43 -> 51 on 2026-12-06 [`INV-008`'s shopper half, and `D-30`]. EIGHT keys over TWO
+        // entries:
+        //
+        //   vieworder     the seven `customer_shipment*` keys -- ALREADY SENT and never read.
+        //                 `Order::order_detail()` has carried them since `ShopperShipments`
+        //                 landed, and the prefix is load-bearing server-side because `ViewOrder`
+        //                 merges the MERCHANT's payload over the same array: an unprefixed key
+        //                 would be silently replaced by the committed-basis figure.
+        //   indexAllPlan  `state_label`, which the SaaS lane's plan-quota change publishes beside
+        //                 `plan_status.status`. NOT SENT YET, and declared for exactly that
+        //                 reason: `status` now carries lifecycle states and the plan screen was
+        //                 printing it raw, so `in_grace` was about to reach a merchant.
+        51,
         reason: 'the count is stated so a silent addition cannot pass. 7 -> 17 (P04-FL-03, ten '
             'cod_* keys), 7 -> 12 (P04-RET-02, five return_window_* keys) and 7 -> 14 (INV-008, '
             'seven shipment_* keys) were declared independently on three branches; 29 is all '
@@ -148,7 +162,8 @@ void main() {
             '33 -> 34 adds `bundle` on a vieworder product line (J62); 34 -> 35 adds '
             '`order_source` on a Top_orders row (P02-K8 G8); 35 -> 43 adds `brand_id` and '
             '`label_id` on viewproduct and three row keys on each of the two taxonomy '
-            'pickers (N-C2).',
+            'pickers (N-C2); 43 -> 51 adds the seven `customer_shipment*` keys on vieworder '
+            "(INV-008's shopper half) and `state_label` on indexAllPlan (D-30).",
       );
     });
 
@@ -201,6 +216,13 @@ void main() {
         'shipment_reconciliation',
         'shipment_reconciliation_label',
         'bundle',
+        'customer_shipments',
+        'customer_shipment_count',
+        'customer_shipment_fulfilment',
+        'customer_shipment_fulfilment_label',
+        'customer_shipment_shipped',
+        'customer_shipment_remaining',
+        'customer_shipment_lines',
       ]);
 
       final detail = OrderDetailData.fromJson(<String, dynamic>{
@@ -335,6 +357,130 @@ void main() {
       // or a web surface reading the same payload, has no client-side catalogue -- and because a
       // reader of this file needs to know which of the two the app uses and why.
       expect(detail.shipments.fulfilmentLabel, isNotEmpty);
+    });
+
+    /// `vieworder` -- the seven SHOPPER shipment keys (`INV-008`'s customer-facing half).
+    ///
+    /// A DIFFERENT ANSWER TO A DIFFERENT QUESTION, not a duplicate of the seven above. The server
+    /// counts the states that COMMIT units for the merchant (`draft` + `dispatched` + `delivered`)
+    /// and only the DEPARTED ones for the shopper, so a packed box on a bench moves one figure and
+    /// not the other. These keys are what the merchant's own phone needs in order to see what their
+    /// customer sees, and `customer_shipment` occurred ZERO times in this repository before
+    /// `ShopperShipmentView`.
+    ///
+    /// THE PREFIX IS LOAD-BEARING AND BELONGS IN THIS FILE FOR THAT REASON. `ViewOrder` does
+    /// `array_merge((array) $order, ShipmentPayload::forOrder(...))`, so a server-side rename that
+    /// dropped the `customer_` prefix from any one of them would not fail -- it would silently
+    /// serve the MERCHANT's committed-basis figure in its place, on the shopper's row, with no
+    /// error anywhere. That is a wrong number rather than a blank tile, which is worse.
+    test('vieworder: the seven shopper-shipment keys survive OrderDetailData.fromJson', () {
+      final detail = OrderDetailData.fromJson(<String, dynamic>{
+        'id': 1,
+        'customer_shipments': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'reference': 'SH-1042-1',
+            'carrier': 'Al-Furat Express',
+            'tracking_number': 'AF-99881',
+            'state': 'dispatched',
+            'state_label': 'Dispatched',
+            'cancelled_in_flight': false,
+            'dispatched_at': '2026-12-05 09:10:00',
+            'items': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'line_key': '0',
+                'product_id': 31,
+                'variant_id': 0,
+                'quantity': 1,
+              },
+            ],
+          },
+        ],
+        'customer_shipment_count': 1,
+        'customer_shipment_fulfilment': 'partially_shipped',
+        'customer_shipment_fulfilment_label': 'مشحونة جزئياً',
+        'customer_shipment_shipped': 1,
+        'customer_shipment_remaining': 2,
+        'customer_shipment_lines': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'line_key': '0',
+            'name': 'Olive oil 1L',
+            'ordered': 3,
+            'shippable': 3,
+            'shipped': 1,
+            'remaining': 2,
+          },
+        ],
+      });
+
+      expect(detail.customerShipments.visible, isTrue,
+          reason: 'the app no longer parses the shopper payload, so the customer-view section '
+              'cannot be drawn and the published dependency is false');
+      expect(detail.customerShipments.count, 1);
+      expect(detail.customerShipments.fulfilment, 'partially_shipped');
+      expect(detail.customerShipments.shipped, 1);
+      expect(detail.customerShipments.remaining, 2);
+      expect(detail.customerShipments.parcels.single.reference, 'SH-1042-1');
+      expect(detail.customerShipments.parcels.single.trackingNumber, 'AF-99881');
+      expect(detail.customerShipments.parcels.single.units, 1);
+      expect(detail.customerShipments.lines.single.shippable, 3);
+
+      // `customer_shipment_fulfilment_label` IS DECLARED AND DELIBERATELY NOT RENDERED, for the
+      // reason the merchant label above records -- and here the reason is sharper, because the
+      // admin API resolves it from `users.language` rather than from the phone's locale.
+      expect(detail.customerShipments.serverFulfilmentLabel, 'مشحونة جزئياً');
+
+      /// THE ABSENCE, which is the half that makes this a contract test rather than a parser test.
+      /// A server without the migrations sends none of the seven, and the section must then be
+      /// INVISIBLE rather than empty-and-captioned.
+      final without = OrderDetailData.fromJson(<String, dynamic>{'id': 1});
+
+      expect(without.customerShipments.visible, isFalse);
+      expect(without.customerShipments.parcels, isEmpty);
+    });
+
+    /// `indexAllPlan` -- `plan_status.state_label` (`D-30`).
+    ///
+    /// NOT SENT YET, AND THAT IS WHY IT IS PUBLISHED. `plan_status.status` is a MACHINE value: the
+    /// handler writes `active`, `expired`, `expiring_soon` and `unlimited` today and
+    /// `App\Support\Saas\SubscriptionLifecycle` holds nine more, `in_grace` among them. The plan
+    /// screen printed that value raw, so two of the four already reached a merchant as lower-case
+    /// English tokens and the lifecycle rename was about to add `in_grace`.
+    ///
+    /// THE READER IS DEFENSIVE IN BOTH DIRECTIONS and this case asserts both: a state this app
+    /// knows is translated client-side -- because the server resolves ITS sentence through
+    /// `users.language`, not the phone's locale -- and a state it does not know prints the server's
+    /// own sentence rather than a machine token or a blank.
+    test('indexAllPlan: state_label survives PlanStatus.fromJson', () {
+      expect(declared()['indexAllPlan'], <String>['state_label']);
+
+      final PlanStatus known = PlanStatus.fromJson(<String, dynamic>{
+        'status': 'in_grace',
+        'state_label': 'Expired, within the grace period',
+        'is_expired': true,
+      });
+
+      expect(known.stateLabel, 'Expired, within the grace period',
+          reason: 'the app no longer reads `state_label`, so an unrecognised lifecycle state has '
+              'nothing to print and the published dependency is false');
+      expect(known.label, isNot('in_grace'),
+          reason: 'the machine value reached the merchant, which is the defect this key exists to '
+              'close');
+
+      final PlanStatus unknown = PlanStatus.fromJson(<String, dynamic>{
+        'status': 'suspended_by_operator',
+        'state_label': 'Suspended by the platform',
+      });
+
+      expect(unknown.label, 'Suspended by the platform',
+          reason: 'a state this app cannot name must still say something true, which is the only '
+              'thing `state_label` is read for');
+
+      final PlanStatus silent = PlanStatus.fromJson(<String, dynamic>{
+        'status': 'suspended_by_operator',
+      });
+
+      expect(silent.label, isNot('suspended_by_operator'));
+      expect(silent.label, isNotEmpty);
     });
 
     /// `customerlist` and `customer/orders` — the money ledger (P05-08). Both branches of

@@ -153,7 +153,14 @@
       "shipments",
       "shipment_reconciliation",
       "shipment_reconciliation_label",
-      "bundle"
+      "bundle",
+      "customer_shipments",
+      "customer_shipment_count",
+      "customer_shipment_fulfilment",
+      "customer_shipment_fulfilment_label",
+      "customer_shipment_shipped",
+      "customer_shipment_remaining",
+      "customer_shipment_lines"
     ],
     "customerlist": [
       "ledger"
@@ -181,6 +188,9 @@
       "id",
       "name",
       "status"
+    ],
+    "indexAllPlan": [
+      "state_label"
     ]
   }
 }

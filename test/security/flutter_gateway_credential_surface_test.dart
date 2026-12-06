@@ -140,8 +140,8 @@ void main() {
         reason: 'the payment-settings repository performs ${writes.join(', ')} — a WRITE. Owner '
             'decision J50/I11 keeps gateway credential configuration on the web, so this path '
             'reads the active methods and changes nothing. Three commented-out getters for the '
-            'COD, bank and Stripe editors are still in this file; uncommenting them is the '
-            'revival the decision refuses.',
+            'COD, bank and Stripe editors used to sit in this file; ruling D-31 deleted them, so '
+            'a write here now is a fresh one rather than an uncommenting.',
       );
     });
 
@@ -165,7 +165,10 @@ void main() {
   group('the endpoint surface has no gateway editor on it', () {
     const String api = 'lib/utils/base_api.dart';
 
-    /// The six the removed editors used, which are present in `base_api.dart` as comments.
+    /// The six the removed editors used. They sat in `base_api.dart` as commented-out
+    /// declarations until ruling `D-31` deleted them. `code()` strips comments, so this group
+    /// answers about LIVE declarations only — which is the question the ruling asks: a name
+    /// nobody can call is not a surface.
     const List<String> gatewayEndpoints = <String>[
       'getCodPaymentUrl',
       'codPaymentUrl',

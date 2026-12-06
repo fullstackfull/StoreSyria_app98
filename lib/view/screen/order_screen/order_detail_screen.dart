@@ -17,6 +17,8 @@ import '../../../core/model/return_window.dart';
 import '../../../core/model/order_detail_model.dart';
 import '../../../core/model/order_bundle_line.dart';
 import '../../../core/model/order_shipment.dart';
+import '../../../core/model/shopper_shipment_view.dart';
+import '../../../utils/plural.dart';
 import '../../../core/model/order_source.dart';
 import '../../new_widgets/customer_contact.dart';
 import '../../new_widgets/top_orders.dart' show orderSourceChip;
@@ -677,6 +679,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           _buildShipmentsTile(
             detail: detail,
             borderColor: borderColor,
+            primaryText: primaryText,
+            secondaryText: headerLabel,
+            accentColor: accentColor,
+            isDark: isDark,
+          ),
+
+          // ─────────────────────────────
+          // WHAT THE CUSTOMER SEES (INV-008's shopper half)
+          // ─────────────────────────────
+          //
+          // Its own section, directly under the merchant's, because the two answer different
+          // questions over different sets of parcels and a merchant on a phone call needs both.
+          // Empty — and therefore invisible — on every order whose customer has nothing to see.
+          ..._buildCustomerShipmentView(
+            detail: detail,
             primaryText: primaryText,
             secondaryText: headerLabel,
             accentColor: accentColor,
@@ -1618,6 +1635,255 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         ],
       ),
     );
+  }
+
+  /// `INV-008` — WHAT THIS ORDER'S CUSTOMER HAS BEEN TOLD, BESIDE WHAT THE MERCHANT KNOWS.
+  ///
+  /// The owner's ruling of 2026-12-05 asks for *"the intended merchant-facing workflow and Flutter
+  /// parity where applicable"*. `App\Support\Orders\ShopperShipments` publishes the shopper's own
+  /// seven keys on this same `vieworder` payload, and MEASURED on the integration head before this
+  /// section existed, `customer_shipment` occurred ZERO times in this repository: the figure the
+  /// customer can see was on the wire and unreachable from the phone.
+  ///
+  /// WHY A MERCHANT NEEDS IT AND THE TILE ABOVE IS NOT IT. The two counts are computed over
+  /// different sets of parcels, by design — the merchant's over the states that COMMIT units
+  /// (`draft` + `dispatched` + `delivered`), the shopper's over the states that have DEPARTED. So a
+  /// merchant who has packed one of three units reads *partially shipped* while their customer's
+  /// page says nothing has shipped, and both are right. Without this section the merchant taking
+  /// that phone call could only contradict their own storefront.
+  ///
+  /// IT GATES ON THE PARCEL LIST, NEVER ON THE REMAINDER. `ShopperShipments::payloadFor()` states
+  /// the trap in its own words — *"`customer_shipment_remaining` IS NOT ZERO ON AN ORDER NOBODY HAS
+  /// PACKED, and a client must branch on the EMPTINESS rather than on the remainder"* — so a
+  /// section keyed on `remaining == 0` would appear on every order ever placed.
+  ///
+  /// NOTHING IS DERIVED, AND NOTHING IS RECONCILED. Every figure is the server's and no parcel is
+  /// filtered here: which parcels a shopper may see is the server's rule and a second copy of it in
+  /// the client is the drift this codebase records eleven instances of. The one statement this
+  /// section makes of its own is the DRAFT COUNT — a count of rows the merchant payload already
+  /// carries, which says WHY the two screens differ without judging either.
+  List<Widget> _buildCustomerShipmentView({
+    required OrderDetailData detail,
+    required Color primaryText,
+    required Color secondaryText,
+    required Color accentColor,
+    required bool isDark,
+  }) {
+    final ShopperShipmentView view = detail.customerShipments;
+
+    if (!view.visible) return const <Widget>[];
+
+    final int drafts = detail.shipments.draftParcels;
+
+    return <Widget>[
+      SizedBox(height: 16.h),
+      Container(
+        key: const Key('customer-shipment-view'),
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+        decoration: BoxDecoration(
+          color: accentColor.withValues(alpha: .045),
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(color: accentColor.withValues(alpha: .09)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 30.w,
+                  height: 30.w,
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: .09),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.visibility_outlined,
+                    size: 16.sp,
+                    color: accentColor,
+                  ),
+                ),
+                SizedBox(width: 9.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'what_the_customer_sees'.tr,
+                        style: TextStyle(fontSize: 12.sp, color: secondaryText),
+                      ),
+                      SizedBox(height: 2.h),
+                      Text(
+                        view.fulfilmentLabel,
+                        key: const Key('customer-shipment-fulfilment'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w700,
+                          color: primaryText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            /// THE SAME LABEL/VALUE ROW THIS FILE ALREADY HAS. Reused rather than copied: a second
+            /// row helper drifts in padding and type scale, which is the duplication hazard this
+            /// project records for figures and for scanners alike.
+            ..._codRow(
+              'customer_shipment_units_departed'.tr,
+              '${view.shipped} / ${view.shippable}',
+              primaryText,
+              secondaryText,
+            ),
+
+            if (drafts > 0) ...[
+              SizedBox(height: 8.h),
+
+              /// WHY THE TWO SCREENS DISAGREE, SAID OUT LOUD. A packed box holds its units against
+              /// the merchant's own bound and has not left, so the customer is not told about it
+              /// yet. Printing the count is what turns a confusing difference into an explanation.
+              Text(
+                trPluralCount('customer_cannot_see_packed_parcels', drafts),
+                key: const Key('customer-shipment-drafts'),
+                style: TextStyle(fontSize: 10.sp, color: secondaryText),
+              ),
+            ],
+
+            for (int i = 0; i < view.parcels.length; i++)
+              ..._customerParcelRow(
+                index: i,
+                parcel: view.parcels[i],
+                primaryText: primaryText,
+                secondaryText: secondaryText,
+                isDark: isDark,
+              ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  /// ONE PARCEL AS THE CUSTOMER SEES IT: the reference they quote, where it has got to, and the
+  /// tracking number they were given.
+  ///
+  /// NO CONTROLS. Every move is made on the merchant tile above, which already holds the server's
+  /// adjacency and the busy state; a second set of buttons over the same parcels is two paths to one
+  /// write. This is a reading surface.
+  ///
+  /// `warehouse_id`, `notes` and `recorded_by` are ABSENT because the server withholds them from
+  /// this payload — they are not the customer's, and `notes` is free text a packer wrote for
+  /// themselves. A merchant who wants them has them on the tile above.
+  ///
+  /// KEYED BY POSITION AND NOT BY REFERENCE, which is not a style choice: the merchant row keys on
+  /// `parcel.id` and this payload deliberately carries no id, so the reference is the only candidate
+  /// — and `ShopperShipments::parcel()` casts an absent one to `''`. Two such parcels would be
+  /// SIBLINGS holding the same `Key`, which Flutter throws on. The position is unique by
+  /// construction.
+  List<Widget> _customerParcelRow({
+    required int index,
+    required ShopperParcel parcel,
+    required Color primaryText,
+    required Color secondaryText,
+    required bool isDark,
+  }) {
+    final String reference =
+        parcel.reference.isEmpty ? 'shipment_reference_missing'.tr : parcel.reference;
+
+    return <Widget>[
+      SizedBox(height: 10.h),
+      Container(
+        key: Key('customer-shipment-parcel-$index'),
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+        decoration: BoxDecoration(
+          color: (isDark ? Colors.white : Colors.black).withValues(alpha: .03),
+          borderRadius: BorderRadius.circular(10.r),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    reference,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.w700,
+                      color: primaryText,
+                    ),
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                Text(
+                  parcel.stateLabel,
+                  key: Key('customer-shipment-state-$index'),
+                  style: TextStyle(
+                    fontSize: 10.sp,
+                    fontWeight: FontWeight.w600,
+                    color: secondaryText,
+                  ),
+                ),
+              ],
+            ),
+
+            /// EACH ROW BEHIND ITS OWN VALUE and not behind the state — the rule `_fulfilmentStamps`
+            /// records in this file: choosing rows from the state prints an empty value for
+            /// whichever one the server did not send.
+            if (parcel.units > 0)
+              ..._codRow(
+                'shipment_in_this_parcel'.tr,
+                parcel.units.toString(),
+                primaryText,
+                secondaryText,
+              ),
+            if (parcel.carrier != null)
+              ..._codRow('shipment_carrier'.tr, parcel.carrier!, primaryText, secondaryText),
+            if (parcel.trackingNumber != null)
+              ..._codRow(
+                'shipment_tracking_number'.tr,
+                parcel.trackingNumber!,
+                primaryText,
+                secondaryText,
+              ),
+            if (parcel.dispatchedAt != null)
+              ..._codRow(
+                'shipment_dispatched_at'.tr,
+                parcel.dispatchedAt!,
+                primaryText,
+                secondaryText,
+              ),
+            if (parcel.deliveredAt != null)
+              ..._codRow(
+                'shipment_delivered_at'.tr,
+                parcel.deliveredAt!,
+                primaryText,
+                secondaryText,
+              ),
+
+            if (parcel.cancelledInFlight) ...[
+              SizedBox(height: 8.h),
+
+              /// THE ONE CANCELLATION THE CUSTOMER HAS ALREADY SEEN. The server keeps the row
+              /// visible rather than removing it, because the shopper has had that tracking number
+              /// and the honest answer is that it is not coming and the units are back on the order.
+              Text(
+                'customer_shipment_cancelled_in_flight'.tr,
+                key: Key('customer-shipment-cancelled-$index'),
+                style: TextStyle(fontSize: 10.sp, color: secondaryText),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ];
   }
 
   /// ONE RECORDED PARCEL: what it is, where it has got to, and its own legitimate next steps.

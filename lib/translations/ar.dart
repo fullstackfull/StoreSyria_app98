@@ -1135,4 +1135,33 @@ const Map<String, String> ar = {
   "failed_to_record_shipment": "تعذّر تسجيل الشحنة",
   "shipment_updated": "تم تحديث الشحنة",
   "failed_to_update_shipment": "تعذّر تحديث الشحنة",
+  "what_the_customer_sees": "ما يراه عميلك",
+  "customer_shipment_units_departed": "في الطريق",
+  "customer_cannot_see_packed_parcels_zero":
+      "لا توجد طرود مُعبَّأة بانتظار التسليم",
+  "customer_cannot_see_packed_parcels_one":
+      "طرد واحد مُعبَّأ ولم يُسلَّم بعد، لذلك لا يراه عميلك",
+  "customer_cannot_see_packed_parcels_two":
+      "طردان مُعبَّآن ولم يُسلَّما بعد، لذلك لا يراهما عميلك",
+  "customer_cannot_see_packed_parcels_few":
+      "{0} طرود مُعبَّأة ولم تُسلَّم بعد، لذلك لا يراها عميلك",
+  "customer_cannot_see_packed_parcels_many":
+      "{0} طردًا مُعبَّأً ولم يُسلَّم بعد، لذلك لا يراه عميلك",
+  "customer_cannot_see_packed_parcels_other":
+      "{0} طرد مُعبَّأ ولم يُسلَّم بعد، لذلك لا يراه عميلك",
+  "customer_shipment_cancelled_in_flight":
+      "أُبلغ عميلك بهذه الشحنة ثم أُبلغ بأنها لن تصل. وحداتها عادت إلى الطلب.",
+  "shipment_reference_missing": "بلا رقم",
+  "plan_state_active": "نشِطة",
+  "plan_state_expired": "منتهية",
+  "plan_state_expiring_soon": "تنتهي قريباً",
+  "plan_state_unlimited": "غير محدودة",
+  "plan_state_no_subscription": "لا يوجد اشتراك",
+  "plan_state_no_plan": "لا توجد خطة",
+  "plan_state_no_expiry": "لا تاريخ انتهاء مسجَّل",
+  "plan_state_trialling": "فترة تجريبية",
+  "plan_state_in_grace": "منتهية، وما زالت في فترة السماح",
+  "plan_state_past_grace": "منتهية، وانتهت فترة السماح",
+  "plan_state_expiry_unreadable": "تاريخ الانتهاء غير قابل للقراءة",
+  "plan_state_unavailable": "الحالة غير متوفرة",
 };

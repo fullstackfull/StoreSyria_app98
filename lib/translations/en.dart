@@ -1168,4 +1168,33 @@ const Map<String, String> en = {
   "failed_to_record_shipment": "Could not record the shipment",
   "shipment_updated": "Shipment updated",
   "failed_to_update_shipment": "Could not update the shipment",
+  "what_the_customer_sees": "What your customer sees",
+  "customer_shipment_units_departed": "On its way",
+  "customer_cannot_see_packed_parcels_zero":
+      "Nothing is packed and waiting to be handed over",
+  "customer_cannot_see_packed_parcels_one":
+      "{0} parcel is packed and not handed over yet, so your customer cannot see it",
+  "customer_cannot_see_packed_parcels_two":
+      "{0} parcels are packed and not handed over yet, so your customer cannot see them",
+  "customer_cannot_see_packed_parcels_few":
+      "{0} parcels are packed and not handed over yet, so your customer cannot see them",
+  "customer_cannot_see_packed_parcels_many":
+      "{0} parcels are packed and not handed over yet, so your customer cannot see them",
+  "customer_cannot_see_packed_parcels_other":
+      "{0} parcels are packed and not handed over yet, so your customer cannot see them",
+  "customer_shipment_cancelled_in_flight":
+      "Your customer was given this parcel and has been told it is not coming. Its units are back on the order.",
+  "shipment_reference_missing": "No reference",
+  "plan_state_active": "Active",
+  "plan_state_expired": "Expired",
+  "plan_state_expiring_soon": "Expiring soon",
+  "plan_state_unlimited": "Unlimited",
+  "plan_state_no_subscription": "No subscription",
+  "plan_state_no_plan": "No plan",
+  "plan_state_no_expiry": "No expiry date recorded",
+  "plan_state_trialling": "Trial",
+  "plan_state_in_grace": "Expired, within the grace period",
+  "plan_state_past_grace": "Expired, grace period over",
+  "plan_state_expiry_unreadable": "Expiry date cannot be read",
+  "plan_state_unavailable": "Status unavailable",
 };

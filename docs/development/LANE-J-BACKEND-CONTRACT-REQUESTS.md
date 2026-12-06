@@ -494,6 +494,37 @@ it belongs in the same slice as the endpoint and not before it.
 
 ---
 
+### (e) `D-31` executed, 2026-12-06 — six lines deleted, three left and named
+
+The ruling: *"delete the nine commented-out gateway lines in the live Flutter files … If any of the
+nine turns out NOT to be gateway-editor residue, leave that one and say which."*
+
+**Three of the nine are not gateway residue and are still there.** The nine were nine COMMENTED
+DECLARATIONS in `base_api.dart`, which is how this lane counted them in the report the ruling
+answers; read again before deleting, they are three different things:
+
+| line | what it is | disposition |
+|---|---|---|
+| `getCodPaymentUrl`, `codPaymentUrl`, `getBankPaymentUrl`, `bankPaymentUrl`, `getStripePaymentUrl`, `stripePaymentUrl` | the six endpoints the removed COD, bank-transfer and Stripe editors used | **deleted** |
+| `createReviewUrl`, `reviewStatusUrl` | review endpoints, sitting among four LIVE review constants. Nothing to do with a gateway or a credential | **left** |
+| `//static String baseUrl = "https://…ngrok-free.dev/api/admin"` | a commented alternative DEV HOST for the base URL, not an endpoint at all — the extractor records it as `base_path`, not as one of the eight commented endpoints | **left** |
+
+Deleted with them, because the ruling is about the residue rather than about one file: the three
+commented-out getters in `payment_setting_repository.dart` (`getCodPaymentData`,
+`getBankPaymentData`, `getStripePaymentData`, 19 lines) that CALLED four of the six. Leaving them
+would have left commented code naming constants that no longer exist.
+
+**The capability guard is untouched and still passes.** `flutter_gateway_credential_surface_test`
+asserts the two payment-settings directories as exact sets, the repository as read-only, and the six
+endpoint names as absent from the LIVE source — and it answered about live source before this change
+too (`codeOnly()` strips comments), so the deletion did not weaken it by one assertion. Two prose
+passages in it said the commented getters were *"still in this file"*; both now say the ruling
+removed them. The note in `images.dart` that explained why four vendor image URLs went says so too.
+
+`docs/evidence/api-contract-manifests-2026-12-06/` carries the regenerated repo A manifests: the six
+leave `flutter-endpoints.json` as `commented: true` entries, which is why the field count there moves
+94 → 95 while seven live endpoints arrive.
+
 ## 7 · Folded in from the API-contract lane — three rows this lane did not write, and one warning
 
 Carried across from `docs/development/phase-2/LANE-N-CLIENT-SIDE-FINDINGS-FOR-LANE-J.md` on the
@@ -668,3 +699,125 @@ One caution taken as given and already satisfied: **the posted `store_id` is ine
 routes**, and no client behaviour branches on it. `markOneBody`'s docblock already calls it a
 selector and not a credential.
 
+
+---
+
+## 8 · `INV-002` stock holds and `INV-008` shopper shipments — **ONE HALF WAS ALREADY ON THE WIRE AND IS NOW BUILT; THE OTHER HAS NO DOOR AT ALL.**
+
+The assignment named both as *"the gap"*, on the premise that *"the merchant can see reserved stock
+and record parcels on the web; the admin app cannot."* **Measured on the Laravel integration head
+`10e9d4885` and on this repository before writing anything, the premise is right about one and wrong
+about two, and the three cases need three different answers.** Taking them in the order the
+measurement settles them:
+
+### 8.1 · `INV-008`'s MERCHANT half — already complete in this app, and no request follows
+
+`api/admin/orders/shipment` and `api/admin/orders/shipment-state` are declared in `routes/api.php`
+and this app has **called both since `INV-008` landed**: `OrderRepository.recordOrderShipment()` and
+`.updateOrderShipmentState()`, driven from `order_shipment_bottom_sheet.dart` and the parcel rows of
+`order_detail_screen.dart`, with `ShipmentPosition` reading the seven `shipment*` keys on
+`vieworder`. The admin app records parcels today. Nothing was rebuilt and nothing is asked for.
+
+### 8.2 · `INV-008`'s SHOPPER half — **on the wire, read by nothing, and now built**
+
+`App\Support\Orders\ShopperShipments::payloadFor()` adds seven `customer_shipment*` keys to
+`Order::order_detail()`, which `Api\DashboardController::ViewOrder()` serves — so they have been
+arriving on the admin app's own order payload all along. **Measured: `customer_shipment` occurred
+ZERO times in this repository.** No key was missing and nothing had to be fetched; the answer was on
+the device and no surface showed it.
+
+It matters because **the two counts are different answers to different questions, by design.** The
+server's own header states the split: the merchant's figures count the states that COMMIT units
+(`draft` + `dispatched` + `delivered`) and the shopper is told only what has DEPARTED. So a merchant
+who has packed one of three units reads *partially shipped* on their card while their customer's
+page says nothing has shipped — and both are correct. Before this slice the merchant taking that
+phone call could only contradict their own storefront.
+
+Built: `ShopperShipmentView` / `ShopperParcel` / `ShopperShipmentLine`, a *What your customer sees*
+section under the merchant tile on the order detail, and `ShipmentPosition.draftParcels` so the
+screen can say WHY the two differ instead of leaving a merchant to guess. **Reads only** — every
+move stays on the merchant tile, because two control sets over the same parcels would be two paths
+to one write.
+
+Two server behaviours were taken as rules rather than re-derived, and both are pinned by a test:
+
+- **`customer_shipment_remaining` is NOT zero on an order nobody has packed.** `payloadFor()` says
+  so in its own words, and the figure is the order's whole quantity. The section therefore gates on
+  the parcel list being non-empty; a gate on the remainder would draw it on every order ever placed.
+  `the section is absent on an order whose customer has nothing to see` holds the remainder at 3.
+- **Which parcels a shopper may see is the server's rule**, drafts excluded and a parcel cancelled
+  *after* it departed kept. Nothing is filtered client-side; a second copy of that rule is the drift
+  this project records eleven instances of.
+
+**One thing the server should not change without telling this lane:** the `customer_` prefix. The
+prefix is load-bearing because `ViewOrder` merges the merchant payload OVER the order array, so a
+rename that dropped it would not fail — it would silently serve the **committed-basis** figure on
+the shopper's row, with no error anywhere. That is a wrong number rather than a blank tile. It is
+declared in `client-endpoints.json` and asserted in `response_keys_read_test.dart`.
+
+### 8.3 · `INV-002` stock holds — **REQUESTED. There is no admin API door, so this cannot be built client-side.**
+
+`App\Services\StockHolds` and `App\Support\Commerce\InventoryQuantities::forProduct()` compute nine
+figures per line — `recorded`, `available`, `held`, `over_committed`, `reserved`, `on_hand`,
+`undetermined_orders`, `tracked`, `exists`. **Measured: their only callers are
+`InventoryController` and `StockHoldController`, both reached from `routes/web.php`.** The admin API
+publishes `product_stock` and nothing else: `held`, `available` and `over_committed` occur zero times
+in `Api\DashboardController`.
+
+So the merchant's phone can show the raw stock column and cannot show what is promised. On a store
+with holds that is not merely less information — **it is a different number from the one the web
+shows**, and the merchant will believe the smaller of the two is wrong.
+
+**Requested: one read, no writes.** A door that answers `InventoryQuantities::forProduct()` for the
+caller's own store, for one product or for a page of them. The shape this lane would read, with the
+server's own key names kept so nothing has to be renamed on either side:
+
+```
+GET api/admin/stockfigures?store_id=<id>&product_id=<id>[&variant_id=<id>]
+{ "status":1, "data": { "recorded":10, "available":5, "held":5, "over_committed":0,
+                        "reserved":2, "on_hand":12, "undetermined_orders":0,
+                        "tracked":true, "exists":true } }
+```
+
+Four properties this lane depends on, each for a stated reason:
+
+1. **`available` must stay the one subtraction.** `InventoryQuantities::availableUnits()` is the
+   only place `recorded − held` is computed and `StockHoldLedgerTest` asserts by census that there
+   is no second one. This client will not compute it either — it will render what arrives.
+2. **`over_committed` must come with it.** `available` clamps at zero, which is honest and SILENT:
+   "0 free" looks identical to "nothing is promised". `over_committed` is the sentence that tells
+   the two apart, and it is the number a merchant needs when a stocktake has gone below the
+   promises.
+3. **`tracked` and `exists` must be present.** Without them an absent figure and a figure of zero
+   are indistinguishable, which is the `unread_count` hazard on a different path: a reader that
+   treats absence as zero tells a merchant they have nothing left.
+4. **The store must be derived from the authenticated principal, not from `store_id`.** The
+   parameter above is a selector for a merchant who holds several stores, exactly as every other
+   route in this app uses it; a tenant predicate built from caller-supplied input only compares the
+   caller's own two values. This lane will send it and will not rely on it.
+
+**Until it lands this app shows nothing about holds**, which is the correct behaviour for a figure
+it cannot obtain: a stock number captioned as availability, computed here from a column that does
+not account for promises, would be a confident wrong answer on a selling decision.
+
+### 8.4 · `D-30` — `plan_status.state_label`, declared before it is sent
+
+Not an `INV` row, recorded here because it is a contract dependency and this is the register.
+`Api\DashboardController::indexAllPlan()` writes `active`, `expired`, `expiring_soon` and
+`unlimited` into `plan_status.status`, and `my_plan_screen.dart` printed that value **raw** — so
+`expiring_soon` has been reaching merchants already and the SaaS lane's lifecycle rename was about
+to add `in_grace`.
+
+Fixed client-side, and **not** by printing `state_label` instead, which is the obvious move and the
+wrong one: the admin API resolves its labels through `OrderStatusContract::localeForRequest()`,
+which reads **`users.language`** — the account's stored language, not the language the phone is set
+to. A merchant who switches this app to Arabic would then read an English sentence. `PlanLifecycle`
+therefore translates the twelve states this app knows (the four above plus
+`SubscriptionLifecycle`'s eight) in the phone's own language, and falls back to the server's
+`state_label` only for a state it has never heard of — which is what that key is read for, and why
+it is declared in `client-endpoints.json` before the server sends it.
+
+`restricts_new_selling`, `selling_message` and `limits.storage` are **not** read yet. They are not
+on the wire, this lane has not measured them, and a reader written against an unpublished shape is
+the thing this register exists to avoid. Say when they land and the plan screen can show the
+merchant why their selling is restricted.

@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:store_go_app/network/result.dart';
 
 class CurrentPlanResponse {
@@ -300,8 +301,105 @@ class PlanFeatures {
   }
 }
 
+/// THE SUBSCRIPTION LIFECYCLE STATES THE SERVER CAN REPORT, AND WHAT A MERCHANT IS TOLD FOR EACH.
+///
+/// `plan_status.status` IS A MACHINE VALUE AND WAS BEING PRINTED RAW. Four of the server's own
+/// values reach a merchant's screen today — `Api\DashboardController`'s current-plan handler writes
+/// `active`, `expired`, `expiring_soon` and `unlimited` — so two of them already rendered as
+/// lower-case English tokens on an Arabic screen. `App\Support\Saas\SubscriptionLifecycle` holds
+/// NINE more (`trialling`, `in_grace`, `past_grace`, `expiry_unreadable` …) and the SaaS lane's
+/// plan-quota change puts them on this key, which is how `in_grace` was about to be shown to a
+/// paying merchant.
+///
+/// THE LABEL IS RESOLVED FROM THE KEY, WITH THE SERVER'S SENTENCE AS THE FALLBACK — the rule
+/// `ShipmentFulfilment` and `CodCollectionState.stateLabel` already hold in this app, and the reason
+/// is measurable: the admin API resolves `state_label` through
+/// `App\Support\Api\OrderStatusContract::localeForRequest()`, which reads **`users.language`** —
+/// the language stored for the account, not the language the phone is set to. A merchant who
+/// switches this app to Arabic keeps an English `users.language` until they also change it on the
+/// web, and the server's sentence would then arrive in English on an Arabic screen.
+///
+/// So a state this app KNOWS is translated here; a state it does not know prints the server's own
+/// sentence, which is at least true; and with neither available the row says the status is
+/// unavailable rather than showing a merchant a machine token. **`status.tr` would not do**: GetX
+/// returns the KEY when a lookup misses, so an unmapped value would be printed verbatim — the exact
+/// defect this class exists to close, which is why `ShipmentStates.labelFor` is written as a switch
+/// as well.
+class PlanLifecycle {
+  const PlanLifecycle._();
+
+  // The four `Api\DashboardController` writes today.
+  static const String active = 'active';
+  static const String expired = 'expired';
+  static const String expiringSoon = 'expiring_soon';
+  static const String unlimited = 'unlimited';
+
+  // `App\Support\Saas\SubscriptionLifecycle`'s own states, transcribed from its constants.
+  static const String notAMerchant = 'not_a_merchant';
+  static const String noPlan = 'no_plan';
+  static const String noExpiry = 'no_expiry';
+  static const String trialling = 'trialling';
+  static const String inGrace = 'in_grace';
+  static const String pastGrace = 'past_grace';
+  static const String expiredGraceUndefined = 'expired_grace_undefined';
+  static const String expiryUnreadable = 'expiry_unreadable';
+
+  /// Every state this app can name. A server value outside this set is not an error — see
+  /// [labelFor].
+  static const List<String> all = <String>[
+    active,
+    expired,
+    expiringSoon,
+    unlimited,
+    notAMerchant,
+    noPlan,
+    noExpiry,
+    trialling,
+    inGrace,
+    pastGrace,
+    expiredGraceUndefined,
+    expiryUnreadable,
+  ];
+
+  /// What to print for [state]. [serverLabel] is `plan_status.state_label`, used only when this app
+  /// cannot name the state itself.
+  static String labelFor(String state, {String serverLabel = ''}) {
+    switch (state.trim()) {
+      case active:
+        return 'plan_state_active'.tr;
+      case expired:
+        return 'plan_state_expired'.tr;
+      case expiringSoon:
+        return 'plan_state_expiring_soon'.tr;
+      case unlimited:
+        return 'plan_state_unlimited'.tr;
+      case notAMerchant:
+        return 'plan_state_no_subscription'.tr;
+      case noPlan:
+        return 'plan_state_no_plan'.tr;
+      case noExpiry:
+        return 'plan_state_no_expiry'.tr;
+      case trialling:
+        return 'plan_state_trialling'.tr;
+      case inGrace:
+        return 'plan_state_in_grace'.tr;
+      case pastGrace:
+        return 'plan_state_past_grace'.tr;
+      case expiredGraceUndefined:
+        return 'plan_state_expired'.tr;
+      case expiryUnreadable:
+        return 'plan_state_expiry_unreadable'.tr;
+      default:
+        return serverLabel.trim().isNotEmpty
+            ? serverLabel.trim()
+            : 'plan_state_unavailable'.tr;
+    }
+  }
+}
+
 class PlanStatus {
   final String status;
+  final String stateLabel;
   final bool isExpired;
   final String planExpireDate;
   final int daysRemaining;
@@ -309,15 +407,24 @@ class PlanStatus {
 
   PlanStatus({
     required this.status,
+    required this.stateLabel,
     required this.isExpired,
     required this.planExpireDate,
     required this.daysRemaining,
     required this.expireMessage,
   });
 
+  /// WHAT THE STATUS ROW PRINTS. Never [status] itself; see [PlanLifecycle].
+  String get label => PlanLifecycle.labelFor(status, serverLabel: stateLabel);
+
   factory PlanStatus.fromJson(Map<String, dynamic> json) {
     return PlanStatus(
       status: json['status'] ?? '',
+      /// `state_label` — the server's own rendered sentence, which the SaaS lane's plan-quota
+      /// change publishes beside the machine value. Absent on the current server, which is why
+      /// [PlanLifecycle.labelFor] translates the four live values itself rather than depending on
+      /// it.
+      stateLabel: json['state_label']?.toString() ?? '',
       isExpired: json['is_expired'] ?? false,
       planExpireDate: json['plan_expire_date'] ?? '',
       daysRemaining: json['days_remaining'] ?? 0,
@@ -328,6 +435,7 @@ class PlanStatus {
   Map<String, dynamic> toJson() {
     return {
       'status': status,
+      'state_label': stateLabel,
       'is_expired': isExpired,
       'plan_expire_date': planExpireDate,
       'days_remaining': daysRemaining,
