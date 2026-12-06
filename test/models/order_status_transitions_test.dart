@@ -1,130 +1,228 @@
-// P04-FL-02 / P04-P4-03 -- THE CLIENT'S COPY OF THE ORDER-LIFECYCLE TRANSITION RULES.
+// P04-FL-02 / P04-P4-03 -- THE CLIENT'S PREDICATE, CHECKED AGAINST THE SERVER'S OWN ANSWERS.
 // =================================================================================================
 //
-// WHAT WAS WRONG. `payment_status_bottom_sheet.dart` offered `const statusIds = [0, 1, 2, 3, 4, 5,
-// 6]` -- all seven, unconditionally, with no reference to the status the order is already in. The
-// server refuses most of those moves, so a merchant on their phone picked a status, pressed
-// Confirm, and got an error toast. That is the SAME defect repo A fixed on the web under
-// `P04-P4-03`, whose own record reads: *"the board and the order detail page offered 15 moves the
-// server refuses -- a Cancelled or Returned card kept all four forward moves ... Both surfaces now
-// intersect their own affordances with `FulfilmentStateMachine::permits()`: 15 refused controls
-// removed, 0 permitted controls lost or added."* The app was never given the same treatment, and
-// `P04-FL-02`'s next action is *"Covered by `P04-P4-03`"* -- i.e. this.
+// A CORRECTION FIRST, BECAUSE THIS FILE USED TO CLAIM SOMETHING IT DID NOT DO.
 //
-// AND ONE OF THE RULES IS TWO DAYS OLD. `FulfilmentStateMachine::UNWRITABLE_TARGETS` (owner
-// decision `H4`, 2026-12-02) refuses `delivered_status` **0** as a TARGET out of every other
-// recognised state. So the app offered "Pending" on every order in the product and the server
-// refused it every single time.
+// Until 2026-12-06 this file's header said it asserted every one of the 81 `(from x to)` pairs
+// *"against the server's matrix"*, and its first test is still called *"every from x to pair agrees
+// with the server, all 81 of them"*. It did not read the server. It carried a SECOND HAND-WRITTEN
+// COPY of the five server tables and a hand-written re-implementation of the composition, in a
+// local function `_serverPermits`, and compared one transcription against another. What it used to
+// assert, in its own words, was:
 //
-// WHAT THIS CLASS IS ALLOWED TO DECIDE, and it is the same answer `fulfilment_stage_test.dart`
-// gives for ORD-008: WHICH CONTROLS A SCREEN MAY DRAW, and nothing else. The server stays the
-// authority -- every control still posts to `api/admin/status-change`, and a refusal is shown with
-// the SERVER's own sentence (`order_controller.dart` -> `apiRefused` -> `apiMessage`) rather than a
-// client-side guess. A server-supplied list of permitted targets is not available: the order
-// payloads carry `delivered_status` and nothing about adjacency, and adding a key to them is a
-// public API contract change, which CLAUDE.md puts in the escalate-to-owner set.
+//     "This file is what stops the transcription drifting: `_serverPermits` below is read off the
+//      server's own code, quoted, and every one of the 81 (from x to) pairs is asserted against it."
 //
-// THE DRIFT RISK IS NAMED RATHER THAN HAND-WAVED. This file is what stops the transcription
-// drifting: `_serverPermits` below is read off the server's own code, quoted, and every one of the
-// 81 (from x to) pairs is asserted against it. If repo A changes a rule, this file goes red and
-// says which pair moved. What the app must never do is OFFER a move the server refuses; the
-// opposite direction (offering fewer) is safe but is still asserted, because a predicate that
-// quietly hides a legitimate move is how a merchant loses a workflow -- the web's standard was
-// "0 permitted controls lost or added" and this holds the app to it.
+// *Read off* is the whole of the problem: it was read off ONCE, by hand, and then frozen. A drift
+// that the author of the drift transcribed into both places passed here, and CLAUDE.md's rule is
+// flat -- **a duplicated figure is only safe if something checks it.** The Laravel repository's own
+// generator for the reverse direction named this file as the weak half in those terms.
+//
+// A NAMING NOTE, because the two repositories call it two things. The Laravel generator's docblock
+// names the offending copy `_ServerRules`; the symbol in THIS file has always been the local
+// function `_serverPermits`. One thing, two names, and the grep for either should land here.
+//
+// `_serverPermits` is therefore GONE as a computation. The name survives as a LOOKUP into
+// `test/contract/server-order-transitions.json`, which holds the verdicts the server's own class
+// produced -- see below. Nothing in this file re-implements a server rule any more.
+//
+// -------------------------------------------------------------------------------------------------
+// WHERE THE DATA COMES FROM, AND WHY NOT FROM THE MANIFEST THAT ALREADY EXISTED
+// -------------------------------------------------------------------------------------------------
+//
+// `tool/generate_server_order_transitions.php` loads `App\Support\Orders\FulfilmentStateMachine`
+// out of a `syriastore98` checkout -- it has zero `use` imports and its only framework dependency
+// is `__()` on the refusal sentences, so a four-line stub is the whole bootstrap -- and computes
+// every verdict by calling the server's own `refusalForLeaving`, `refusalForTargetState` and
+// `refusalFor` in the order `Api\DashboardController::updateStatus` composes them, with the echo
+// exemption its `$deliveredStatusChanges` guard gives. The composition order is the one thing that
+// cannot be executed without the framework, so the generator pins it against the controller's own
+// comment-stripped bytes and exits non-zero if it has moved.
+//
+// THE OTHER MANIFEST RUNS THE OTHER WAY AND IS DELIBERATELY NOT CONSUMED.
+// `tests/Support/ApiContract/manifests/flutter-order-transitions.json` in the Laravel repository
+// names its source as `StoreSyria_app98/lib/core/model/order_status_transitions.dart`: it is a
+// snapshot of what THIS app transcribes, extracted so the SERVER's CI can compare it with the PHP
+// constants. Reading it here would compare this app's predicate against a snapshot of this app's
+// own tables -- circular, and green by construction.
+//
+// -------------------------------------------------------------------------------------------------
+// IT FAILS LOUDLY RATHER THAN SKIPPING, IN FOUR WAYS
+// -------------------------------------------------------------------------------------------------
+//
+// A conditionally-skipped test is how an instrument dies quietly, so: a missing artifact, an
+// artifact whose `_schema` is not the one this file reads, an artifact missing any pair these tests
+// drive, and an artifact whose three public tables disagree with `OrderStatusTransitions` all fail
+// with the regeneration command in the message. `php tool/generate_server_order_transitions.php
+// <repo> --verify` re-computes and exits non-zero on any difference, which is the cross-repo
+// staleness check; the reverse ratchet in the Laravel repository's CI is the other half, and that
+// is the repository where `PERMITTED` is actually edited. What neither covers is this app changing
+// its predicate and its artifact in one commit -- named here rather than papered over, and strictly
+// smaller than the residue of two hand-written copies.
+//
+// -------------------------------------------------------------------------------------------------
+// WHAT THE CLASS UNDER TEST IS ALLOWED TO DECIDE, unchanged
+// -------------------------------------------------------------------------------------------------
+//
+// WHICH CONTROLS A SCREEN MAY DRAW, and nothing else. The server stays the authority -- every
+// control still posts to `api/admin/status-change`, and a refusal is shown with the SERVER's own
+// sentence (`order_controller.dart` -> `apiRefused` -> `apiMessage`) rather than a client-side
+// guess. A server-supplied list of permitted targets is not available: the order payloads carry
+// `delivered_status` and nothing about adjacency, and adding a key to them is a public API contract
+// change, which CLAUDE.md puts in the escalate-to-owner set.
+//
+// WHAT WAS WRONG IN THE PRODUCT, for the record. `payment_status_bottom_sheet.dart` offered
+// `const statusIds = [0, 1, 2, 3, 4, 5, 6]` -- all seven, unconditionally, with no reference to the
+// status the order is already in. The server refuses most of those moves, so a merchant picked a
+// status, pressed Confirm, and got an error toast. `FulfilmentStateMachine::UNWRITABLE_TARGETS`
+// (owner decision `H4`) refuses target **0** out of every other recognised state, so the app
+// offered "Pending" on every order in the product and the server refused it every single time.
+
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store_go_app/core/model/order_status_transitions.dart';
 
-/// The server's composition, transcribed from `Api\DashboardController::updateStatus`:
+import '../support/source_tree.dart';
+
+/// The schema this file knows how to read. A generator that emits a different one must come with
+/// the edit to this file that reads it.
+const String _schema = 'server-order-transitions/1';
+
+const String _artifactPath = 'test/contract/server-order-transitions.json';
+
+const String _regenerate =
+    'php tool/generate_server_order_transitions.php /path/to/syriastore98';
+
+/// The server's own answers, loaded once.
 ///
-///     FulfilmentStateMachine::refusalForLeaving($order->delivered_status)
-///         ?? FulfilmentStateMachine::refusalForTargetState($order->delivered_status, $raw)
-///         ?? FulfilmentStateMachine::refusalFor(
-///                $order->delivered_status,
-///                self::FULFILMENT_WORD_FOR_STATUS[$newDeliveredStatus] ?? null
-///            )
-///
-/// asked ONLY when `$deliveredStatusChanges` is true, which is
-/// `$hasDeliveredStatus && $oldDeliveredStatus !== (int) $newDeliveredStatus` -- so an echo is
-/// never judged at all.
-bool _serverPermits(int from, int to) {
-  /// `FulfilmentStateMachine::TERMINAL`.
-  const terminal = <int>[2, 3];
+/// `final` and not `late final`: a top-level `final` with an initializer is ALREADY lazy in Dart,
+/// so the file is read on first use rather than at import, and the analyzer's `unnecessary_late`
+/// counts the modifier as an info -- which would put this lane one over the 248 ceiling.
+final Map<String, dynamic> _server = _loadServerAnswers();
 
-  /// `FulfilmentStateMachine::FORWARD_ONLY` -- owner decision `H2`, option A.
-  const forwardOnly = <int>[1, 2, 3];
+Map<String, dynamic> _loadServerAnswers() {
+  final file = File('${packageRoot().path}/$_artifactPath');
 
-  /// `FulfilmentStateMachine::UNWRITABLE_TARGETS` -- owner decision `H4`.
-  const unwritableTargets = <int>[0];
-
-  /// `DashboardController::FULFILMENT_WORD_FOR_STATUS`. 0, 7 and 8 map to no word, which is the
-  /// bypass `refusalForTargetState()` and the `governs()` arm of `refusalFor()` exist to close.
-  const word = <int, String>{
-    1: 'delivered',
-    2: 'cancel',
-    3: 'return',
-    4: 'confirmed',
-    5: 'pickedup',
-    6: 'shipped',
-  };
-
-  /// `FulfilmentStateMachine::PERMITTED`. The keys ARE the nine values `stateOf()` recognises.
-  const permitted = <int, List<String>>{
-    0: <String>['cancel', 'confirmed', 'pickedup', 'shipped', 'delivered'],
-    1: <String>['delivered', 'return'],
-    2: <String>[],
-    3: <String>[],
-    4: <String>['confirmed', 'pickedup', 'shipped', 'delivered', 'return'],
-    5: <String>['confirmed', 'pickedup', 'shipped', 'delivered', 'return'],
-    6: <String>['confirmed', 'pickedup', 'shipped', 'delivered', 'return'],
-    7: <String>['confirmed', 'pickedup', 'shipped', 'delivered', 'return'],
-    8: <String>['confirmed', 'pickedup', 'shipped', 'delivered', 'return'],
-  };
-
-  // An echo is not a transition. Both doors drop one before consulting the machine.
-  if (from == to) return true;
-
-  // `stateOf()`: null for anything outside the nine the column names.
-  final int? fromState = permitted.containsKey(from) ? from : null;
-  final int? toState = permitted.containsKey(to) ? to : null;
-
-  // `refusalForLeaving()`.
-  if (fromState != null && terminal.contains(fromState)) return false;
-
-  // `refusalForTargetState()`.
-  if (toState != null &&
-      unwritableTargets.contains(toState) &&
-      fromState != null &&
-      fromState != toState) {
-    return false;
+  if (!file.existsSync()) {
+    throw StateError(
+      'MISSING SERVER ARTIFACT: $_artifactPath does not exist, so this file has nothing to '
+      'check the client predicate against. It is NOT skipped, because a skipped parity test is '
+      'how a drift ships. Regenerate it: $_regenerate',
+    );
   }
 
-  // `refusalFor()`.
-  final String? target = word[to];
+  final decoded = jsonDecode(file.readAsStringSync());
 
-  if (target == null) {
-    // "A WORD THIS MACHINE DOES NOT GOVERN IS NOT THEREFORE PERMITTED": refused out of a
-    // forward-only state, and nothing to say anywhere else.
-    return !(fromState != null && forwardOnly.contains(fromState));
+  if (decoded is! Map<String, dynamic>) {
+    throw StateError('$_artifactPath is not a JSON object. Regenerate it: $_regenerate');
   }
 
-  // The two ESTABLISHED rules, which are total and never reach the matrix.
-  if (target == 'cancel') return from == 0;
-  if (target == 'return' && from == 0) return false;
+  if (decoded['_schema'] != _schema) {
+    throw StateError(
+      'SCHEMA MISMATCH: $_artifactPath declares `${decoded['_schema']}` and this file reads '
+      '`$_schema`. Read the generator before changing either. $_regenerate',
+    );
+  }
 
-  // An unrecognised from-state is left as movable as it is today.
-  if (fromState == null) return true;
-
-  return permitted[fromState]!.contains(target);
+  return decoded;
 }
 
-/// Every value `orders.delivered_status` names, plus two it does not, so the unrecognised arm is
-/// driven rather than assumed. `-1` and `99` stand in for the literal `'-'` one shipped handler
-/// writes (`Api\ApiController`), which reaches this client as an int or not at all.
-const _columnValues = <int>[0, 1, 2, 3, 4, 5, 6, 7, 8];
-const _offColumnValues = <int>[-1, 99];
+/// The server's verdict for one pair, read out of the artifact.
+///
+/// NOT A COMPUTATION. This used to be a hand-written re-implementation of
+/// `FulfilmentStateMachine`'s three refusal methods and the controller's composition of them; it is
+/// now a lookup, and an absent pair is a hard failure rather than a default.
+bool _serverPermits(int from, int to) {
+  final verdicts = _server['verdicts'];
+
+  if (verdicts is! Map) {
+    throw StateError('$_artifactPath has no `verdicts` map. Regenerate it: $_regenerate');
+  }
+
+  final row = verdicts['$from'];
+
+  if (row is! Map || !row.containsKey('$to')) {
+    throw StateError(
+      'INCOMPLETE SERVER ARTIFACT: no recorded verdict for $from -> $to. The artifact was '
+      'generated against a server that did not know one of these states, or it predates a state '
+      'this test drives. Regenerate it: $_regenerate',
+    );
+  }
+
+  final verdict = row['$to'];
+
+  if (verdict is! bool) {
+    throw StateError('the verdict for $from -> $to is `$verdict`, not a bool. $_regenerate');
+  }
+
+  return verdict;
+}
+
+List<int> _ints(String key) {
+  final value = _server[key];
+
+  if (value is! List) {
+    throw StateError('$_artifactPath has no `$key` list. Regenerate it: $_regenerate');
+  }
+
+  return value.map((dynamic v) => v as int).toList();
+}
+
+/// Every value `orders.delivered_status` names, as the SERVER's matrix keys them -- not a literal.
+List<int> get _columnValues => _ints('column_values');
+
+/// Two values it does not name, so the unrecognised arm is driven rather than assumed. `-1` and
+/// `99` stand in for the literal `'-'` one shipped handler writes (`Api\ApiController`), which
+/// reaches this client as an int or not at all.
+List<int> get _offColumnValues => _ints('off_column_values');
 
 void main() {
+  group('the instrument itself', () {
+    test('the server artifact is present, current in schema, and complete', () {
+      // THE PREMISE TEST THE OLD VERSION COULD NOT HAVE. When the comparison basis was a function
+      // in this file there was nothing to be absent, and that was exactly the weakness: it could
+      // never be missing and could never be stale, because it was never current in the first place.
+      expect(_server['_schema'], _schema);
+      expect(_server['_server_commit'], isNotNull,
+          reason: 'the artifact must record which server commit it was taken from');
+      expect(_columnValues, isNotEmpty);
+      expect(_offColumnValues, isNotEmpty);
+
+      final verdicts = _server['verdicts'] as Map;
+
+      for (final from in <int>[..._columnValues, ..._offColumnValues]) {
+        expect(verdicts.containsKey('$from'), isTrue, reason: 'no verdict row for $from');
+
+        for (final to in _columnValues) {
+          expect((verdicts['$from'] as Map).containsKey('$to'), isTrue,
+              reason: 'no verdict for $from -> $to');
+        }
+      }
+    });
+
+    test('the three public tables this client carries are the server\'s own', () {
+      // The two PRIVATE tables (`_permitted`, `_wordForStatus`) are not compared directly --
+      // comparing ANSWERS rather than tables is the point of this rewrite, and a table comparison
+      // would be one more transcription. These three are public, so they are free to check, and a
+      // disagreement here localises a drift to one line instead of to 99 verdicts.
+      expect(OrderStatusTransitions.terminal.toSet(), _ints('terminal').toSet());
+      expect(OrderStatusTransitions.forwardOnly.toSet(), _ints('forward_only').toSet());
+      expect(OrderStatusTransitions.unwritableTargets.toSet(),
+          _ints('unwritable_targets').toSet());
+    });
+
+    test('the states the server names are the states this client names', () {
+      // `column_values` is the server matrix's own key set. A tenth state added there with no
+      // client-side name would otherwise be invisible: `permits()` would treat it as unrecognised
+      // and the sheet would quietly offer whatever the unrecognised arm allows.
+      expect(_columnValues.toSet(), <int>{0, 1, 2, 3, 4, 5, 6, 7, 8},
+          reason: 'the server has gained or lost a fulfilment state; read '
+              'FulfilmentStateMachine::matrix() and this class together before touching either');
+    });
+  });
+
   group('the predicate is the server\'s', () {
     test('every from x to pair agrees with the server, all 81 of them', () {
       final disagreements = <String>[];
