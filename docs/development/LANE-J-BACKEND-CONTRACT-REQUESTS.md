@@ -11,6 +11,12 @@ already closed by an owner decision whose commit is an ancestor of this branch, 
 version it was re-routed with would destroy a merchant's live payment credentials. Nothing was built
 and nothing is requested there now.
 
+**Item 7 was folded in from the API-contract lane**, which wrote three rows to be carried across
+verbatim because it may read this repository and not write it. One of them closed in this app's
+favour and left a new obligation on the SERVER; one carries a warning that would otherwise have
+become a real client defect built on a correct server; one is a status-code change in the safe
+direction, verified here rather than taken on trust.
+
 **Items 4 and 5 were added later the same day** and are a different kind of entry: item 4 is a
 contract request for which **no client code was written** — the surface is web-only and the
 instruction was to write the shape down rather than guess one — and item 5 is a **stated decision not
@@ -485,3 +491,116 @@ write. If the decision is reopened, the app should also carry the sentence the r
 telling a merchant in their own language that keys are entered in the web panel — but adding that
 sentence to a screen that still cannot write anything would describe a field that is not there, so
 it belongs in the same slice as the endpoint and not before it.
+
+---
+
+## 7 · Folded in from the API-contract lane — three rows this lane did not write, and one warning
+
+Carried across from `docs/development/phase-2/LANE-N-CLIENT-SIDE-FINDINGS-FOR-LANE-J.md` on the
+Laravel side (branch `claude/p-n-apicontract`), which that lane wrote to be folded in verbatim
+because it may read this repository and not write it. **Information, not instructions**, and the
+server half of each is already implemented and tested there. Each row below records what this lane
+verified on the app side rather than restating the server's claim.
+
+### 7.1 · `N-C1` — the 404 ↔ `deviceOnly` row is closed, and the two halves are now coupled through the BODY
+
+That lane went to write this entry against its own server docblock and found the docblock was the
+stale half: the client fix was already here. The app latches
+`NotificationReadSupport.deviceOnly` only when `FailureReason.notFound` arrives **and** the response
+carried no API envelope — `NotificationReadState.supportAfterFailure(..., required carriedApiEnvelope)`,
+fed by `Failure.carriedApiEnvelope` and `apiEnvelopePresent()`. A stale notification id costs one
+row, not a session.
+
+**THE OBLIGATION THIS CREATED ON THE SERVER IS THE PART WORTH CARRYING, AND IT IS NOT ON THE CLIENT
+SIDE TO ENFORCE.** The discriminator is now the body. `MerchantNotificationController::apiMarkRead()`
+answers through `ApiResponser::error(…, 404)`, which emits `{status: 0, …}`; an `abort(404)` or a
+`noContent(404)` in its place would be **the same status code**, would satisfy every status-code
+assertion, and would silently turn server-backed read state off for a whole session in the shipped
+app. That lane pinned it by **reason** across all three of that door's 404 paths, with a positive
+control and a killed `abort(404)` mutant
+(`tests/Contract/NotificationRefusalCarriesTheApiEnvelopeContractTest`).
+
+Worth stating plainly because it cuts against the usual direction of these rows: **a client fix made
+a server behaviour load-bearing that was previously incidental.** Nothing to build here.
+
+### 7.2 · `N-C2` — brand and label are ready on the API. **NOT STARTED CLIENT-SIDE, and one rule must not be guessed at.**
+
+Two new list routes and two optional keys on each of the two product writers:
+
+```
+GET  api/admin/productbrandlist?store_id=<id>   -> [{id,name,slug,logo,status,is_popular}, …]
+GET  api/admin/productlabellist?store_id=<id>   -> [{id,name,slug,status}, …]
+POST api/admin/addproduct     + optional brand_id, label_id
+POST api/admin/updateproduct  + optional brand_id, label_id
+```
+
+An empty catalogue answers `{"status": 1, "data": []}` and is **not** a refusal; a refusal is `403`.
+A disabled brand is listed **with** its `status` rather than hidden, so a picker can show it as
+unavailable instead of silently losing a product's current brand. `product_labels` has no `logo` and
+no `is_popular` column, so the label row is three keys and not five — checked against the table by
+that lane rather than inferred from the brand row.
+
+**The absent / empty / owned / foreign table, which is the difference between an edit and a data
+loss:** a key **absent** keeps the stored value (so an older build cannot blank a brand), **present
+and empty** clears it, **present and owned** stores it, **present and foreign or unparseable**
+refuses the whole save and writes nothing.
+
+> **THE WARNING, AND IT WOULD HAVE BECOME A REAL CLIENT DEFECT BUILT ON A CORRECT SERVER: DO NOT
+> FILTER THE BRAND LIST BY `store_id` CLIENT-SIDE.** `AddProductBrand` stamps
+> `store_id = users.current_store`, which need not equal the `store_id` in the request, so the server
+> vouches a posted id against **every store of the tenant**. **A brand stamped with the merchant's
+> OTHER store is valid.** A client-side filter keyed on one `store_id` would hide brands the merchant
+> owns, and the symptom — a brand that works when posted but never appears in the picker — would read
+> as a server bug and be unreproducible against the API.
+
+Also recorded so a future slice does not try to be clever: "another tenant's" and "does not exist"
+deliberately share one message, so that the door is not an existence oracle over every tenant's brand
+ids. **The client cannot distinguish them and must not try.**
+
+This lane did not build the picker: it was not assigned and is not a parity gap this lane measured.
+The row is here so that whoever does build it starts from the table above rather than from the
+shape of the response.
+
+### 7.3 · `N-C3` — two paths moved 401 → 403, and the direction is the safe one. **VERIFIED: nothing here depends on the 401.**
+
+`GET api/admin/customer/orders` and `GET api/admin/Top_orders` now answer **403** where they
+answered 401 to a fully authenticated **non-merchant** principal — a `Customer` or `DeliveryBoy`
+token, for which `auth()->user()` on the default `web` guard is null. **This removes a 401 and
+introduces none**, which is the direction that matters for this app.
+
+Verified in this repository rather than taken on trust:
+
+- the **only** consumer of a 401 is `NetworkHttps.onUnauthorized`, the global forced logout. No
+  screen, controller or repository treats a 401 from an admin path as "re-authenticate", and
+  **nothing depends on one firing** — grepped for `FailureReason.unauthorized` and for `401` across
+  `lib/`, and every other hit is a docblock recording why a 401 must not be introduced.
+- `FailureReason.unauthorized` already covers 401 and 403 identically, and `failureMessage()`
+  returns the **server's own sentence** for that reason — so the two handlers' existing
+  `onFailure` toasts improve: `getTopOrderData()` showed `failed_to_load_orders` for what was a
+  refusal, and now shows what the server actually said.
+- no merchant token reaches that limb at all, so the shipped app's own behaviour on those two paths
+  is unchanged; what changes is that a non-merchant token stops signing the holder out.
+
+**Not closed and not a client row:** seventeen sibling handlers in the same controller still answer
+401 on the identical limb. Each is a status code a shipped client already sees, so each is the
+owner's. From this side the preference is on the record: **every one of them moving to 403 is a
+strict improvement for this app**, because a 401 on any admin path is a forced logout.
+
+### 7.4 · The notification shapes, verified against the client half rather than assumed
+
+The shapes were sent to this lane from an unmerged branch, with an invitation to say if anything
+disagrees. Checked key by key against what this app already sends and reads; **nothing disagrees**:
+
+| shape | the client half |
+|---|---|
+| `POST notification/mark-as-read` `{store_id:"<id>", notification_id:<int>}` | `NotificationReadState.markOneBody()` — `store_id` a **string**, `notification_id` an **int**, observed on the wire in `notification_read_state_sync_test.dart` |
+| `POST notification/mark-all-as-read` `{store_id:"<id>"}` | `NotificationReadState.markAllBody()` |
+| success `{"status":1,…,"data":{"message":…,"unread_count":<int>}}` | `apiRefused()` reads `status`; `unreadCountIn()` reads `data.unread_count` |
+| 404 `{status:0}` with **no** `unread_count` | the badge keeps its previous value (absence is not a zero), and since this lane's latch fix the session is not degraded |
+| `GET notification` top-level `unread_count`, **not** `count` | `unreadCountIn()` never reads `count`; the server's own fixture (`unread_count` 2 beside `count` 3) is now asserted verbatim in `response_keys_read_test.dart` |
+| `vieworder` `author_name`, empty arrives as `null` never `""` | the reader trims and maps empty to null anyway — a tolerance that is now belt-and-braces rather than load-bearing |
+
+One caution taken as given and already satisfied: **the posted `store_id` is inert on both new
+routes**, and no client behaviour branches on it. `markOneBody`'s docblock already calls it a
+selector and not a credential.
+
