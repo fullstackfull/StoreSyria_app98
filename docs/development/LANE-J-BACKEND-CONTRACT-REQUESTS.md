@@ -6,6 +6,11 @@ detail limb, G9)
 · **Backend read at** `/home/user/syriastore98`, read-only, at the tree of this date. Other lanes are
 changing it concurrently, so every premise below is quoted from source rather than remembered.
 
+**Item 6 is a REPORT BACK rather than a request**: a row routed to this lane turned out to be
+already closed by an owner decision whose commit is an ancestor of this branch, and the narrowed
+version it was re-routed with would destroy a merchant's live payment credentials. Nothing was built
+and nothing is requested there now.
+
 **Items 4 and 5 were added later the same day** and are a different kind of entry: item 4 is a
 contract request for which **no client code was written** — the surface is web-only and the
 instruction was to write the shape down rather than guess one — and item 5 is a **stated decision not
@@ -365,3 +370,118 @@ endpoint returning a short-lived URL to the **server-rendered** document, opened
 viewer or sent to a network printer. One renderer, one authorization door, no barcode drawing in
 Dart, and the merchant gets the same sheet their desktop prints. That is a suggestion for whoever
 picks the row up, not a request.
+
+---
+
+## 6 · `P06-07` — the Flutter gateway editors. **ALREADY CLOSED BY AN OWNER DECISION, AND THE BACKEND MAKES THE NARROWED VERSION DESTRUCTIVE.**
+
+This row was routed to this lane with a narrowed scope: a merchant may enable and disable a gateway
+and set its non-secret configuration from the app, credentials stay web-panel only, and the app says
+plainly where a secret lives rather than hiding the field. The routing message said it was written
+*"from another lane's description and not from the files"*, asked two questions to be checked before
+building, and said: *"if enabling a gateway is inseparable from entering its key in that code —
+report that rather than forcing it."* **This is that report. Nothing was built.** Four findings, in
+the order they decide the question.
+
+### (a) The six files do not exist, and were removed under an owner decision three days ago
+
+`bank_transfer_controller.dart`, `cod_controller.dart`, `stripe_controller.dart`,
+`bank_transfer_screen.dart`, `cod_screen.dart` and `stripe_screen.dart` were deleted on 2026-12-02
+in commit `f2a604b`, which is an **ancestor of this lane's branch** (`git merge-base --is-ancestor`
+confirms it). That commit quotes the decision it executes:
+
+> Owner decision `J50`/`I11`, on `P06-07`: *"Payment gateway credential configuration remains
+> web-only. Do not revive sensitive Flutter gateway editors under the current authentication model.
+> Remove demonstrably dead commented files only after verifying zero live references. Preserve all
+> approved non-credential Flutter functionality."*
+
+It records the same 815 lines the row quotes, measured file by file at **815 live statements: 0**,
+with the reference search over every tracked file in the repository. So the row is not unbuilt for
+want of work — it is **closed**, and the premise it was re-routed on is stale by three days.
+
+### (b) A replacement safeguard exists, and building the narrowed version turns it red
+
+The same commit replaced the file-name guard with `test/security/flutter_gateway_credential_surface_test.dart`,
+aimed at the **capability** rather than at three filenames. Its four guards are: the two
+payment-settings directories hold exactly the one read-only screen and its controller, so a revived
+editor **under any filename** fails; both are LIVE rather than themselves commented out, which is
+the half a deletion of the feature would otherwise satisfy; `getRequest` is the only permitted verb
+on that path, so a write — or a verb nobody has thought of — fails; and the `API` class declares no
+live gateway-credential endpoint.
+
+An enable/disable editor needs a write verb on that path, a second screen in that directory and a
+live endpoint declaration. **Three of the four guards would have to be weakened**, and this lane's
+standing constraints forbid weakening any existing test or safeguard. A routing message is also not
+owner approval and cannot overturn a recorded owner decision. So the engineering answer stops here
+regardless of what follows — but what follows is the reason the decision is *right*, not merely
+binding.
+
+### (c) Question 1, answered NO for Stripe, and destructively rather than by refusal
+
+`DashboardController::StripePayment` is a **whole-payload overwrite**. Read from source (this is a
+source reading, not an executed probe — the handler writes financial configuration and this lane
+does not write that repository):
+
+```php
+$post['publishable_key'] = !empty($request->publishable_key) ? $request->publishable_key : '';
+$post['stripe_secret']   = !empty($request->stripe_secret)   ? $request->stripe_secret   : '';
+
+if ($request->is_stripe_enabled == 'off') {
+    $post['stripe_unfo'] = '';
+    $post['publishable_key'] = '';
+    $post['stripe_secret'] = '';
+}
+```
+
+every key of `$post` then going to `settings` through one
+`insert ... ON DUPLICATE KEY UPDATE value = VALUES(value)`.
+
+So a request that carries `is_stripe_enabled` and **not** the credential does not get refused — it
+**writes the empty string over the merchant's live Stripe keys**, and card payments on their
+storefront stop. The `off` branch blanks them deliberately, so even the *disable* half is
+credential-destroying: a merchant who toggled Stripe off from their phone would have to re-enter
+both keys in the web panel to turn it back on, and nothing in either surface would tell them why.
+
+**That is the sentence the routing message asked for.** Enabling Stripe is not inseparable from
+*entering* the key, but it is inseparable from **overwriting** it, which is worse: the field could be
+hidden exactly as the ruling wants and the harm would still happen, silently, on a screen that
+showed no secret at all.
+
+### (d) Question 2, answered: COD is NOT in the same class, and bank transfer is a third class
+
+| gateway | credential | what the handler writes |
+|---|---|---|
+| COD | **none** | `is_cod_enabled`, `cod_info`, `cod_image` |
+| bank transfer | **no API credential** | `is_bank_transfer_enabled`, `bank_transfer` (the account details **shown to shoppers at checkout** — published information, not a secret), `bank_transfer_image` |
+| Stripe | `publishable_key` + `stripe_secret` | both, blanked when not sent — see (c) |
+
+So all three are not alike, and treating them alike would have been wrong in both directions. **But
+there is a shared hazard that applies to the credential-free two as well, and it is the reason COD is
+not simply deliverable either:** all three handlers `require` `CURRENCY` and `CURRENCY_NAME` and
+write them to `settings` on every save. Those are **store-wide currency settings**, not gateway
+configuration. A COD toggle sent from the app therefore rewrites the store's currency with whatever
+the app happened to be holding — a financial configuration change with nothing to do with cash on
+delivery, and exactly the class of change the escalation rules reserve.
+
+### Requested, if and only if the owner reopens the decision
+
+**Not requested now.** Recorded so that a future slice does not have to re-derive it, and so that
+the client-side workaround is not what gets built instead:
+
+```
+POST api/admin/gateway-enabled      {store_id, gateway: cod|bank_transfer|stripe, enabled: on|off}
+```
+
+One field, no credential, no currency, and — the point — **a partial write that leaves every key it
+does not name exactly as it was**. It would need: operator-first authorization on the existing
+`refuseUnlessMayAdministerStoreSettings()` predicate the three handlers already use; the store
+resolved from the principal through `resolveOwnedStore()` and never from the posted `store_id` alone;
+a refusal that is `403` or HTTP 200 `{status: 0}` and never `401`; and **no blanking branch of any
+kind**, which is the whole difference from the three handlers above.
+
+Until such an endpoint exists, the honest client behaviour is the one the app has today: the
+payment-settings screen **reads** which methods are active (`getActivePaymentMethods`) and offers no
+write. If the decision is reopened, the app should also carry the sentence the ruling asked for —
+telling a merchant in their own language that keys are entered in the web panel — but adding that
+sentence to a screen that still cannot write anything would describe a field that is not there, so
+it belongs in the same slice as the endpoint and not before it.
