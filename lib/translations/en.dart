@@ -1212,4 +1212,55 @@ const Map<String, String> en = {
   "plan_duration_month": "Per Month",
   "plan_duration_year": "Per Year",
   "plan_duration_unavailable": "Duration unavailable",
+
+  // STORE PAYMENT METHOD CONFIGURATION -- the three gateways this app can now set up.
+  // `getActivePaymentMethods` only ever reported which were already on; six configuration
+  // endpoints existed on the admin API and nothing in this app called them, so a merchant with
+  // only a phone could not turn Cash on Delivery on at all.
+  "configure_payment_methods": "Set up a payment method",
+  "configure_payment_methods_subtitle": "Choose how your customers pay you. What you turn on here is what they see at checkout.",
+  "save_changes": "Save changes",
+  "gateway_cod": "Cash on Delivery",
+  "gateway_cod_description": "The customer pays in cash when the order arrives.",
+  "gateway_cod_info_label": "Payment instructions",
+  "gateway_cod_info_hint": "For example: please have the exact amount ready for the courier.",
+  "gateway_bank_transfer": "Bank transfer",
+  "gateway_bank_transfer_description": "The customer transfers the amount to your account before you ship.",
+  "gateway_bank_transfer_info_label": "Your account details",
+  "gateway_bank_transfer_info_hint": "Bank name, account holder, account number or IBAN.",
+  "gateway_stripe": "Stripe",
+  "gateway_stripe_description": "Card payments taken online through Stripe.",
+  "gateway_stripe_info_label": "Note shown at checkout",
+  "gateway_stripe_info_hint": "For example: paid securely by card.",
+  "gateway_accept_this_method": "Accept this payment method",
+  "gateway_charge_currency": "Charged in",
+  "gateway_currency_managed_elsewhere": "Change this in Store language and currencies.",
+  "gateway_currency_not_set": "Not set yet",
+  "gateway_stripe_credentials": "Stripe keys",
+  "gateway_stripe_publishable_key": "Publishable key",
+  "gateway_stripe_publishable_key_hint": "pk_live_...",
+  "gateway_stripe_secret_key": "Secret key",
+  "gateway_stripe_secret_key_hint": "sk_live_...",
+  "gateway_stripe_secret_key_stored": "A key is saved. Leave blank to keep it.",
+  "gateway_stripe_secret_key_note": "Your secret key is never shown again after it is saved. Leave the box empty to keep the saved one, or type a new key to replace it.",
+  "gateway_badge_image": "Method image",
+  "gateway_badge_image_hint": "Optional. Shown next to this method at checkout.",
+  "gateway_choose_image": "Choose an image",
+  "gateway_change_image": "Change the image",
+  "gateway_remove_chosen_image": "Discard the chosen image",
+  "gateway_permission_denied": "You do not have permission to change payment settings.",
+  "gateway_load_failed": "The payment settings could not be loaded.",
+  "gateway_saved": "Payment method saved.",
+  "gateway_save_failed": "The payment method could not be saved.",
+  "gateway_stripe_keys_required": "Enter your Stripe publishable key and secret key before turning Stripe on.",
+  "gateway_currency_missing": "Set your store currency in Store language and currencies first.",
+
+  // REVIEW MODERATION. The storefront publishes a review only while its status is 1, and this app
+  // could show the `visible` / `hidden` pill without being able to move it -- so an abusive review
+  // stayed up and a pending one stayed down until somebody opened a desktop browser.
+  "publish_review": "Publish",
+  "hide_review": "Hide",
+  "please_wait": "Please wait",
+  "review_visibility_updated": "The review's visibility was updated.",
+  "review_visibility_failed": "The review's visibility could not be changed.",
 };

@@ -19,6 +19,9 @@ import '../../new_widgets/convert_to_ago.dart';
 import '../../new_widgets/shimmer.dart';
 import '../../widget/app_dialog.dart';
 import 'package:store_go_app/core/stock/stock_state.dart';
+import 'package:store_go_app/utils/constant.dart';
+import 'package:store_go_app/utils/prefer.dart';
+import 'package:store_go_app/view/widget/common_snak_bar_widget.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final String categoryId;
@@ -1218,15 +1221,77 @@ class _ProductDetailScreenState
                   ),
                 ],
 
+                verticalSpace(10.h),
+
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: borderColor,
+                ),
+
+                verticalSpace(6.h),
+
+                /// MODERATION IS OFFERED ON EVERY REVIEW; EDITING AND DELETING STAY ON THE
+                /// MERCHANT'S OWN.
+                ///
+                /// This block used to open with `if (isMyReview)`, so the ONLY review a merchant
+                /// could act on from this app was one they had written themselves -- and the
+                /// storefront publishes a review only while `status == 1`. An abusive customer
+                /// review therefore stayed up, and a pending one stayed down, until somebody
+                /// opened a desktop browser.
+                ///
+                /// WHY HIDE AND NOT EDIT OR DELETE. The server would allow all three on any review
+                /// of the store, and the other two are the wrong tools: rewriting a customer's
+                /// words and publishing the result under their name is a dishonesty the product
+                /// should not offer, and deleting is irreversible where hiding is not. A hidden
+                /// review is still on the record and can be published again.
+                Row(
+                  children: [
+                    Obx(() {
+                      final bool busy = reviewController
+                          .isModerating(review.id?.toString() ?? '');
+
+                      return _reviewActionButton(
+                        key: Key(
+                          'review-visibility-toggle-${review.id}',
+                        ),
+                        icon: isReviewVisible
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        label: busy
+                            ? 'please_wait'.tr
+                            : isReviewVisible
+                                ? 'hide_review'.tr
+                                : 'publish_review'.tr,
+                        color: isReviewVisible
+                            ? Colors.grey.shade700
+                            : AppColor.themeGreenColor,
+                        onTap: busy
+                            ? null
+                            : () {
+                                if (Prefs.getBool(
+                                      AppConstant.isDemoMode,
+                                    ) ==
+                                    true) {
+                                  commonToast(
+                                    type: AppSnackBarType.info,
+                                    AppConstant.demoString,
+                                  );
+                                  return;
+                                }
+
+                                reviewController.toggleReviewVisibility(
+                                  reviewId: review.id.toString(),
+                                  productId: widget.productId,
+                                );
+                              },
+                      );
+                    }),
+                    const Spacer(),
+                  ],
+                ),
+
                 if (isMyReview) ...[
-                  verticalSpace(10.h),
-
-                  Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: borderColor,
-                  ),
-
                   verticalSpace(6.h),
 
                   Row(
@@ -1314,12 +1379,17 @@ class _ProductDetailScreenState
   // ============================================================
 
   Widget _reviewActionButton({
+    Key? key,
     required IconData icon,
     required String label,
     required Color color,
-    required VoidCallback onTap,
+    /// NULLABLE, so a control with a write in flight is really inert rather than merely looking
+    /// it: `InkWell` with a null `onTap` stops responding AND stops reporting itself as tappable
+    /// to a screen reader, which a no-op closure would not.
+    VoidCallback? onTap,
   }) {
     return InkWell(
+      key: key,
       onTap: onTap,
       borderRadius:
       BorderRadius.circular(20.r),

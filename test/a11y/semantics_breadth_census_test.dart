@@ -122,7 +122,7 @@ bool _carriesSemantics(String rel) {
 
 /// EVERY UI FILE THAT CARRIES AT LEAST ONE SEMANTICS DECISION.
 ///
-/// 62 of 87 as of 2026-12-06, up from 23. Add to this list when a file gains semantics; the
+/// 63 of 88 as of 2026-12-06, up from 23. Add to this list when a file gains semantics; the
 /// test below fails in both directions, so neither a loss nor a gain can go unrecorded.
 const List<String> coveredUiFiles = <String>[
     // `G4`, 2026-12-06. The shared wrapper that answered this census's own open question
@@ -179,6 +179,12 @@ const List<String> coveredUiFiles = <String>[
     'lib/view/screen/product_screen/product_widget.dart',
     'lib/view/screen/product_screen/products_screen.dart',
     'lib/view/screen/profile_screen/profile_screen.dart',
+    // The payment gateway configuration form. Its `MergeSemantics` makes the enable switch
+    // read with the name and explanation beside it -- a `CupertinoSwitch` announces
+    // "switch, off" and nothing else on its own, on the one control that decides whether the
+    // shop takes this kind of money -- and its refusal / not-yet-configured banner is a
+    // `liveRegion`, so the reason the save control is absent is heard rather than only seen.
+    'lib/view/screen/setting_screen/payment_setting_screen/payment_gateway_config_screen.dart',
     'lib/view/screen/setting_screen/store_info_screen.dart',
     'lib/view/screen/statistics_screen/statistics_screen_widget.dart',
     'lib/view/screen/wallet/wallet_screen.dart',

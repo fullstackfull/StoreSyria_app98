@@ -1,4 +1,5 @@
 import 'package:store_go_app/network/network.dart';
+import 'package:store_go_app/network/result.dart';
 import 'package:store_go_app/utils/base_api.dart';
 import 'package:store_go_app/utils/prefer.dart';
 
@@ -16,15 +17,22 @@ class ReviewRepository {
     return response;
   }
 
-  // changeReviewStatus(int reviewId) async {
-  //   String endPoint = API.reviewStatusUrl;
-  //   var response = await NetworkHttps.postRequest(
-  //       endPoint, {
-  //         "store_id": Prefs.getStoreID(),
-  //         'id': reviewId,
-  //       });
-  //   return response;
-  // }
+  /// Publish or hide one review -- `POST api/admin/reviewstatus`.
+  ///
+  /// A TOGGLE AND NOT A SETTER: the handler reads the stored `status` and writes the other value,
+  /// so there is no state field to send and the caller re-reads the list rather than predicting
+  /// the result.
+  ///
+  /// `store_id` IS SENT because the handler takes it: it resolves the store through
+  /// `resolveOwnedStore()`, authorises the caller against the RESOLVED store, and only then looks
+  /// the review up with `where('store_id', $store->id)` -- so the id selects among the caller's own
+  /// stores rather than standing in for a tenant check.
+  Future<Result<Map<String, dynamic>>> changeReviewStatus(String reviewId) async {
+    return await NetworkHttps.postRequest(API.reviewStatusUrl, <String, dynamic>{
+      'store_id': Prefs.getStoreID(),
+      'id': reviewId,
+    });
+  }
 
   deleteReviewData(String reviewId) async {
     String endPoint = API.deleteReviewUrl + reviewId;
