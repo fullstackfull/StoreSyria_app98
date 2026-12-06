@@ -35,8 +35,16 @@ class _NotificationScreenState extends State<NotificationScreen> with AutomaticK
       if (_isFirstLoad) {
         _isFirstLoad = false;
         await notificationController.getNotifications();
-        notificationController.markAllAsRead();
-        // لا تحدد الكل كمقروء تلقائياً
+        /* P02-K12 -- THE AUTOMATIC `markAllAsRead()` THAT WAS HERE IS GONE, and the comment
+           that stood beside it is the whole argument: it read "do not mark everything read
+           automatically" and sat one line BELOW the call that did exactly that.
+
+           While read state was device-local bookkeeping the call was close to harmless. It is
+           not harmless now: it would write `is_read` for every row the moment the inbox opens,
+           destroying the one fact this screen exists to carry -- WHICH OF THESE HAVE I NOT
+           SEEN -- before the merchant could read it, and once the server records that fact it
+           would destroy it on the web panel and on every other device too. The merchant keeps
+           the capability deliberately, through the control in the bar above. */
       }
     });
   }
@@ -194,39 +202,61 @@ class _NotificationScreenState extends State<NotificationScreen> with AutomaticK
       ),
       actions: [
         Obx(() {
-          // إظهار الزر فقط إذا كانت هناك إشعارات غير مضغوطة
-          final hasUntapped = notificationController.notificationList.any(
-                (n) => !notificationController.isNotificationTapped(n.id ?? -1),
-          );
+          /* P02-K12 -- THE CONTROL IS NOW OFFERED ON THE FACT IT ACTS ON.
+             It used to appear whenever some card was un-TAPPED -- a device-local flag -- while
+             its copy says "Mark All Read" in both languages. So on a fresh install with every
+             row already read it offered to do something there was nothing to do, and on a
+             second device it reappeared for rows this merchant had read on the first. It is now
+             shown when something is UNREAD, which is the fact its words name. */
+          final hasUnread = notificationController.notificationList
+              .any((n) => n.isRead != true);
 
-          if (!hasUntapped) return SizedBox();
+          if (!hasUnread) return SizedBox();
 
           final accent = isDark ? DarkThemeColor.cText : AppColor.blueColor;
+          final busy = notificationController.isMarkingRead.value;
 
           return Padding(
             padding: EdgeInsetsDirectional.only(end: 12.w),
-            child: Material(
-              color: AppColor.blueColor.withValues(alpha: isDark ? 0.18 : 0.1),
-              borderRadius: BorderRadius.circular(20.r),
-              child: InkWell(
+            child: Semantics(
+              button: true,
+              enabled: !busy,
+              label: "mark_all_read_action".tr,
+              child: Material(
+                color: AppColor.blueColor.withValues(alpha: isDark ? 0.18 : 0.1),
                 borderRadius: BorderRadius.circular(20.r),
-                onTap: () {
-                  // فقط يجعل الإشعارات تبدو مضغوطة بصرياً
-                  // لا يؤثر على حالة القراءة أو عداد الجرس
-                  notificationController.markAllAsTapped();
-                },
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.done_all_rounded, size: 16.sp, color: accent),
-                      SizedBox(width: 6.w),
-                      Text(
-                        "mark_all_tapped".tr,
-                        style: pMedium12.copyWith(color: accent),
-                      ),
-                    ],
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20.r),
+                  onTap: busy
+                      ? null
+                      : () {
+                          /* BOTH, and in this order. `markAllAsRead` is the fact -- it writes
+                             `is_read` through the server so the web panel and a second device
+                             agree. `markAllAsTapped` is this screen's own dimming, which has
+                             its own persisted set and its own tests; leaving it out would mark
+                             every card read and still draw them all as un-visited. */
+                          notificationController.markAllAsRead();
+                          notificationController.markAllAsTapped();
+                        },
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        /* The icon is decorative: the Semantics above already names the
+                           control, and an unexcluded glyph is read out as a second,
+                           meaningless node right after it. */
+                        ExcludeSemantics(
+                          child: Icon(Icons.done_all_rounded,
+                              size: 16.sp, color: accent),
+                        ),
+                        SizedBox(width: 6.w),
+                        Text(
+                          "mark_all_tapped".tr,
+                          style: pMedium12.copyWith(color: accent),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -239,13 +269,20 @@ class _NotificationScreenState extends State<NotificationScreen> with AutomaticK
 
   Widget _buildNotificationCard(NotificationData notification, bool isDark) {
     final isOrderNotif = notification.referenceType == 'order';
-    final isRead = notification.isRead == true;
     final typeColor = _getTypeColor(notification.type);
 
-    // 👆 نستخدم tappedNotificationIds للتحكم في المظهر البصري فقط
-    // بينما is_read يتحكم في عداد الجرس كما هو
+    // 👆 tappedNotificationIds drives this card's DIMMING -- "you opened this one, on this
+    // device". `is_read` drives the unread dot and the badge, and it is the server's fact.
     return Obx(() {
       final isTapped = notificationController.isNotificationTapped(notification.id ?? -1);
+
+      /* P02-K12 -- READ STATE IS ASKED OF THE CONTROLLER, FROM INSIDE THIS `Obx`, AND THAT IS
+         LOAD-BEARING. It used to be computed from the `NotificationData` this method was handed,
+         above the `Obx`, so nothing re-read it when the row changed: measured, the list held
+         `[true, true, null]` after a mark and this card still drew its unread dot. The defect
+         could not show while the dot came from `isNotificationTapped`, which reads an `RxSet`
+         inside this same closure. */
+      final isRead = notificationController.isNotificationRead(notification.id);
 
       final cardBg = isTapped
           ? _cardColor(isDark)
@@ -334,19 +371,39 @@ class _NotificationScreenState extends State<NotificationScreen> with AutomaticK
                                       ),
                                     ),
                                     SizedBox(width: 8.w),
-                                    if (!isTapped)
-                                      Container(
-                                        width: 9.w,
-                                        height: 9.w,
-                                        decoration: BoxDecoration(
-                                          color: typeColor,
-                                          shape: BoxShape.circle,
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: typeColor.withValues(alpha: 0.4),
-                                              blurRadius: 6,
-                                            ),
-                                          ],
+                                    /* P02-K12 -- THE DOT NOW MEANS UNREAD, AND IT DID NOT BEFORE.
+                                       It was drawn from `!isTapped`, a flag in this device's
+                                       `Prefs`, so a merchant who had read a notification on
+                                       their other phone saw it marked new here, and a reinstall
+                                       made every notification new again. `is_read` is the fact
+                                       the web panel's bell counts and the one the server owns,
+                                       so it is the one this dot reports.
+
+                                       THE DIMMING STAYS ON `isTapped` deliberately. That is a
+                                       different statement -- "you opened this one, here" -- and
+                                       it is what gives the tap instant feedback on a server
+                                       that does not record read state yet.
+
+                                       AND IT CARRIES A NAME. A 9dp coloured circle is the whole
+                                       of the unread signal, and a screen reader was told
+                                       nothing about it at all: an unread notification and a
+                                       read one read out identically. */
+                                    if (!isRead)
+                                      Semantics(
+                                        label: 'notification_unread'.tr,
+                                        child: Container(
+                                          width: 9.w,
+                                          height: 9.w,
+                                          decoration: BoxDecoration(
+                                            color: typeColor,
+                                            shape: BoxShape.circle,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: typeColor.withValues(alpha: 0.4),
+                                                blurRadius: 6,
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                   ],

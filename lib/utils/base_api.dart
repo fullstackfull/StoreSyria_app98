@@ -86,6 +86,31 @@ class API {
   static String fcmTokenUrl = '/store/fcm-token';
   static String notificationUrl = '/notification';
 
+  // P02-K12 -- WRITING THE MERCHANT'S NOTIFICATION READ STATE BACK.
+  //
+  // `store_notifications.is_read` is already on the wire (the list handler
+  // paginates whole models) and `NotificationData.isRead` already parses it,
+  // but this app had no way to WRITE it: every tap was a device-local lie that
+  // the next refresh undid. See `core/model/notification_read_state.dart`.
+  //
+  // SINGULAR `notification`, MATCHING THIS APP'S OWN LIST PATH, AND THE PLURAL
+  // IS NOT AVAILABLE. `api/admin/notifications/mark-as-read` and
+  // `notifications/mark-all-as-read` already exist inside the same admin route
+  // group, bound to `DeliveryBoyNotificationController` -- a different
+  // principal's notifications on a different table. Declaring either of those
+  // paths again would REPLACE the courier's route rather than add one, which
+  // CLAUDE.md records as a live hazard ("later route declarations replace
+  // earlier ones for the same method+URI, silently dropping the earlier
+  // middleware"). So the merchant's writers take the singular prefix the
+  // merchant's own reader already uses.
+  //
+  // DECLARED HERE AND NOT AS LITERALS IN THE REPOSITORY, which is the lesson
+  // the order endpoints below record: a path written inline is outside repo A's
+  // generated manifest, so a server-side rename passes CI and 404s on every
+  // installed phone.
+  static String notificationMarkReadUrl = '/notification/mark-as-read';
+  static String notificationMarkAllReadUrl = '/notification/mark-all-as-read';
+
   // new
   static String customersUrl = '/customerlist';
   static String addCustomerUrl = '/AddCustomer';

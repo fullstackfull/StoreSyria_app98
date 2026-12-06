@@ -112,6 +112,8 @@ void main() {
     'logoutUrl': '/adminlogout',
     'loyaltySettingUrl': '/loyalitysetting',
     'myPlanUrl': '/indexAllPlan',
+    'notificationMarkAllReadUrl': '/notification/mark-all-as-read',
+    'notificationMarkReadUrl': '/notification/mark-as-read',
     'notificationUrl': '/notification',
     'orderListUrl': '/orderlist',
     'paymentTypesUrl': '/getActivePaymentMethods',
@@ -237,6 +239,8 @@ void main() {
     'logoutUrl': API.logoutUrl,
     'loyaltySettingUrl': API.loyaltySettingUrl,
     'myPlanUrl': API.myPlanUrl,
+    'notificationMarkAllReadUrl': API.notificationMarkAllReadUrl,
+    'notificationMarkReadUrl': API.notificationMarkReadUrl,
     'notificationUrl': API.notificationUrl,
     'orderListUrl': API.orderListUrl,
     'paymentTypesUrl': API.paymentTypesUrl,
@@ -740,9 +744,27 @@ void main() {
       // from `/orders/update-status` and from `/orders/fulfilment-stage`, which
       // is what keeps a partially shipped order reporting a `delivered_status`
       // every installed copy of this app already understands.
-      expect(expectedEndpoints.length, 89);
+      //
+      // 89 -> 91 on 2026-12-06 [`P02-K12`]. THE DELTA:
+      //   notificationMarkReadUrl     /notification/mark-as-read      POST, api/admin
+      //   notificationMarkAllReadUrl  /notification/mark-all-as-read  POST, api/admin
+      //
+      // The merchant's notification read state, written back. SINGULAR
+      // `notification`, matching this app's own list path, and the plural is
+      // not available: `api/admin/notifications/mark-as-read` and
+      // `notifications/mark-all-as-read` already exist in the same route group
+      // bound to `DeliveryBoyNotificationController` -- a different principal's
+      // notifications on a different table -- and re-declaring either path
+      // would REPLACE the courier's route rather than add one.
+      //
+      // TWO endpoints and not one, for the reason the shipment pair records:
+      // marking one row read and marking a whole store's rows read are
+      // different writes. The second cannot be a loop over the first on the
+      // client, because the list holds one page of twenty and the fact is about
+      // every row the caller may read.
+      expect(expectedEndpoints.length, 91);
       expect(expectedFragments.length, 18);
-      expect((published['endpoints'] as Map).length, 89);
+      expect((published['endpoints'] as Map).length, 91);
       expect((published['fragments'] as Map).length, 18);
     });
   });

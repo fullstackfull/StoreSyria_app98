@@ -58,6 +58,8 @@
     "logoutUrl": "/adminlogout",
     "loyaltySettingUrl": "/loyalitysetting",
     "myPlanUrl": "/indexAllPlan",
+    "notificationMarkAllReadUrl": "/notification/mark-all-as-read",
+    "notificationMarkReadUrl": "/notification/mark-as-read",
     "notificationUrl": "/notification",
     "orderListUrl": "/orderlist",
     "paymentTypesUrl": "/getActivePaymentMethods",
@@ -153,6 +155,9 @@
     ],
     "customer/orders": [
       "ledger"
+    ],
+    "notification": [
+      "unread_count"
     ]
   }
 }

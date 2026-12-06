@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:store_go_app/core/model/customer_model.dart';
 import 'package:store_go_app/core/model/customer_orders_model.dart';
 import 'package:store_go_app/core/model/order_detail_model.dart';
+import 'package:store_go_app/core/model/notification_read_state.dart';
 import 'package:store_go_app/core/model/order_model.dart';
 
 import '../support/source_tree.dart';
@@ -53,7 +54,15 @@ void main() {
     test('the published list is the one this file checks', () {
       final d = declared();
 
-      expect(d.keys.toSet(), <String>{'orderlist', 'vieworder', 'customerlist', 'customer/orders'},
+      expect(
+          d.keys.toSet(),
+          <String>{
+            'orderlist',
+            'vieworder',
+            'customerlist',
+            'customer/orders',
+            'notification',
+          },
           reason: 'an endpoint was added to or removed from `response_keys_read` without a case '
               'below. Every published key must be parsed through its real model here, or the '
               'list becomes a derived record that nothing checks.');
@@ -79,11 +88,17 @@ void main() {
         //
         // The figure is a DECLARATION that moves with the declaration beside it, not a
         // measurement of the tree: adding a key without adding a case below is what it refuses.
-        29,
+        // 29 -> 30 on 2026-12-06 [`P02-K12`]: `unread_count` on `notification`. The absence
+        // rule is the reason it belongs in THIS file rather than only in the endpoint
+        // manifest: the key is additive, so a server that has not been widened sends no
+        // `unread_count` at all, and a reader that treated that absence as 0 would clear
+        // the merchant's badge on every refresh.
+        30,
         reason: 'the count is stated so a silent addition cannot pass. 7 -> 17 (P04-FL-03, ten '
             'cod_* keys), 7 -> 12 (P04-RET-02, five return_window_* keys) and 7 -> 14 (INV-008, '
             'seven shipment_* keys) were declared independently on three branches; 29 is all '
-            'three, re-checked by running this case on the merged tree.',
+            'three, re-checked by running this case on the merged tree. 29 -> 30 adds '
+            '`unread_count` on `notification` (P02-K12).',
       );
     });
 
@@ -356,6 +371,71 @@ void main() {
       });
 
       expect(unusable.returnWindowDaysLeft, isNull);
+    });
+
+    /// `notification` — the unread badge (`P02-K12`).
+    ///
+    /// THE SERVER DOES NOT SEND THIS KEY YET, and that is exactly why it is published here rather
+    /// than only waited for. `Api\DashboardController::noti()` answers `{status, data: <paginator>,
+    /// count}`, where `count` is the TOTAL number of rows the caller may read; the app subtracts a
+    /// device-local `last_notification_count` from it to guess at an unread figure, which is a
+    /// different quantity from the web panel's bell and can never agree with a second device.
+    /// `unread_count` is the additive key that replaces the guess.
+    ///
+    /// ABSENCE MUST NOT READ AS ZERO, and that is the half this case has teeth for. A reader that
+    /// took a missing key as `0` would clear the badge on the first refresh against every server
+    /// that has not been widened — the dishonesty this app removed from the dashboard once, where
+    /// a withheld figure was being drawn as `0`. So the reader answers `null` for absence and the
+    /// controller keeps its previous count.
+    test('notification: unread_count survives, and its absence is not a zero', () {
+      expect(declared()['notification'], <String>['unread_count']);
+
+      expect(
+        NotificationReadState.unreadCountIn(<String, dynamic>{
+          'status': true,
+          'count': 42,
+          'unread_count': 7,
+        }),
+        7,
+      );
+
+      // Nested, which is where the `ApiResponser` envelope of the two write endpoints puts it.
+      expect(
+        NotificationReadState.unreadCountIn(<String, dynamic>{
+          'status': 1,
+          'data': <String, dynamic>{'message': 'ok', 'unread_count': 0},
+        }),
+        0,
+      );
+
+      // A JSON string, which is what a Laravel accessor or a re-decoded payload can produce.
+      expect(
+        NotificationReadState.unreadCountIn(<String, dynamic>{'unread_count': '3'}),
+        3,
+      );
+
+      // THE TEETH: a server that has not been widened sends `count` and no `unread_count`, and
+      // the answer must be null — not 0, and not the total.
+      expect(
+        NotificationReadState.unreadCountIn(<String, dynamic>{'status': true, 'count': 42}),
+        isNull,
+        reason: 'an absent unread_count read as a number would either clear the badge or report '
+            'the total row count as unread',
+      );
+
+      // Shapes that are not a figure at all: a negative, a non-numeric string, a null, and a
+      // body that is not a map.
+      for (final body in <dynamic>[
+        <String, dynamic>{'unread_count': -1},
+        <String, dynamic>{'unread_count': 'many'},
+        <String, dynamic>{'unread_count': null},
+        <dynamic>[],
+        'ok',
+        null,
+      ]) {
+        expect(NotificationReadState.unreadCountIn(body), isNull,
+            reason: 'unreadCountIn must refuse $body rather than invent a badge from it');
+      }
     });
 
     /// THE TEETH. Every case above would still pass if the model ignored the key and something

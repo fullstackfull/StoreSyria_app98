@@ -375,6 +375,14 @@ const Map<String, String> en = {
   "no_notifications": "No Notifications",
   "notifications": "Notifications",
   "mark_all_tapped": "Mark All Read",
+  // P02-K12. The spoken name of the control whose visible label is
+  // `mark_all_tapped` above. The visible words are two; a screen-reader user who
+  // lands on an icon-plus-label chip hears only what the Semantics names, so this
+  // says what the control DOES rather than repeating its caption.
+  "mark_all_read_action": "Mark all notifications as read",
+  // P02-K12. Read out for the unread dot, which is the whole of the unread signal on
+  // a notification card and carried no name at all.
+  "notification_unread": "Unread",
   "view_order": "View Order",
   "update_order_status": "Update Order Status",
   "status_note": "Status Note",

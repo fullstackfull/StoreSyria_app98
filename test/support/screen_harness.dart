@@ -335,12 +335,28 @@ class ApiStub {
   /// True when at least one request's path contained [pathFragment].
   bool sawRequestFor(String pathFragment) => calls.any((call) => call.contains(pathFragment));
 
+  /// Called for every intercepted request with its path and its raw BODY, before any rule is
+  /// matched. Null by default, so every existing caller is unaffected.
+  ///
+  /// WHY THE BODY NEEDS ITS OWN HOOK. [calls] records method and URL, which is enough to prove a
+  /// request happened and which endpoint it hit. It is not enough for a write, where the keys and
+  /// values sent ARE the contract — and a client built against an endpoint the server does not
+  /// have yet is nothing but that contract. `P02-K12`'s notification read-state writers are the
+  /// first use: `NotificationReadState.markOneBody` is the one place their body is spelled, and a
+  /// test that could not read the body could only check that some POST went somewhere.
+  ///
+  /// A HOOK RATHER THAN A SECOND LIST, so this adds no state to the hundred-odd files that use
+  /// this harness and nothing to reset between cases.
+  void Function(String path, String body)? onRequest;
+
   http.Client client() => MockClient((request) async {
         calls.add(
           request.url.query.isEmpty
               ? '${request.method} ${request.url.path}'
               : '${request.method} ${request.url.path}?${request.url.query}',
         );
+
+        onRequest?.call(request.url.path, request.body);
 
         for (final rule in _rules) {
           if (request.url.path.contains(rule.pathFragment) ||

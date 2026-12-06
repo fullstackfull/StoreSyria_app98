@@ -356,6 +356,8 @@ const Map<String, String> ar = {
   "no_notifications": "لا توجد إشعارات",
   "notifications": "الإشعارات",
   "mark_all_tapped": "تحديد الكل كمقروء",
+  "mark_all_read_action": "تحديد كل الإشعارات كمقروءة",
+  "notification_unread": "غير مقروء",
   "view_order": "عرض الطلب",
   "update_order_status": "تحديث حالة الطلب",
   "status_note": "ملاحظة الحالة",

@@ -1,7 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
+import 'package:store_go_app/config/repository/notification_repository.dart';
 import 'package:store_go_app/core/model/notification_model.dart';
+import 'package:store_go_app/core/model/notification_read_state.dart';
 import 'package:store_go_app/network/network.dart';
+import 'package:store_go_app/network/result.dart';
 import 'package:store_go_app/utils/base_api.dart';
 import 'package:store_go_app/utils/prefer.dart';
 import 'package:store_go_app/core/controller/home_controller/cahe.dart';
@@ -24,6 +27,34 @@ class NotificationController extends GetxController
   RxInt unreadCount = 0.obs;
   NotificationModelData? notificationData;
   int? lastSavedCount;
+
+  /// P02-K12. The two mark-as-read writers.
+  ///
+  /// A field rather than a `Get.find`, so a test can substitute one without a
+  /// container: this controller is constructed directly by several widget
+  /// tests.
+  NotificationRepository notificationRepository = NotificationRepository();
+
+  /// P02-K12. Whether the server behind this session records read state.
+  ///
+  /// Starts [NotificationReadSupport.unknown] and is settled by the first
+  /// write. It is NOT persisted: a merchant's app can be pointed at a server
+  /// that gains the endpoint between launches, and a cached "absent" would
+  /// keep the feature off for ever after one 404.
+  NotificationReadSupport readSupport = NotificationReadSupport.unknown;
+
+  /// P02-K12. Set while a read-state write is in flight, so the mark-all
+  /// control can show it and a second tap cannot race the first.
+  RxBool isMarkingRead = false.obs;
+
+  /// P02-K12. The server's own unread figure when it reports one.
+  ///
+  /// NULL MEANS THE SERVER DID NOT SAY, not zero. While it is null the device
+  /// heuristic in [_calculateUnreadCount] keeps running exactly as it did
+  /// before this slice; once a figure arrives it is authoritative, because it
+  /// counts `is_read = false` rows across the whole table rather than the
+  /// twenty this page happens to hold.
+  int? serverUnreadCount;
 
 
   final RxSet<int> tappedNotificationIds = <int>{}.obs;
@@ -48,7 +79,10 @@ class NotificationController extends GetxController
       notificationData = model.data;
       notificationList.value = notificationData?.data ?? [];
 
-      _calculateUnreadCount(model.count ?? 0);
+      _applyUnreadCount(
+        total: model.count ?? 0,
+        authoritative: NotificationReadState.unreadCountIn(cached),
+      );
 
       notificationList.refresh();
     } catch (_) {
@@ -91,7 +125,10 @@ class NotificationController extends GetxController
           notificationList.value = notificationData?.data ?? [];
           
           // حساب الإشعارات غير المقروءة بناءً على المنطق الجديد
-          _calculateUnreadCount(model.count ?? 0);
+          _applyUnreadCount(
+            total: model.count ?? 0,
+            authoritative: NotificationReadState.unreadCountIn(data),
+          );
           
           notificationList.refresh();
           update();
@@ -120,6 +157,33 @@ class NotificationController extends GetxController
   }
 
   int? notificationModelCount;
+
+  /// P02-K12 — the unread badge, from the SERVER when the server says, and from the device
+  /// heuristic when it does not.
+  ///
+  /// THE TWO ANSWER DIFFERENT QUESTIONS AND ONLY ONE OF THEM IS "UNREAD". `_calculateUnreadCount`
+  /// subtracts a device-local `last_notification_count` from the TOTAL number of rows the caller
+  /// may see, so it reports *how many rows have appeared since this device last looked* — which is
+  /// not the quantity the web panel's bell shows, cannot agree with a second device, and resets to
+  /// zero whenever the total falls. It is kept, unchanged, as the answer for a server that has not
+  /// been widened yet.
+  ///
+  /// `authoritative` IS `unread_count`, an additive key on the list response, and `null` means the
+  /// response did not carry it. Treating absence as `0` would clear a merchant's badge on the first
+  /// refresh against every server that has not been widened — the dishonesty this app already
+  /// removed from the dashboard once, where a withheld figure was being drawn as `0`.
+  void _applyUnreadCount({required int total, required int? authoritative}) {
+    notificationModelCount = total;
+    serverUnreadCount = authoritative;
+
+    if (authoritative != null) {
+      unreadCount.value = authoritative;
+      AppLog.d('🔔 عدد غير المقروء من السيرفر: $authoritative');
+      return;
+    }
+
+    _calculateUnreadCount(total);
+  }
 
   /// 🧮 حساب عدد الإشعارات غير المقروءة
   void _calculateUnreadCount(int currentCount) {
@@ -182,6 +246,30 @@ class NotificationController extends GetxController
     }
   }
 
+  /// P02-K12 — IS THIS NOTIFICATION READ? Asked of the LIST, so an `Obx` that calls this repaints
+  /// when read state changes.
+  ///
+  /// THIS EXISTS BECAUSE A CORRECT MODEL CHANGE DID NOT REACH THE SCREEN, measured rather than
+  /// predicted. `_buildNotificationCard` computed its read flag from the `NotificationData` it was
+  /// handed, OUTSIDE the `Obx` it then returns — so after `markAsRead` the list held
+  /// `[true, true, null]` and the card still drew its unread dot. It had never shown while the dot
+  /// was drawn from `isNotificationTapped`, because that reads `tappedNotificationIds`, an `RxSet`,
+  /// from inside the same `Obx`; moving the dot onto the authoritative fact exposed it.
+  ///
+  /// `length` AND `[]` ARE BOTH GOING THROUGH THE Rx VALUE GETTER on purpose. An `Iterable` walk
+  /// over an `RxList` is not guaranteed to report a read, and a dependency that is not registered
+  /// fails exactly the way this did: silently, with correct data behind a stale frame.
+  bool isNotificationRead(int? id) {
+    if (id == null) return false;
+
+    for (int i = 0; i < notificationList.length; i++) {
+      final row = notificationList[i];
+      if (row.id == id) return row.isRead == true;
+    }
+
+    return false;
+  }
+
   /// ✅ هل تم الضغط على هذا الإشعار مسبقاً؟
   bool isNotificationTapped(int notificationId) {
     return tappedNotificationIds.contains(notificationId);
@@ -198,41 +286,158 @@ class NotificationController extends GetxController
     AppLog.d('✅ تم تحديد جميع الإشعارات كمضغوطة بصرياً');
   }
 
-  /// ✅ تحديد إشعار كمقروء
+  /// ✅ تحديد إشعار كمقروء — P02-K12: OPTIMISTICALLY, THEN ON THE SERVER.
+  ///
+  /// WHAT THIS USED TO DO AND WHY IT WAS A DEFECT RATHER THAN A LIMITATION. It set
+  /// `isRead = true` in the list, decremented the badge, and made no request. `is_read` is a
+  /// column the server owns and the web panel writes, so the next `getNotifications()` — a
+  /// pull-to-refresh, a store switch, the next cold start — read `false` back and every
+  /// notification the merchant had read became unread again. Nothing in the suite could see it:
+  /// the mutation is correct, the state is correct, and the fact is simply never sent.
+  ///
+  /// THE ORDER IS OPTIMISTIC-FIRST ON PURPOSE. The merchant is tapping a card and navigating away
+  /// from it in the same gesture (`notification_screen.dart` pushes the order detail from this same
+  /// `onTap`), so waiting for a round trip before changing the card would show them a card that
+  /// looks unread as it slides off the screen. The write is then reconciled: a refusal rolls the
+  /// card back, which is the half that makes the optimism honest.
+  ///
+  /// A `notFound` ANSWER IS NOT A REFUSAL. It means this build is pointed at a server without the
+  /// endpoint, so the optimistic update STAYS — identical to the behaviour before this slice —
+  /// [readSupport] latches to [NotificationReadSupport.deviceOnly] and nothing is attempted again
+  /// this session. Every other failure keeps the update too, because a tap lost to a dropped
+  /// connection is not evidence that the server said no; only an explicit refusal rolls back.
   Future<void> markAsRead(int notificationId) async {
+    final int index = notificationList.indexWhere((n) => n.id == notificationId);
+    if (index == -1) return;
+
+    final bool wasRead = notificationList[index].isRead == true;
+    if (wasRead) return;
+
+    final int previousUnread = unreadCount.value;
+
+    notificationList[index].isRead = true;
+    notificationList.refresh();
+    if (unreadCount.value > 0) unreadCount.value--;
+
+    if (readSupport == NotificationReadSupport.deviceOnly) return;
+
     try {
-      int index = notificationList.indexWhere((n) => n.id == notificationId);
-      if (index != -1) {
-        notificationList[index].isRead = true;
-        notificationList.refresh();
-        
-        if (unreadCount.value > 0) {
-          unreadCount.value--;
-        }
-      }
+      final result = await notificationRepository.markAsRead(notificationId);
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            _rollBackRead(index: index, previousUnread: previousUnread);
+            readSupport = NotificationReadSupport.serverBacked;
+            AppLog.d('⛔ السيرفر رفض تحديد الإشعار كمقروء: ${apiMessage(data)}');
+            return;
+          }
+
+          readSupport = NotificationReadSupport.serverBacked;
+          _adoptServerUnreadCount(data);
+        },
+        onFailure: (reason, message, errors) {
+          readSupport = NotificationReadState.supportAfterFailure(readSupport, reason);
+          AppLog.d('❌ فشل تحديد الإشعار كمقروء على السيرفر: $message');
+        },
+      );
     } catch (e) {
       AppLog.d('❌ استثناء في تحديد الإشعار كمقروء: $e');
     }
   }
 
-  /// ✅ تحديد جميع الإشعارات كمقروءة
+  /// Puts one card back the way it was, after a server refusal.
+  void _rollBackRead({required int index, required int previousUnread}) {
+    if (index < 0 || index >= notificationList.length) return;
+
+    notificationList[index].isRead = false;
+    notificationList.refresh();
+    unreadCount.value = previousUnread;
+  }
+
+  /// ✅ تحديد جميع الإشعارات كمقروءة — P02-K12: on the server, for every row, not just this page.
+  ///
+  /// THE SCOPE IS THE WHOLE STORE AND THAT IS WHY IT CANNOT BE A LOOP OVER [notificationList].
+  /// The list holds one page of twenty. A merchant with sixty unread rows who "marked all read"
+  /// against a client-side loop would have forty left, and the badge — once the server reports a
+  /// real `unread_count` — would say so immediately after the control claimed otherwise. One
+  /// request, scoped server-side to the rows this caller may read.
+  ///
+  /// THE OPTIMISTIC UPDATE IS REVERSIBLE HERE TOO: the ids that were unread are remembered, so a
+  /// refusal restores exactly those and no others.
   Future<void> markAllAsRead() async {
+    if (isMarkingRead.value) return;
+
+    final List<int> wereUnread = <int>[
+      for (int i = 0; i < notificationList.length; i++)
+        if (notificationList[i].isRead != true) i,
+    ];
+
+    /* NOTHING UNREAD IS NOTHING TO WRITE. Without this the inbox posted on every open, because
+       the screen used to call this writer from `initState` -- and it would still post whenever a
+       merchant tapped the control twice. A write with no subject is not harmless either: it would
+       move `readSupport` to `serverBacked` off a request that proved nothing about the rows. */
+    if (wereUnread.isEmpty) return;
+
+    final int previousUnread = unreadCount.value;
+    final int currentTotal =
+        notificationModelCount ?? notificationData?.total ?? notificationList.length;
+
+    for (final i in wereUnread) {
+      notificationList[i].isRead = true;
+    }
+    notificationList.refresh();
+
+    // The device heuristic's bookkeeping, kept because it is what answers while
+    // `serverUnreadCount` is null. Harmless once the server reports a figure: the next
+    // `_applyUnreadCount` overwrites the badge from the server's own number.
+    lastSavedCount = currentTotal;
+    _saveLastSavedCount(currentTotal);
+    unreadCount.value = 0;
+
+    if (readSupport == NotificationReadSupport.deviceOnly) return;
+
+    isMarkingRead.value = true;
+
     try {
-      for (var notification in notificationList) {
-        notification.isRead = true;
-      }
-      notificationList.refresh();
-      
-      // تصفير العداد وحفظ العدد الحالي
-      int currentTotal = notificationModelCount ?? notificationData?.total ?? notificationList.length;
-      lastSavedCount = currentTotal;
-      _saveLastSavedCount(currentTotal);
-      unreadCount.value = 0;
-      
-      AppLog.d('✅ تم تحديد جميع الإشعارات كمقروءة');
+      final result = await notificationRepository.markAllAsRead();
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            for (final i in wereUnread) {
+              if (i < notificationList.length) notificationList[i].isRead = false;
+            }
+            notificationList.refresh();
+            unreadCount.value = previousUnread;
+            readSupport = NotificationReadSupport.serverBacked;
+            AppLog.d('⛔ السيرفر رفض تحديد الكل كمقروء: ${apiMessage(data)}');
+            return;
+          }
+
+          readSupport = NotificationReadSupport.serverBacked;
+          _adoptServerUnreadCount(data);
+        },
+        onFailure: (reason, message, errors) {
+          readSupport = NotificationReadState.supportAfterFailure(readSupport, reason);
+          AppLog.d('❌ فشل تحديد الكل كمقروء على السيرفر: $message');
+        },
+      );
     } catch (e) {
       AppLog.d('❌ استثناء في تحديد جميع الإشعارات كمقروءة: $e');
     }
+
+    isMarkingRead.value = false;
+  }
+
+  /// Takes the server's `unread_count` when the response carries one, and leaves the badge alone
+  /// when it does not — the same absence rule [_applyUnreadCount] applies on the read path.
+  void _adoptServerUnreadCount(dynamic body) {
+    final reported = NotificationReadState.unreadCountIn(body);
+    if (reported == null) return;
+
+    serverUnreadCount = reported;
+    unreadCount.value = reported;
   }
 
   /// 🔄 تحديث العداد عند وصول إشعار جديد (من FCM)
