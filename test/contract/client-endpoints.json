@@ -156,6 +156,9 @@
     "customerlist": [
       "ledger"
     ],
+    "Top_orders": [
+      "order_source"
+    ],
     "customer/orders": [
       "ledger",
       "order_source"

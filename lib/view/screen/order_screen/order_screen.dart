@@ -442,6 +442,9 @@ class _OrderScreenState extends State<OrderScreen>
                                               .trim(),
                                       primaryBadgeLabel: order.deliveredStatus,
                                       secondaryBadgeLabel: order.paymentStatus,
+                                      // P02-K8 / G8. The strip was the one surface left silent:
+                                      // the list card below it drew the chip for the same order.
+                                      orderSource: order.orderSource,
                                       onTap: () {
                                         Get.to(
                                           () => OrderDetailScreen(

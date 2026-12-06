@@ -91,14 +91,48 @@ void main() {
       }
     });
 
-    testWidgets('a source the server does not define shows no chip either', (
+    /// CHANGED 2026-12-06, and visibly: this asserted `find.text('marketplace')` is
+    /// `findsNothing`, i.e. that an unrecognised source drew NO CHIP AT ALL.
+    ///
+    /// WHY IT CHANGED. The server declares SIX sources and this client knew three: `phone` and
+    /// `chat` (`ORD-007`) and `import` (`DATA-007`) each answered null here, so for three real,
+    /// recorded sources the card drew nothing — indistinguishable from an order that predates the
+    /// column, and invisible to every test in both repositories. The three labels are added, and
+    /// the rule is changed as well so that the NEXT source added server-side degrades to a chip
+    /// showing the machine word rather than to silence. Somebody files a chip reading `zid`;
+    /// nobody files a blank space.
+    ///
+    /// THE OLD RULE'S PRINCIPLE IS KEPT. It read *"the client must not name a source its server
+    /// half does not define"* — and the word drawn below IS the server's own stored value, so this
+    /// client still names nothing of its own. What it must never do is INVENT a category, which
+    /// the next case still pins: a genuinely absent source draws nothing.
+    testWidgets('a source this client does not recognise is echoed, not swallowed', (
       tester,
     ) async {
       await tester.pumpWidget(host((c) => card(c, source: 'marketplace')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Storefront'), findsNothing);
-      expect(find.text('marketplace'), findsNothing);
+      expect(find.text('Storefront'), findsNothing,
+          reason: 'an unrecognised source must not be presented as a recognised one');
+      expect(find.text('marketplace'), findsOneWidget);
+    });
+
+    /// THE THREE THE SERVER ADDED AND THIS CLIENT COULD NOT NAME, now named.
+    testWidgets('the three sources added after this file was written are named', (
+      tester,
+    ) async {
+      for (final pair in const <List<String>>[
+        <String>['phone', 'Taken by phone'],
+        <String>['chat', 'Taken in chat'],
+        <String>['import', 'Imported history'],
+      ]) {
+        await tester.pumpWidget(host((c) => card(c, source: pair[0])));
+        await tester.pumpAndSettle();
+
+        expect(find.text(pair[1]), findsOneWidget,
+            reason: '`${pair[0]}` is a real `Order::SOURCES` value and drew a blank space here '
+                'for a fortnight');
+      }
     });
   });
 

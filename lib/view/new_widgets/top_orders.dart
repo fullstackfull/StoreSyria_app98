@@ -17,6 +17,13 @@ Widget topOrderCardWidget({
   int? primaryBadgeLabel,
   String? secondaryBadgeLabel,
   String? deliveryBoyName,
+  /// P02-K8 / parity gap G8 — the raw `orders.order_source` value, or null.
+  ///
+  /// THE SAME CHIP AS THE LIST CARD'S, from the same helper, for the reason the detail screen
+  /// records: a lookalike is how two surfaces drift apart. Drawn only when
+  /// `OrderSource.labelFor` answers, so an order that predates the column shows nothing rather
+  /// than an invented category — the web's own `@if ($ssSource !== null)` rule.
+  String? orderSource,
   VoidCallback? onTap,
 }) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -162,21 +169,41 @@ Widget topOrderCardWidget({
           SizedBox(height: 14.h),
 
 
-          /// ================= DATE =================
-
-          Align(
-            // P2-07 RTL: the date reads from the start of the card, not the left.
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              date,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w500,
-                color: subTextColor,
+          /// ================= DATE + SOURCE =================
+          //
+          // THE CHIP SHARES THE DATE'S ROW RATHER THAN TAKING ONE OF ITS OWN. This card is 260w
+          // inside a horizontal strip and already carries four rows; a fifth would push its
+          // height past the list card beside it. The date keeps the START side -- `Expanded` and
+          // `EdgeInsetsDirectional`, so a right-to-left card reads the same way -- and the chip
+          // takes the END, where the eye lands last and where nothing else sits.
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  date,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.start,
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w500,
+                    color: subTextColor,
+                  ),
+                ),
               ),
-            ),
+              if (OrderSource.labelFor(orderSource) != null) ...[
+                SizedBox(width: 8.w),
+                orderSourceChip(
+                  label: OrderSource.labelFor(orderSource)!,
+                  // THE SAME TWO COLOURS THE LIST CARD HANDS IT, read off this card's own theme
+                  // branch above rather than hard-coded: `textColor` for the ink and
+                  // `subTextColor` for the tint. `order_source_chip_contrast_test.dart` measures
+                  // the pair, so a third colour here would be a second thing to measure.
+                  ink: textColor,
+                  tint: subTextColor,
+                ),
+              ],
+            ],
           ),
         ],
       ),

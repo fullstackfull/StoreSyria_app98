@@ -7,6 +7,7 @@ import 'package:store_go_app/core/model/customer_orders_model.dart';
 import 'package:store_go_app/core/model/order_bundle_line.dart';
 import 'package:store_go_app/core/model/order_detail_model.dart';
 import 'package:store_go_app/core/model/notification_read_state.dart';
+import 'package:store_go_app/core/model/top_order_model.dart';
 import 'package:store_go_app/core/model/order_model.dart';
 
 import '../support/source_tree.dart';
@@ -61,6 +62,7 @@ void main() {
             'orderlist',
             'vieworder',
             'customerlist',
+            'Top_orders',
             'customer/orders',
             'notification',
           },
@@ -108,14 +110,21 @@ void main() {
         // screens printed nothing for every bundle ever bought. The key is conditional on
         // the server side, set only when the line has one, so it is absent on every order
         // written before the feature and this client renders those lines unchanged.
-        34,
+        // 34 -> 35 on 2026-12-06 [`P02-K8` G8, third surface]. `order_source` on each
+        // `Top_orders` row. The server carries it there as well, and `TopOrderItem.fromJson`
+        // listed ten keys without it -- so the compact card drew nothing while the LIST CARD
+        // DIRECTLY BELOW IT on the same screen drew the chip for the same order. Two cards on
+        // one screen disagreeing is worse than an absence a merchant could read as a limit of
+        // the app, which is why this entry is its own path rather than folded into `orderlist`.
+        35,
         reason: 'the count is stated so a silent addition cannot pass. 7 -> 17 (P04-FL-03, ten '
             'cod_* keys), 7 -> 12 (P04-RET-02, five return_window_* keys) and 7 -> 14 (INV-008, '
             'seven shipment_* keys) were declared independently on three branches; 29 is all '
             'three, re-checked by running this case on the merged tree. 29 -> 30 adds '
             '`unread_count` on `notification` (P02-K12); 30 -> 33 adds `order_source` on '
             '`vieworder` and `customer/orders` and `author_name` on a note (P02-K8); '
-            '33 -> 34 adds `bundle` on a vieworder product line (J62).',
+            '33 -> 34 adds `bundle` on a vieworder product line (J62); 34 -> 35 adds '
+            '`order_source` on a Top_orders row (P02-K8 G8).',
       );
     });
 
@@ -480,6 +489,32 @@ void main() {
     /// that has not been widened — the dishonesty this app removed from the dashboard once, where
     /// a withheld figure was being drawn as `0`. So the reader answers `null` for absence and the
     /// controller keeps its previous count.
+    /// `Top_orders` — the top-orders strip's own chip (P02-K8 / G8, third surface).
+    ///
+    /// PARSED THROUGH `TopOrderItem` AND THEN THROUGH `toOrderData()`, because the strip renders
+    /// the converted object: a key parsed and then dropped in the conversion is the same defect
+    /// one layer down, and that conversion is where every other key of this row already travels.
+    test('Top_orders: order_source survives TopOrderItem and its conversion', () {
+      expect(declared()['Top_orders'], <String>['order_source']);
+
+      final item = TopOrderItem.fromJson(<String, dynamic>{
+        'id': 7,
+        'order_number': 'TOP-7',
+        'order_source': 'phone',
+      });
+
+      expect(item.orderSource, 'phone',
+          reason: 'the app no longer reads `order_source` on a top-orders row, so the strip '
+              'cannot draw the chip and the published dependency is false');
+      expect(item.toOrderData().orderSource, 'phone');
+
+      // THE TEETH: a row without the key must not acquire one.
+      final legacy = TopOrderItem.fromJson(<String, dynamic>{'id': 8, 'order_number': 'TOP-8'});
+
+      expect(legacy.orderSource, isNull);
+      expect(legacy.toOrderData().orderSource, isNull);
+    });
+
     test('notification: unread_count survives, and its absence is not a zero', () {
       expect(declared()['notification'], <String>['unread_count']);
 
@@ -530,6 +565,20 @@ void main() {
       expect(
         NotificationReadState.unreadCountIn(
             <String, dynamic>{'unread_count': 2, 'unread': 9}),
+        2,
+      );
+
+      // THE SERVER'S OWN ASSERTED FIXTURE, verbatim: `unread_count` 2 beside `count` 3. The two
+      // are pinned apart on that side precisely so they cannot be confused, and the pairing
+      // matters because `count` is the LARGER of the two here -- a reader that took `count` would
+      // over-report the badge rather than under-report it, which looks like unread mail rather
+      // than like a bug.
+      expect(
+        NotificationReadState.unreadCountIn(<String, dynamic>{
+          'status': true,
+          'unread_count': 2,
+          'count': 3,
+        }),
         2,
       );
 
