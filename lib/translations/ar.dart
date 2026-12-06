@@ -180,6 +180,7 @@ const Map<String, String> ar = {
   // `resources/lang/ar.json` في مستودع الخادم لا مُترجمة من جديد. لا يوجد
   // مفتاح رابع: الطلب الذي لا يحمل مصدرًا مُسجَّلًا أقدم من العمود نفسه،
   // فيُعرض غياب المصدر غيابًا كما تفعل بطاقة الويب.
+  'note_by': 'بواسطة @name',
   'order_source_pos': 'نقطة البيع',
   'order_source_manual': 'مُدخَل يدوياً',
   'order_source_storefront': 'واجهة المتجر',

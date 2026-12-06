@@ -229,6 +229,55 @@ void main() {
       expect(c.notificationList[1].isRead, isTrue);
     });
 
+    /// A 403 IS A REFUSAL AND MUST REACH THE MERCHANT, not only the log.
+    ///
+    /// `MerchantNotificationController` gates each notification TYPE on its own permission, so a
+    /// staff member can legitimately be refused a row they can see. That refusal is a 403 — it
+    /// arrives as [FailureReason.unauthorized], NOT through `apiRefused`, which only sees the
+    /// HTTP-200-plus-`status: 0` shape. Left to the log it is the "empty success" this
+    /// repository's own `denial_not_empty_success_test.dart` refuses, and that census is what
+    /// caught this handler: the merchant would tap, watch the dot clear, and find it back on the
+    /// next refresh with nothing said.
+    test('a 403 rolls the card back and says so in the server\'s words', () async {
+      final api = ApiStub()
+        ..on(
+          '/notification/mark-as-read',
+          <String, Object?>{'message': 'Only a manager may clear order notifications.'},
+          status: 403,
+        );
+      final c = controllerWith(<Map<String, Object?>>[
+        row(11, isRead: false),
+        row(12, isRead: false),
+      ]);
+
+      await runWithApi(api, () => c.markAsRead(11));
+
+      expect(c.notificationList.first.isRead, isFalse);
+      expect(c.unreadCount.value, 2);
+      expect(c.readSupport, NotificationReadSupport.unknown,
+          reason: 'a 403 says the caller may not, not that the endpoint is missing -- only a 404 '
+              'latches deviceOnly');
+    });
+
+    /// The same rule on the store-wide writer, restoring exactly the rows that were unread.
+    test('a 403 on mark-all restores exactly the rows that were unread', () async {
+      final api = ApiStub()
+        ..on('/notification/mark-all-as-read', <String, Object?>{'message': 'no'}, status: 403);
+      final c = controllerWith(<Map<String, Object?>>[
+        row(11, isRead: false),
+        row(12, isRead: true),
+        row(13, isRead: false),
+      ]);
+
+      await runWithApi(api, c.markAllAsRead);
+
+      expect(
+        c.notificationList.map((n) => n.isRead).toList(),
+        <bool?>[false, true, false],
+      );
+      expect(c.unreadCount.value, 2);
+    });
+
     /// A dropped connection is NOT an absence: the feature must not switch itself off for a
     /// merchant on a bad train.
     test('a transport failure leaves the support level alone', () async {

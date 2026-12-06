@@ -133,6 +133,17 @@ Map<String, dynamic> orderDetailResponse({
   String? returnWindowClosesOn,
   int? returnWindowDaysLeft,
   bool returnWindowOpen = false,
+
+  /// `P02-K8` / parity gap `G8`. WHICH PATH CREATED THE ORDER, and the default is **omit the
+  /// key**, for the reason [cod] gives one block up: no server sends it yet, the chip it draws is
+  /// new pixels in the header, and defaulting it on would move every golden and every capture in
+  /// the suite as a side effect of a fixture edit. Omitting it is also the real shape of an order
+  /// older than the column, so the default drives the honest-absence path.
+  String? orderSource,
+
+  /// `P02-K8` / parity gap `G9`. The order's notes, defaulted to the EMPTY list this fixture has
+  /// always sent -- so the notes section keeps the empty state every existing capture shows.
+  List<Map<String, dynamic>>? notes,
 }) =>
     {
       'status': 1,
@@ -209,7 +220,8 @@ Map<String, dynamic> orderDetailResponse({
         'final_price': _money(total),
         'amountstring': '$currencySymbol $total',
         'coupon_info': couponInfo,
-        'notes': const <Map<String, dynamic>>[],
+        if (orderSource != null) 'order_source': orderSource,
+        'notes': notes ?? const <Map<String, dynamic>>[],
         'note': null,
         'note_type': null,
         'return': null,

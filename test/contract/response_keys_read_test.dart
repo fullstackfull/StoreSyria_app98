@@ -93,12 +93,20 @@ void main() {
         // manifest: the key is additive, so a server that has not been widened sends no
         // `unread_count` at all, and a reader that treated that absence as 0 would clear
         // the merchant's badge on every refresh.
-        30,
+        // 30 -> 33 on 2026-12-06 [`P02-K8`, G8's detail limb and G9]. `order_source` on
+        // `vieworder` and on `customer/orders` -- ONE key on the server, because both
+        // responses are built from `Order::order_detail()`, and two entries here because
+        // this block is keyed by the path a reader diffs -- plus `author_name` on each
+        // `notes` row of `vieworder`. All three are additive and NONE is sent yet, which
+        // is exactly why they are published: a reader on the server side needs the list
+        // of fields this client is built to render, not only the ones it already gets.
+        33,
         reason: 'the count is stated so a silent addition cannot pass. 7 -> 17 (P04-FL-03, ten '
             'cod_* keys), 7 -> 12 (P04-RET-02, five return_window_* keys) and 7 -> 14 (INV-008, '
             'seven shipment_* keys) were declared independently on three branches; 29 is all '
             'three, re-checked by running this case on the merged tree. 29 -> 30 adds '
-            '`unread_count` on `notification` (P02-K12).',
+            '`unread_count` on `notification` (P02-K12); 30 -> 33 adds `order_source` on '
+            '`vieworder` and `customer/orders` and `author_name` on a note (P02-K8).',
       );
     });
 
@@ -122,6 +130,8 @@ void main() {
     /// panel (`INV-008`'s).
     test('vieworder: the four fulfilment keys survive OrderDetailData.fromJson', () {
       expect(declared()['vieworder'], <String>[
+        'order_source',
+        'author_name',
         'fulfilment_stage',
         'fulfilment_stage_label',
         'fulfilment_picked_at',
@@ -289,7 +299,11 @@ void main() {
     /// published dependency and the eight are asserted through it.
     test('the ledger object survives both customer models', () {
       expect(declared()['customerlist'], <String>['ledger']);
-      expect(declared()['customer/orders'], <String>['ledger']);
+      // `contains` rather than equality on this one: `customer/orders` now publishes a second,
+      // unrelated dependency (`order_source`, P02-K8), and this case is about the LEDGER. The
+      // whole-list assertion for that path lives with the case that owns the other key, so one
+      // path's two dependencies are each asserted by whoever declared them.
+      expect(declared()['customer/orders'], contains('ledger'));
 
       final ledger = <String, dynamic>{
         'available': true,
@@ -373,6 +387,75 @@ void main() {
       expect(unusable.returnWindowDaysLeft, isNull);
     });
 
+    /// `vieworder` and `customer/orders` — the order-source chip's two remaining surfaces, and
+    /// the note author (`P02-K8`, parity gaps `G8` and `G9`).
+    ///
+    /// NONE OF THESE THREE KEYS IS SENT BY THE SERVER TODAY, and publishing them is the point.
+    /// G8's list limb closed because `DashboardController::OrderList` paginates whole `Order`
+    /// models; the detail screen and a customer's order history are both built from
+    /// `Order::order_detail()`, an explicit key list that does not carry the column — so ONE
+    /// additive key in the two handlers' own enrichment blocks lights both, and `author_name`
+    /// on each `notes` row closes G9.
+    ///
+    /// THE CLIENT IS BUILT AGAINST THEM AND DRAWS NOTHING WITHOUT THEM, which is the same
+    /// rendering an order older than the column gets. So this file is the one place a server-side
+    /// reader can see what this client will render the moment the keys exist.
+    test('vieworder: order_source and a note author survive their models', () {
+      final detail = OrderDetailData.fromJson(<String, dynamic>{
+        'id': 1,
+        'order_source': 'manual',
+        'notes': <Object?>[
+          <String, dynamic>{
+            'id': 9,
+            'note': 'Customer asked for a later delivery',
+            'note_type': 'private_note',
+            'created_at': '2026-12-01 09:00:00',
+            'author_name': 'ليلى حداد',
+          },
+          <String, dynamic>{
+            'id': 10,
+            'note': 'Order created',
+            'status': 'Order Created',
+            'created_at': '2026-12-01 08:00:00',
+          },
+        ],
+      });
+
+      expect(detail.orderSource, 'manual',
+          reason: 'the detail screen no longer reads `order_source`, so G8 stays open on two '
+              'surfaces rather than one');
+      expect(detail.notes?.first.authorName, 'ليلى حداد');
+
+      // THE ABSENCE, in the same list rather than a separate fixture: a generated "Order
+      // created" note carries no author and must come back null, so the card draws no line at
+      // all for it. An empty string is an absence too.
+      expect(detail.notes?[1].authorName, isNull);
+      expect(
+        OrderDetailData.fromJson(<String, dynamic>{
+          'id': 1,
+          'notes': <Object?>[
+            <String, dynamic>{'id': 11, 'note': 'x', 'author_name': '   '},
+          ],
+        }).notes?.first.authorName,
+        isNull,
+        reason: 'a blank author would make the card draw "by" with nothing after it',
+      );
+    });
+
+    /// The third G8 surface, on its own response and its own model.
+    test('customer/orders: order_source survives CustomerOrder.fromJson', () {
+      expect(declared()['customer/orders'], <String>['ledger', 'order_source']);
+
+      final order = CustomerOrder.fromJson(<String, dynamic>{
+        'id': 5,
+        'order_id': 'SS-5',
+        'order_source': 'storefront',
+      });
+
+      expect(order.orderSource, 'storefront');
+      expect(order.toJson()['order_source'], 'storefront');
+    });
+
     /// `notification` — the unread badge (`P02-K12`).
     ///
     /// THE SERVER DOES NOT SEND THIS KEY YET, and that is exactly why it is published here rather
@@ -445,7 +528,10 @@ void main() {
     test('each key really is the source, so a default cannot stand in for it', () {
       expect(OrderData.fromJson(<String, dynamic>{'id': 1}).orderSource, isNull);
 
+      expect(CustomerOrder.fromJson(<String, dynamic>{'id': 1}).orderSource, isNull);
+
       final bare = OrderDetailData.fromJson(<String, dynamic>{'id': 1});
+      expect(bare.orderSource, isNull);
       expect(bare.fulfilmentStage, isNull);
       expect(bare.fulfilmentStageLabel, isNull);
       expect(bare.fulfilmentPickedAt, isNull);

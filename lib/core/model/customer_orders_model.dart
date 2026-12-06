@@ -285,6 +285,16 @@ class CustomerOrder {
   int? orderStatus;
   String? orderStatusMessage;
 
+  /// `P02-K8` / parity gap `G8` — WHICH PATH CREATED THIS ORDER, in a customer's order history.
+  ///
+  /// The third of G8's four surfaces. These rows are built by the server from
+  /// `Order::order_detail()`, the SAME builder behind `api/admin/vieworder`, so this surface and
+  /// the order detail are blocked on and unblocked by one additive key rather than two.
+  ///
+  /// Null until the server sends it, and null for an order older than the column — one rendering
+  /// for both, which is the honest absence the list card already applies.
+  String? orderSource;
+
   String? paymentStatus;
   String? paymentReceipt;
 
@@ -397,6 +407,9 @@ class CustomerOrder {
 
     orderStatusMessage =
         json['order_status_message']?.toString();
+
+    // `P02-K8` / `G8`.
+    orderSource = json['order_source']?.toString();
 
     paymentStatus =
         json['payment_status']?.toString();
@@ -528,6 +541,7 @@ class CustomerOrder {
       'order_status_text': orderStatusText,
       'order_status': orderStatus,
       'order_status_message': orderStatusMessage,
+      'order_source': orderSource,
       'payment_status': paymentStatus,
       'payment_receipt': paymentReceipt,
       'deliveryboy_id': deliveryboyId,

@@ -132,6 +132,26 @@ class OrderDetailData {
   /// being quietly corrected.
   ShipmentPosition shipments = ShipmentPosition.empty();
 
+  /// `P02-K8` / parity gap `G8` — WHICH PATH CREATED THIS ORDER, on the DETAIL screen.
+  ///
+  /// The raw `orders.order_source` value, or null. The order LIST has carried it since `G8`'s
+  /// first limb closed; the detail screen could not show it because `Order::order_detail()` — the
+  /// shared builder behind this response, the storefront's order detail AND the merchant web
+  /// order page — does not carry the column, and widening it would put a merchant-only fact on a
+  /// shopper's own order.
+  ///
+  /// THIS READS AN ADDITIVE KEY THE SERVER DOES NOT SEND YET, set in the handler beside `notes`,
+  /// `currency_code` and ORD-008's `fulfilment_*` keys, which are that handler's own precedent for
+  /// enriching the admin payload locally. Until it does, this is null and the chip is not drawn —
+  /// which is the same honest absence an order older than the column gets, and exactly what the
+  /// screen does today.
+  ///
+  /// THE NAVIGATION WORKAROUND IS STILL REFUSED. `OrderDetailScreen` is reachable from four
+  /// places and only the order list holds the value, so passing it through `Get.to` would show a
+  /// source for an order opened one way and none for the same order opened another. Reading it
+  /// from the response has none of that: every entry point gets the same answer.
+  String? orderSource;
+
   OrderDetailData(
       {this.id,
       this.isGuest,
@@ -248,6 +268,10 @@ class OrderDetailData {
     // driver that hands back a DateTime, or from a re-decoded payload -- as something else. The
     // four reads are null-safe by construction, because an order with no stage recorded has
     // `fulfilment_stage: "not_started"` and two explicit nulls.
+    // `P02-K8` / `G8`. The same `?.toString()` posture as the four below: the column is a short
+    // string on the server, and a client that casts is a client that throws on a payload shape it
+    // did not expect.
+    orderSource = json['order_source']?.toString();
     fulfilmentStage = json['fulfilment_stage']?.toString();
     fulfilmentStageLabel = json['fulfilment_stage_label']?.toString();
     fulfilmentPickedAt = json['fulfilment_picked_at']?.toString();
@@ -337,6 +361,7 @@ class OrderDetailData {
     // `unnecessary_this` fires on all 75 of them, and CI ratchets the informational-issue count at
     // a ceiling that may fall and never rise -- so writing these four in the surrounding style
     // would have pushed the build from 248 to 252 and failed it. Measured, both ways.
+    data['order_source'] = orderSource;
     data['fulfilment_stage'] = fulfilmentStage;
     data['fulfilment_stage_label'] = fulfilmentStageLabel;
     data['fulfilment_picked_at'] = fulfilmentPickedAt;
@@ -519,6 +544,26 @@ class Note {
   String? createdAt;
   String? updatedAt;
 
+  /// `P02-K8` / parity gap `G9` — WHO WROTE THIS NOTE, resolved by the server.
+  ///
+  /// The merchant web order page names the author of every note; this app named none. The fact is
+  /// captured — `order_notes.created_by` is written by both human writers, the web form and this
+  /// app's own `AddOrderNote` — but it reaches no response, so the app shows a wall of
+  /// unattributed notes on an order several people may have touched.
+  ///
+  /// IT CANNOT BE COMPUTED HERE, which is why this is a key and not a lookup. The web resolves it
+  /// through `OrderNote::authorNameFor(?User $viewer)`: a name only when `created_by` is set, the
+  /// user still exists, AND the author is inside the viewer's tenant or the viewer is the platform
+  /// operator. This app holds no user table and no tenant map, and the one guess available — the
+  /// name of whoever is reading the screen — is the exact defect the web removed and now guards
+  /// against.
+  ///
+  /// NULL IS AN ABSENCE AND MUST BE DRAWN AS ONE. Four kinds of note legitimately carry no author:
+  /// notes older than the column, system notes, the generated "Order created" notes, and notes
+  /// whose author the server declines to name. The card draws no line at all for those rather than
+  /// inventing a word, which is what the web partial does behind `@if ($ssNoteAuthor !== null)`.
+  String? authorName;
+
   Note({
     this.id,
     this.orderId,
@@ -528,6 +573,7 @@ class Note {
     this.status,
     this.createdAt,
     this.updatedAt,
+    this.authorName,
   });
 
   Note.fromJson(Map<String, dynamic> json) {
@@ -539,6 +585,10 @@ class Note {
     status = json['status'];
     createdAt = json['created_at'];
     updatedAt = json['updated_at'];
+    // `G9`. Blank is an absence too: a server that sends `""` for a user whose name is empty must
+    // not make the card draw "by " with nothing after it.
+    final rawAuthor = json['author_name']?.toString().trim();
+    authorName = (rawAuthor == null || rawAuthor.isEmpty) ? null : rawAuthor;
   }
 
   Map<String, dynamic> toJson() {
@@ -551,6 +601,11 @@ class Note {
     data['status'] = this.status;
     data['created_at'] = this.createdAt;
     data['updated_at'] = this.updatedAt;
+    // WITHOUT `this.`, unlike the eight lines above it, for the reason `OrderDetailData`'s
+    // own `toJson` records: `unnecessary_this` fires on every one of them and CI ratchets
+    // the informational count at a ceiling that may fall and never rise, so writing this
+    // line in the surrounding style pushes the build over it. Measured, both ways.
+    data['author_name'] = authorName;
     return data;
   }
 }

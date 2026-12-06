@@ -16,7 +16,9 @@ import '../../../core/model/fulfilment_stage.dart';
 import '../../../core/model/return_window.dart';
 import '../../../core/model/order_detail_model.dart';
 import '../../../core/model/order_shipment.dart';
+import '../../../core/model/order_source.dart';
 import '../../new_widgets/customer_contact.dart';
+import '../../new_widgets/top_orders.dart' show orderSourceChip;
 import '../../new_widgets/delivery_boy_bottom_sheet.dart';
 import '../../new_widgets/order_shipment_bottom_sheet.dart';
 import '../../new_widgets/order_status_badge.dart';
@@ -501,6 +503,33 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         ),
                       ],
                     ),
+
+                    /* `P02-K8` / parity gap `G8` -- WHICH PATH CREATED THIS ORDER, on the DETAIL
+                       screen. The merchant web names it on both its order board and its order
+                       page; this app named it on the list and nowhere else, so the same fact
+                       appeared and disappeared as the merchant moved one tap deeper.
+
+                       THE SAME CHIP AS THE LIST CARD'S, not a lookalike. `orderSourceChip` carries
+                       the measured contrast pair (14.10:1 light, 11.25:1 dark) and the vocabulary
+                       comes from `OrderSource.labelFor`, which is the server's own naming rule --
+                       so the two surfaces cannot drift into two words for one thing.
+
+                       AN ABSENT SOURCE COSTS NOTHING: no chip, no spacing, nothing. That covers
+                       an order older than the column AND a server that does not send the key yet,
+                       which is the same rendering and deliberately so. The server defines no
+                       `SOURCE_UNKNOWN`, and a chip reading "Unknown" would present an absence as
+                       a record. */
+                    if (OrderSource.labelFor(detail.orderSource) != null) ...[
+                      SizedBox(height: 7.h),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: orderSourceChip(
+                          label: OrderSource.labelFor(detail.orderSource)!,
+                          ink: primaryText,
+                          tint: secondaryText,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -3257,17 +3286,49 @@ class _NoteCard extends StatelessWidget {
                       ),
                     ),
                     SizedBox(height: 3.h),
-                    Text(
-                      dateFormatted(
-                        date: note.createdAt ?? '',
-                        formatType: formatForDateTime(
-                          FormatType.dateTime,
+                    /* `P02-K8` / parity gap `G9` -- WHO WROTE THIS NOTE.
+                       The merchant web order page names the author of every note and this app
+                       named none, so an order several people had touched read as a wall of
+                       anonymous text. The name shares the timestamp's slot and its exact style
+                       because they are the same kind of metadata -- which is the web's own
+                       arrangement, where the two sit in one class.
+
+                       AN ABSENCE DRAWS NOTHING: no separator, no spacing and no invented word.
+                       Four kinds of note legitimately have no author (older than the column,
+                       system notes, the generated "Order created" notes, and notes whose author
+                       the server declines to name across a tenant), and the web partial renders
+                       exactly nothing for them.
+
+                       `Wrap` RATHER THAN A `Row` WITH AN ELLIPSIS: a long Arabic name on a narrow
+                       phone moves to a second line instead of being clipped to nothing, and
+                       `Wrap` lays out along the ambient `Directionality`, so the name follows the
+                       date on the correct side in both languages without a second code path. */
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6.w,
+                      runSpacing: 2.h,
+                      children: [
+                        Text(
+                          dateFormatted(
+                            date: note.createdAt ?? '',
+                            formatType: formatForDateTime(
+                              FormatType.dateTime,
+                            ),
+                          ),
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: secondaryText,
+                          ),
                         ),
-                      ),
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        color: secondaryText,
-                      ),
+                        if (note.authorName != null)
+                          Text(
+                            'note_by'.trParams({'name': note.authorName!}),
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: secondaryText,
+                            ),
+                          ),
+                      ],
                     ),
                   ],
                 ),

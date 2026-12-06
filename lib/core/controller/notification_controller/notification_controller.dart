@@ -10,6 +10,7 @@ import 'package:store_go_app/utils/prefer.dart';
 import 'package:store_go_app/core/controller/home_controller/cahe.dart';
 import 'package:store_go_app/core/controller/home_controller/store_change_service.dart';
 import 'package:store_go_app/utils/app_log.dart';
+import 'package:store_go_app/view/widget/common_snak_bar_widget.dart';
 
 class NotificationController extends GetxController
     with WidgetsBindingObserver
@@ -338,7 +339,9 @@ class NotificationController extends GetxController
         },
         onFailure: (reason, message, errors) {
           readSupport = NotificationReadState.supportAfterFailure(readSupport, reason);
-          AppLog.d('❌ فشل تحديد الإشعار كمقروء على السيرفر: $message');
+          _reportReadWriteFailure(reason, message, () {
+            _rollBackRead(index: index, previousUnread: previousUnread);
+          });
         },
       );
     } catch (e) {
@@ -420,7 +423,13 @@ class NotificationController extends GetxController
         },
         onFailure: (reason, message, errors) {
           readSupport = NotificationReadState.supportAfterFailure(readSupport, reason);
-          AppLog.d('❌ فشل تحديد الكل كمقروء على السيرفر: $message');
+          _reportReadWriteFailure(reason, message, () {
+            for (final i in wereUnread) {
+              if (i < notificationList.length) notificationList[i].isRead = false;
+            }
+            notificationList.refresh();
+            unreadCount.value = previousUnread;
+          });
         },
       );
     } catch (e) {
@@ -428,6 +437,39 @@ class NotificationController extends GetxController
     }
 
     isMarkingRead.value = false;
+  }
+
+  /// P02-K12 — WHAT A FAILED READ-STATE WRITE DOES, and the three cases are genuinely different.
+  ///
+  /// THE PERMISSION CASE IS THE ONE THAT MUST BE VISIBLE. `MerchantNotificationController` gates
+  /// each notification TYPE on its own permission, and the API's refusal for a caller who may not
+  /// touch a row is a **403**, which arrives here as [FailureReason.unauthorized] rather than
+  /// through `apiRefused`. Left to the log, a staff member would tap, watch the dot clear, and
+  /// find it back on the next refresh with nothing said — which is the "empty success" shape
+  /// `denial_not_empty_success_test.dart` exists to refuse, and it caught this handler.
+  /// `failureMessage` keeps the server's own words for that case, which is the only honest thing
+  /// to say about somebody else's rule.
+  ///
+  /// A 404 IS NOT A REFUSAL and stays silent: the endpoint is simply not on this server, the local
+  /// change is kept, and telling the merchant their tap failed would be false.
+  ///
+  /// NOR IS A DROPPED CONNECTION. The optimistic update stands and the next fetch reconciles it,
+  /// so a toast on every flaky request would be noise about something that usually corrects
+  /// itself. The log keeps it diagnosable.
+  void _reportReadWriteFailure(
+    FailureReason reason,
+    String message,
+    void Function() rollBack,
+  ) {
+    AppLog.d('❌ فشل كتابة حالة القراءة: $message');
+
+    if (reason != FailureReason.unauthorized) return;
+
+    rollBack();
+    commonToast(
+      failureMessage(reason, message, 'action_not_permitted'.tr),
+      type: AppSnackBarType.error,
+    );
   }
 
   /// Takes the server's `unread_count` when the response carries one, and leaves the badge alone

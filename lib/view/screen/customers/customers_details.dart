@@ -128,6 +128,12 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
       orderId: order.orderId.toString(),
       date: "",
       maskedName: customer?.name ?? "",
+      /// `P02-K8` / parity gap `G8`. This call site passed nothing, which draws the same as null:
+      /// the card has carried the chip since G8's list limb closed, and a customer's order
+      /// history was simply never handed the value. It is the server's `order_source`, from the
+      /// same `Order::order_detail()` payload the order DETAIL screen reads, so one additive key
+      /// lights both surfaces and neither can show a source the other hides.
+      orderSource: order.orderSource,
       price: "${order.finalPrice} ${orderController.currencySymbol.value}",
       secondaryBadgeLabel: order.paymentStatus,
       primaryBadgeLabel: 0,

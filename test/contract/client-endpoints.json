@@ -123,6 +123,8 @@
       "order_source"
     ],
     "vieworder": [
+      "order_source",
+      "author_name",
       "fulfilment_stage",
       "fulfilment_stage_label",
       "fulfilment_picked_at",
@@ -154,7 +156,8 @@
       "ledger"
     ],
     "customer/orders": [
-      "ledger"
+      "ledger",
+      "order_source"
     ],
     "notification": [
       "unread_count"

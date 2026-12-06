@@ -199,6 +199,11 @@ const Map<String, String> en = {
   // source predates the column, and `OrderSource.labelFor` answers null for it
   // so the caller can render the absence as an absence -- the same rule the
   // web's own list card applies.
+  // P02-K8 / parity gap G9. The author of an order note, in the web's own wording --
+  // `order/partials/note-author.blade.php` prints `by {name}`. NO FALLBACK EXISTS on
+  // purpose: four kinds of note legitimately carry no author, and the card draws no
+  // line at all for those rather than a word standing in for a person.
+  'note_by': 'by @name',
   'order_source_pos': 'Point of sale',
   'order_source_manual': 'Entered manually',
   'order_source_storefront': 'Storefront',
