@@ -69,6 +69,7 @@
     "recordCodCollectionUrl": "/orders/cod-collection",
     "recordOrderShipmentUrl": "/orders/shipment",
     "reviewListUrl": "/reviewlist",
+    "reviewStatusUrl": "/reviewstatus",
     "searchCustomerUrl": "/searchCustomerByName",
     "searchDataUrl": "/searchdata",
     "searchProductListUrl": "/searchproduct",
