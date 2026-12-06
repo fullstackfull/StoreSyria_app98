@@ -97,6 +97,10 @@ class Plan {
     required this.userSubscription,
   });
 
+  /// WHAT THE DURATION ROW PRINTS. Never [durationText], which is English for every merchant —
+  /// see [PlanDuration].
+  String get durationLabel => PlanDuration.labelFor(duration, serverLabel: durationText);
+
   factory Plan.fromJson(Map<String, dynamic> json) {
     return Plan(
       id: json['id'] ?? 0,
@@ -403,6 +407,44 @@ class PlanLifecycle {
   }
 }
 
+/// HOW OFTEN THE MERCHANT PAYS, IN THE PHONE'S LANGUAGE — the same defect as `D-30`, one row up.
+///
+/// `plans.duration` holds `Unlimited`, `Month` or `Year` (`Plan::getDurationsArr()`'s own keys),
+/// and the server sends a rendered `duration_text` beside it. That text is produced by a bare
+/// `__('Per Year')`, and the ADMIN API NEVER RUNS `SetLocate` — so unlike `state_label`, which at
+/// least follows the account's stored `users.language`, `duration_text` is resolved against
+/// `config('app.locale')` and is **English for everybody**. MEASURED on a rendered Arabic capture
+/// of this screen: the duration row read `Yearly` inside an otherwise fully Arabic card.
+///
+/// So the key is translated here and the server's text is the FALLBACK, exactly as
+/// [PlanLifecycle] does it. Matching is case-insensitive because `plans.duration` is a free text
+/// column: the seeded rows are capitalised and nothing enforces it.
+class PlanDuration {
+  const PlanDuration._();
+
+  static const String unlimited = 'unlimited';
+  static const String month = 'month';
+  static const String year = 'year';
+
+  static const List<String> all = <String>[unlimited, month, year];
+
+  /// What the duration row prints. [serverLabel] is `duration_text`.
+  static String labelFor(String duration, {String serverLabel = ''}) {
+    switch (duration.trim().toLowerCase()) {
+      case unlimited:
+        return 'plan_duration_unlimited'.tr;
+      case month:
+        return 'plan_duration_month'.tr;
+      case year:
+        return 'plan_duration_year'.tr;
+      default:
+        return serverLabel.trim().isNotEmpty
+            ? serverLabel.trim()
+            : 'plan_duration_unavailable'.tr;
+    }
+  }
+}
+
 class PlanStatus {
   final String status;
   final String stateLabel;
@@ -433,7 +475,13 @@ class PlanStatus {
       stateLabel: json['state_label']?.toString() ?? '',
       isExpired: json['is_expired'] ?? false,
       planExpireDate: json['plan_expire_date'] ?? '',
-      daysRemaining: json['days_remaining'] ?? 0,
+
+      /// THE SAME READER THE QUOTAS USE, deliberately, rather than a second copy of it.
+      /// `diffInDays` returns an `int` on Carbon 2.73 (this server) and a `double` on Carbon 3,
+      /// and `json['days_remaining'] ?? 0` assigned to an `int` field throws on `14.0` — while
+      /// PARSING, so the plan screen would fall to its error state on a dependency bump rather
+      /// than show a wrong number.
+      daysRemaining: PlanLimit._int(json['days_remaining']),
       expireMessage: json['expire_message'] ?? '',
     );
   }
@@ -456,6 +504,35 @@ class UserSubscription {
   final String? trialExpireDate;
   final bool isTrialPlan;
   final bool hasRequestedPlan;
+
+  /// WHETHER THE SUBSCRIPTION SECTION HAS ANYTHING TO SAY — and the gate is a FACT THE SERVER
+  /// STATES, never a derivation.
+  ///
+  /// `is_trial_plan` is `users.trial_plan == plans.id` and `has_requested_plan` is
+  /// `users.requested_plan == plans.id`, both computed by
+  /// `Api\DashboardController::indexAllPlan()`. Gating on [trialExpireDate] instead would be
+  /// wrong: the server sends that column whether or not the trial is the active plan. This is the
+  /// same rule `ShopperShipmentView.visible` follows — branch on what the payload asserts, not on
+  /// a number the client re-derives.
+  bool get visible => isTrialPlan || hasRequestedPlan;
+
+  /// True when the server recorded an end date for the trial. `users.trial_expire_date` is
+  /// nullable, and a merchant put on a trial with no end date recorded is a real state.
+  bool get trialEndDateKnown => trialEndDate.isNotEmpty;
+
+  /// The trial's end date exactly as the server rendered it.
+  ///
+  /// **NOTHING MAY BE DERIVED FROM THIS STRING.** `User::dateFormat()` formats it through the
+  /// site's `site_date_format` setting, so `01/15/2027`, `15-01-2027` and `Jan 15, 2027` are all
+  /// possible from one column and the app cannot parse it. In particular the app cannot tell
+  /// whether the trial has already elapsed — `users.trial_plan` is not cleared when it does — so
+  /// no countdown, no colour and no "expired" verdict is computed here.
+  String get trialEndDate => (trialExpireDate ?? '').trim();
+
+  /// What the trial row prints: the date, or a sentence saying none was recorded. An empty value
+  /// beside a label reads as a rendering failure rather than as an absent date.
+  String get trialEndDateLabel =>
+      trialEndDateKnown ? trialEndDate : 'trial_expire_date_missing'.tr;
 
   UserSubscription({
     required this.isCurrentPlan,

@@ -152,7 +152,17 @@ void main() {
         //                 `plan_status.status`. NOT SENT YET, and declared for exactly that
         //                 reason: `status` now carries lifecycle states and the plan screen was
         //                 printing it raw, so `in_grace` was about to reach a merchant.
-        51,
+        // 51 -> 54 on 2026-12-06 [`SAAS-001`, the subscription section]. THREE keys on one
+        // entry, all three ALREADY SENT and none ever read: `is_trial_plan`,
+        // `trial_expire_date` and `has_requested_plan` on `user_subscription`.
+        // `Api\DashboardController::indexAllPlan()` has published that object since the
+        // endpoint existed and the app parsed it into fields no widget displayed, so a merchant
+        // on a trial could not see when the trial ends and one whose plan-change request was
+        // unapproved read a screen that looked settled. `is_current_plan` and the duplicate
+        // `plan_expire_date` are DELIBERATELY NOT DECLARED: the first is a constant `true` in
+        // the handler, and the second is the same `users.plan_expire_date` the status row
+        // already prints -- two figures for one date is worse than one.
+        54,
         reason: 'the count is stated so a silent addition cannot pass. 7 -> 17 (P04-FL-03, ten '
             'cod_* keys), 7 -> 12 (P04-RET-02, five return_window_* keys) and 7 -> 14 (INV-008, '
             'seven shipment_* keys) were declared independently on three branches; 29 is all '
@@ -163,7 +173,9 @@ void main() {
             '`order_source` on a Top_orders row (P02-K8 G8); 35 -> 43 adds `brand_id` and '
             '`label_id` on viewproduct and three row keys on each of the two taxonomy '
             'pickers (N-C2); 43 -> 51 adds the seven `customer_shipment*` keys on vieworder '
-            "(INV-008's shopper half) and `state_label` on indexAllPlan (D-30).",
+            "(INV-008's shopper half) and `state_label` on indexAllPlan (D-30); 51 -> 54 "
+            'adds the three `user_subscription` keys the subscription section reads '
+            '(SAAS-001).',
       );
     });
 
@@ -451,7 +463,8 @@ void main() {
     /// `users.language`, not the phone's locale -- and a state it does not know prints the server's
     /// own sentence rather than a machine token or a blank.
     test('indexAllPlan: state_label survives PlanStatus.fromJson', () {
-      expect(declared()['indexAllPlan'], <String>['state_label']);
+      expect(declared()['indexAllPlan'],
+          <String>['has_requested_plan', 'is_trial_plan', 'state_label', 'trial_expire_date']);
 
       final PlanStatus known = PlanStatus.fromJson(<String, dynamic>{
         'status': 'in_grace',
@@ -481,6 +494,40 @@ void main() {
 
       expect(silent.label, isNot('suspended_by_operator'));
       expect(silent.label, isNotEmpty);
+    });
+
+    /// `indexAllPlan` -- the three `user_subscription` keys (`SAAS-001`).
+    ///
+    /// ALREADY SENT AND NEVER READ, which is why they are declared now rather than when the
+    /// handler was written: `Api\DashboardController::indexAllPlan()` has published
+    /// `user_subscription` since the endpoint existed, `UserSubscription.fromJson` has parsed it
+    /// since the model was written, and NOTHING displayed any of it. Declaring them says that
+    /// dropping them from the payload now has a visible consequence -- the subscription section
+    /// would silently vanish for every merchant on a trial.
+    test('indexAllPlan: the subscription keys survive UserSubscription.fromJson', () {
+      final UserSubscription trialling = UserSubscription.fromJson(<String, dynamic>{
+        'is_current_plan': true,
+        'plan_expire_date': '2027-03-01',
+        'trial_expire_date': '15-01-2027',
+        'is_trial_plan': true,
+        'has_requested_plan': false,
+      });
+
+      expect(trialling.isTrialPlan, isTrue);
+      expect(trialling.trialExpireDate, '15-01-2027');
+      expect(trialling.visible, isTrue);
+      expect(trialling.trialEndDateLabel, '15-01-2027');
+
+      final UserSubscription requested = UserSubscription.fromJson(<String, dynamic>{
+        'is_current_plan': true,
+        'is_trial_plan': false,
+        'has_requested_plan': true,
+      });
+
+      expect(requested.hasRequestedPlan, isTrue);
+      expect(requested.visible, isTrue,
+          reason: 'a plan change awaiting approval is the second thing this section exists to '
+              'say, and it is independent of the trial');
     });
 
     /// `customerlist` and `customer/orders` — the money ledger (P05-08). Both branches of
@@ -851,6 +898,17 @@ void main() {
       expect(bare.shipments.shipments, isEmpty);
       expect(bare.shipments.lines, isEmpty);
       expect(bare.shipments.diverges, isFalse);
+
+      // THE SUBSCRIPTION SECTION FAILS CLOSED: a payload carrying none of its keys says nothing
+      // rather than claiming a trial or a pending request. `visible` is the gate the screen
+      // reads, so this is the assertion that keeps an absent `user_subscription` from drawing an
+      // empty card under a heading.
+      final UserSubscription noSubscription =
+          UserSubscription.fromJson(<String, dynamic>{});
+      expect(noSubscription.isTrialPlan, isFalse);
+      expect(noSubscription.hasRequestedPlan, isFalse);
+      expect(noSubscription.trialExpireDate, isNull);
+      expect(noSubscription.visible, isFalse);
 
       // An absent ledger is WITHHELD, never zero -- P05-08 rule 1, asserted here too because
       // this is the file a server-side reader will open to see what the app expects.

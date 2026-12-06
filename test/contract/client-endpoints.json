@@ -190,7 +190,10 @@
       "status"
     ],
     "indexAllPlan": [
-      "state_label"
+      "has_requested_plan",
+      "is_trial_plan",
+      "state_label",
+      "trial_expire_date"
     ]
   }
 }

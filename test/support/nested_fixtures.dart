@@ -425,6 +425,18 @@ Map<String, dynamic> _planLimit(int max, int used) => {
       'percentage': max <= 0 ? 0.0 : (used / max * 100),
     };
 
+/// THE SHAPE IS THE SERVER'S, RE-MEASURED AGAINST `Api\DashboardController::indexAllPlan()` on
+/// 2026-12-06, AND IT HAD DRIFTED IN FIVE PLACES. This fixture used to put `is_current_plan` and
+/// `is_trial_plan` inside `plan_status`, invent a `plan_status` string and a `plan_id` inside
+/// `user_subscription`, carry `is_expired`/`days_remaining` on `current_user_plan` instead of its
+/// real `trial_plan`/`requested_plan`, hang `has_requested_plan` off `data`, and omit
+/// `plan_status.status` and `store_id` altogether.
+///
+/// NONE OF THAT FAILED ANYTHING, which is the hazard the paragraph above describes arriving in the
+/// paragraph that describes it: the model reads every field as `json['x'] ?? default`, so a key in
+/// the wrong object parses to `false`, `0` or `''` and renders a confident answer about a plan.
+/// `UserSubscription` was therefore parsed from a map that held none of its keys, and a screen
+/// built against that would have been built against a payload the server never sends.
 Map<String, dynamic> currentPlanResponse({
   String planName = 'Growth',
   num price = 120000,
@@ -436,23 +448,31 @@ Map<String, dynamic> currentPlanResponse({
   int usedProducts = 128,
   bool expired = false,
   bool trial = false,
+  int trialDays = 14,
+  String? trialExpiry = '2027-01-15',
+  bool requestedPlan = false,
+  String? status,
+  String? stateLabel,
 }) =>
     {
       'status': 1,
       'message': 'Current plan',
       'data': {
+        'store_id': 7,
         'current_plan': {
           'id': 2,
           'name': planName,
           'price': price,
           'currency': currency,
           'currency_name': currencyName,
-          'duration': 'year',
-          'duration_text': 'Yearly',
+          // `Plan::getDurationsArr()`'s OWN KEYS, capitalised, and the text the server renders
+          // from them — not the lower-case `year` / `Yearly` this fixture used to invent.
+          'duration': 'Year',
+          'duration_text': 'Per Year',
           'price_display': '$currency $price',
           'description': 'For stores that are growing quickly.',
           'has_trial': trial,
-          'trial_days': trial ? 14 : 0,
+          'trial_days': trial ? trialDays : 0,
           'limits': {
             'products': _planLimit(maxProducts, usedProducts),
             'stores': _planLimit(3, 1),
@@ -468,27 +488,39 @@ Map<String, dynamic> currentPlanResponse({
             'storage_limit': '5 GB',
           },
           'plan_status': {
-            'is_current_plan': true,
+            'status': status ?? (expired ? 'expired' : 'active'),
+
+            // OMITTED UNLESS ASKED FOR, because the server does not send it. `state_label` is
+            // declared in `client-endpoints.json` as a key this client depends on BEFORE the
+            // server writes it, and a fixture that supplies it by default would hide the very
+            // fallback `PlanLifecycle.labelFor` exists for.
+            if (stateLabel != null) 'state_label': stateLabel,
+
             'is_expired': expired,
-            'is_trial_plan': trial,
             'plan_expire_date': expiry,
             'days_remaining': daysRemaining,
-            'expire_message': expired ? 'Your plan has expired.' : '',
+            'expire_message': expired
+                ? 'Your plan has expired on $expiry'
+                : (daysRemaining > 0 ? '$daysRemaining days remaining' : ''),
           },
+
+          // THE SUBSCRIPTION'S OWN FACTS, and `trial_expire_date` is a DISPLAY string: the server
+          // formats it through `User::dateFormat()`, which reads the site's `site_date_format`
+          // setting. So its format is a deployment's choice and the app cannot parse it — which
+          // is why nothing derives a countdown from it.
           'user_subscription': {
-            'plan_id': 2,
-            'plan_status': expired ? 'expired' : 'active',
+            'is_current_plan': true,
             'plan_expire_date': expiry,
+            'trial_expire_date': trial ? trialExpiry : null,
+            'is_trial_plan': trial,
+            'has_requested_plan': requestedPlan,
           },
         },
         'current_user_plan': {
           'plan_id': 2,
-          'plan_expire_date': expiry,
-          'is_expired': expired,
-          'days_remaining': daysRemaining,
+          'trial_plan': trial ? 2 : 0,
+          'requested_plan': requestedPlan ? 3 : 0,
         },
-        'has_requested_plan': false,
-        'requested_plan': null,
       },
     };
 

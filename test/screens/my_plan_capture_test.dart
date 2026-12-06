@@ -9,7 +9,7 @@ import '../support/screen_harness.dart';
 /// P2.5-FLUTTER-MYPLAN — the merchant's subscription, its limits and its expiry.
 /// =================================================================================================
 ///
-/// **The screen registers its own controller** (`my_plan_screen.dart:19` does
+/// **The screen registers its own controller** (`_MyPlanScreenState.controller` does
 /// `Get.put(PlanController())` in a field initialiser), so this test registers nothing — and must
 /// build the screen inside the pump rather than constructing it early, which is the trap that
 /// `StoreSettingScreen` already taught this suite.
@@ -109,10 +109,19 @@ void main() {
     return payload;
   }
 
-  Future<void> openPlan(WidgetTester tester, Map<String, dynamic> payload) async {
+  Future<void> openPlan(
+    WidgetTester tester,
+    Map<String, dynamic> payload, {
+    GoldenCombination? combination,
+  }) async {
     final api = ApiStub()..on('indexAllPlan', payload);
 
-    await pumpScreen(tester, Builder(builder: (_) => const MyPlanScreen()), api: api);
+    await pumpScreen(
+      tester,
+      Builder(builder: (_) => const MyPlanScreen()),
+      api: api,
+      combination: combination ?? kFourCombinations.first,
+    );
 
     await pumpUntil(
       tester,
@@ -156,5 +165,133 @@ void main() {
 
     expect(find.textContaining('expiring_soon'), findsNothing);
     expect(find.text('Expiring soon'), findsOneWidget);
+  });
+  /// ── `SAAS-001` — THE SUBSCRIPTION SECTION ──────────────────────────────────────────────────
+  ///
+  /// `user_subscription` has been on this wire since `indexAllPlan` existed and nothing rendered
+  /// it: before this section, `isTrialPlan`, `trialExpireDate` and `hasRequestedPlan` occurred
+  /// ZERO times outside `my_plan_model.dart`. The two states below are the ones a merchant needs
+  /// and could not see — a trial whose end date is only on the server, and a plan change sitting
+  /// unapproved behind a screen that looked settled.
+  ///
+  /// DRIVEN ON THE SCREEN, because the defect was a widget rendering nothing at all: every model
+  /// field was already correct, so no model test could have failed.
+  group('the subscription section', () {
+    for (final combination in kFourCombinations) {
+      testWidgets('a trial and a pending plan change are both stated in ${combination.name}',
+          (tester) async {
+        await openPlan(
+          tester,
+          currentPlanResponse(trial: true, trialExpiry: '15-01-2027', requestedPlan: true),
+          combination: combination,
+        );
+
+        expect(find.byKey(const Key('subscription-section')), findsOneWidget,
+            reason: 'the subscription heading is absent in ${combination.name}');
+        expect(find.byKey(const Key('subscription-trial')), findsOneWidget);
+        expect(find.byKey(const Key('subscription-requested')), findsOneWidget);
+
+        // THE DATE ITSELF, verbatim. A row that renders its label and loses its value is the
+        // failure a key-only assertion cannot see.
+        expect(find.text('15-01-2027'), findsOneWidget,
+            reason: 'the trial end date did not reach the row in ${combination.name}');
+
+        // The copy is resolved in the PHONE's language, which is the whole of `D-30`'s reasoning
+        // applied to this section: an Arabic merchant whose stored `users.language` is English
+        // must still read Arabic here.
+        final bool arabic = combination.direction == TextDirection.rtl;
+        expect(find.text(arabic ? 'الاشتراك' : 'Subscription'), findsOneWidget);
+        expect(find.text(arabic ? 'تنتهي الفترة التجريبية' : 'Trial ends'), findsOneWidget);
+        expect(find.text(arabic ? 'بانتظار الموافقة' : 'Awaiting approval'), findsOneWidget);
+
+        // `D-30`'s SECOND SURFACE, on the card above: `duration_text` is rendered by a bare
+        // `__()` on an API that never runs `SetLocate`, so the server sends `Per Year` to an
+        // Arabic merchant too. This capture is where that was found.
+        expect(find.text(arabic ? 'سنوياً' : 'Per Year'), findsOneWidget,
+            reason: 'the duration row is not in the phone\'s language in ${combination.name}');
+        if (arabic) {
+          expect(find.text('Per Year'), findsNothing,
+              reason: 'the server\'s English duration text reached an Arabic merchant');
+        }
+
+        // No machine value reaches the merchant anywhere on this screen.
+        for (final raw in <String>['is_trial_plan', 'has_requested_plan', 'trial_expire_date']) {
+          expect(find.textContaining(raw), findsNothing, reason: '$raw was printed raw');
+        }
+
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -620));
+        await tester.pumpAndSettle();
+
+        // THE PREMISE OF THE CAPTURE, re-checked AFTER the scroll: a drag that overshoots
+        // photographs the features card and the PNG becomes evidence of nothing.
+        expect(find.byKey(const Key('subscription-section')), findsOneWidget);
+
+        await captureScreen(tester, captureName('flutter-plan-subscription', combination));
+      });
+    }
+
+    /// THE ABSENT CASE, in all four combinations. A settled paid plan has nothing to say here, and
+    /// an empty card under a heading reads as a payload that failed to arrive.
+    for (final combination in kFourCombinations) {
+      testWidgets('a settled paid plan draws no subscription section in ${combination.name}',
+          (tester) async {
+        await openPlan(tester, currentPlanResponse(), combination: combination);
+
+        // PREMISE: the payload arrived and the screen rendered the plan. Without this the
+        // assertion below passes just as well on a screen that failed to load.
+        expect(find.textContaining('Growth'), findsWidgets,
+            reason: 'the plan never rendered, so an absent section proves nothing');
+        expect(find.byKey(const Key('subscription-section')), findsNothing);
+        expect(find.byKey(const Key('subscription-trial')), findsNothing);
+        expect(find.byKey(const Key('subscription-requested')), findsNothing);
+
+        final bool arabic = combination.direction == TextDirection.rtl;
+        expect(find.text(arabic ? 'الاشتراك' : 'Subscription'), findsNothing);
+
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -620));
+        await tester.pumpAndSettle();
+
+        // The features heading is what now occupies the space the section would have taken, so
+        // the capture is of the real page rather than of a gap.
+        expect(find.text(arabic ? 'المميزات' : 'Features'), findsWidgets,
+            reason: 'the scroll landed somewhere else, so the capture is not evidence of the '
+                'absent section');
+
+        await captureScreen(tester, captureName('flutter-plan-no-subscription', combination));
+      });
+    }
+
+    /// `users.trial_expire_date` is nullable and the server sends `null` for it, so a trial with
+    /// no end date recorded is a real state rather than a defensive hypothetical.
+    testWidgets('a trial with no end date recorded says so instead of rendering an empty row',
+        (tester) async {
+      await openPlan(tester, currentPlanResponse(trial: true, trialExpiry: null));
+
+      expect(find.byKey(const Key('subscription-trial')), findsOneWidget);
+      expect(find.text('No end date recorded'), findsOneWidget,
+          reason: 'the row rendered an empty value, which reads as a broken screen rather than '
+              'as a date the server never recorded');
+    });
+
+    /// A plan change pending on a plan that is NOT a trial — the state in which the section has
+    /// exactly one row, and the divider between the two rows must not appear alone.
+    testWidgets('a pending plan change alone opens the section with one row', (tester) async {
+      await openPlan(tester, currentPlanResponse(requestedPlan: true));
+
+      expect(find.byKey(const Key('subscription-section')), findsOneWidget);
+      expect(find.byKey(const Key('subscription-trial')), findsNothing);
+      expect(find.byKey(const Key('subscription-requested')), findsOneWidget);
+      expect(find.text('Plan change requested'), findsOneWidget);
+    });
+
+    /// A trial is not a pending request, and the two rows are independent. This is the pair that
+    /// catches a section wired to the wrong boolean.
+    testWidgets('a trial alone does not claim a plan change is pending', (tester) async {
+      await openPlan(tester, currentPlanResponse(trial: true));
+
+      expect(find.byKey(const Key('subscription-trial')), findsOneWidget);
+      expect(find.byKey(const Key('subscription-requested')), findsNothing);
+      expect(find.text('Awaiting approval'), findsNothing);
+    });
   });
 }

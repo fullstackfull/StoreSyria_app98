@@ -341,6 +341,14 @@ When these keys arrive the app can show the lifecycle state, the paid-up-to date
 list; a client that does not know them ignores them, which is the degradation rule this document
 opens with.
 
+> **SUPERSEDED IN PART, 2026-12-06 — see §10.** The sentence above was true when it was written and
+> is still true of everything that needs a new route. But it was too broad: part of `SAAS-001` was
+> ALREADY ON THIS WIRE and simply unread. `indexAllPlan` has published `user_subscription`
+> — `is_trial_plan`, `trial_expire_date`, `has_requested_plan` — since the endpoint existed, and
+> the app parsed all three into fields no widget displayed. That half is now built and needs
+> nothing from the server. The invoice list, the lifecycle state and the corrected arithmetic
+> above are untouched and still blocked on the two routes this section requests.
+
 ---
 
 ## 5 · `ORD-008`'s wave pick list — **A STATED DECISION NOT TO BUILD IT, WITH THE REASON.**
@@ -915,3 +923,117 @@ against a `git archive` mirror in the scratchpad, PHPUnit with `--no-configurati
 `--do-not-cache-result` and repo A's autoloader by absolute path. **No file under the Laravel
 checkout was created or modified**, which also means the run could not have disturbed a suite
 running there.
+
+---
+
+## 10 · `SAAS-001`'s trial half — **BUILT FROM A PAYLOAD THAT WAS ALREADY THERE**, plus one new server-side defect and two contract-hygiene findings (2026-12-06)
+
+### 10.1 What was built, and why it needed no server change
+
+The subscription section on the plan screen. Two rows, both from keys `indexAllPlan` already sends:
+
+| row | source | shown when |
+|---|---|---|
+| trial end date | `user_subscription.trial_expire_date` | `is_trial_plan` |
+| plan change requested · awaiting approval | `user_subscription.has_requested_plan` | `has_requested_plan` |
+
+**The measurement that makes this a defect rather than an enhancement:** before the section
+existed, `userSubscription`, `isTrialPlan`, `trialExpireDate` and `hasRequestedPlan` occurred
+**ZERO** times in `lib/` outside `my_plan_model.dart`, and `trial` occurred only in the two
+translation maps, as a single `plan_state_trialling` string nothing could reach. So the server had
+been publishing the facts, the model had been parsing them, and **no merchant could ever see
+them**: one inside a trial could not find out when it ends, and one whose plan-change request was
+sitting unapproved read a screen that looked like a settled subscription.
+
+Three rules the section obeys, each of which was a decision rather than an implementation detail:
+
+1. **It is ABSENT when there is nothing to say.** The gate is `is_trial_plan || has_requested_plan`
+   — two booleans the SERVER computes — and never a date the client interprets. An empty card under
+   a heading reads as a payload that failed to arrive. Driven in all four combinations, with the
+   plan name asserted first so that an absent section is a decision about a payload that arrived.
+2. **Nothing is derived from `trial_expire_date`.** `User::dateFormat()` renders it through the
+   site's own `site_date_format` setting, so its format is a deployment's choice and the app cannot
+   parse it; `users.trial_plan` is also not cleared when a trial elapses, so the app cannot tell an
+   expired trial from a live one. The date is printed and no countdown, colour or verdict is
+   computed from it — the same ruling as the stock-holds tile in §8.3 that was deliberately not
+   built.
+3. **A trial with no end date recorded says so.** `users.trial_expire_date` is nullable; an empty
+   value beside a label reads as a broken screen rather than as a date the server never recorded.
+
+`plan.trial_days` is deliberately **not** shown: it is a property of the plan on offer rather than
+of this subscription, it tells a merchant already inside a trial nothing they can act on, and in
+Arabic a day count needs all six CLDR forms — a seventh plural family for a number nobody acts on.
+The one day-count string this app already has (`return_window_days_left`) carries a single Arabic
+form for every count and belongs to another workstream, so it is neither copied nor rewritten here.
+
+### 10.2 A NEW SERVER-SIDE DEFECT, found on a rendered Arabic capture: `duration_text` is English for every merchant
+
+This is `D-30` again, one row above the new section, and it is **worse than `state_label`**:
+
+- `state_label` is at least resolved through `OrderStatusContract::localeForRequest()`, i.e. the
+  account's stored `users.language`.
+- `duration_text` is `Plan::getDurationsArr()[$currentPlan->duration]`, which is a bare `__('Per
+  Year')`. **This API never runs `SetLocate`**, so that resolves against `config('app.locale')` and
+  is **English for everybody, whatever their account language says**.
+
+MEASURED on a rendered Arabic capture of the plan screen: the duration row read `Yearly` inside an
+otherwise fully Arabic card.
+
+**The app no longer depends on it.** `PlanDuration.labelFor()` translates `plans.duration`'s own
+keys — `Unlimited`, `Month`, `Year`, matched case-insensitively because the column is free text —
+in the phone's language, and falls back to the server's `duration_text` only for a duration this
+app has never heard of. That is the same shape as `PlanLifecycle`, for the same reason.
+
+**No server change is requested for the app's sake.** It is recorded here because the web merchant
+panel and any other client read the same value, and because a handler that renders a user-facing
+sentence with a bare `__()` on this API is a pattern worth finding elsewhere.
+
+### 10.3 CONTRACT HYGIENE — the plan fixture had drifted from the server in five places, and nothing could fail
+
+Re-measured against `Api\DashboardController::indexAllPlan()` while building the above. The suite's
+`currentPlanResponse()` fixture:
+
+| the fixture had | the server sends |
+|---|---|
+| `is_current_plan`, `is_trial_plan` inside `plan_status` | inside `user_subscription` |
+| a `plan_status` string and a `plan_id` inside `user_subscription` | neither exists |
+| `is_expired` / `days_remaining` on `current_user_plan` | `trial_plan` / `requested_plan` |
+| `has_requested_plan` hanging off `data` | inside `user_subscription` |
+| no `plan_status.status` and no `store_id` | both sent |
+| `duration: 'year'`, `duration_text: 'Yearly'` | `duration: 'Year'`, `duration_text: 'Per Year'` |
+
+**None of it failed anything**, which is the whole finding: every field in `my_plan_model.dart` is
+read as `json['x'] ?? default`, so a key in the wrong object parses to `false`, `0` or `''` and the
+screen renders a confident answer. `UserSubscription` was being parsed from a map that held none of
+its keys. A subscription section built against that fixture would have been built against a payload
+the server never sends, and the suite would have been green throughout. The fixture now carries the
+measured shape and a premise test asserts each of the four placements.
+
+### 10.4 One more hardening, with its reason stated as a measurement
+
+`plan_status.days_remaining` is now read through the same tolerant reader the quota figures use.
+`Api\DashboardController::indexAllPlan()` fills it from `Carbon::diffInDays(..., false)`, which
+returns an **`int` on Carbon 2.73** — the version in this repository's `composer.lock`, measured —
+and a **`double` on Carbon 3**. `json['days_remaining'] ?? 0` assigned to an `int` field throws on
+`14.0`, and the throw happens while PARSING, so a server-side dependency bump would take the whole
+plan screen to its error state rather than show a wrong number. Both shapes and a numeric string
+are pinned.
+
+### 10.5 Open observation, folded into §9.1 rather than fixed: Latin text inside an RTL value
+
+§9.1 recorded the RTL timestamp ordering on `_codRow`. The same bidi reordering is visible on the
+plan screen's feature card, where the server string `5 GB` renders as `GB 5` in Arabic. It is the
+same cause and wants the same single fix — isolating server-supplied values in their own
+`Directionality` — across `detailRow`, `_codRow` and the feature card together, rather than one
+sentence at a time. Recorded with both instances named; not fixed here, because the blast radius is
+every screen that uses those shared rows.
+
+### 10.6 What is still blocked, and on what
+
+The invoice half of `SAAS-001` is unchanged and remains blocked on §4's two requested routes.
+`routes/api.php` declares **no** subscription, billing or invoice route — re-measured today — and
+`SubscriptionInvoices::forMerchant()` has no API caller, so there is nothing for the app to read.
+The app's own `invoice.dart` is a CUSTOMER ORDER invoice built locally from `OrderDetailData` and
+has nothing to do with subscription billing; it must not be repurposed, and no placeholder billing
+screen was built. One warning for whoever builds that route: `plan_orders` carries `card_number`,
+`card_exp_month` and `card_exp_year`, and **none of the three may appear in the payload**.

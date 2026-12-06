@@ -1164,4 +1164,16 @@ const Map<String, String> ar = {
   "plan_state_past_grace": "منتهية، وانتهت فترة السماح",
   "plan_state_expiry_unreadable": "تاريخ الانتهاء غير قابل للقراءة",
   "plan_state_unavailable": "الحالة غير متوفرة",
+  // `SAAS-001` -- قسم الاشتراك. انظر التعليق في `en.dart`.
+  "subscription": "الاشتراك",
+  "trial_plan": "باقة تجريبية",
+  "trial_ends": "تنتهي الفترة التجريبية",
+  "trial_expire_date_missing": "لا يوجد تاريخ انتهاء مسجل",
+  "plan_change_requested": "طلب تغيير الباقة",
+  "plan_change_awaiting_approval": "بانتظار الموافقة",
+  // `D-30` على صف المدة. انظر التعليق في `en.dart`.
+  "plan_duration_unlimited": "غير محدودة",
+  "plan_duration_month": "شهرياً",
+  "plan_duration_year": "سنوياً",
+  "plan_duration_unavailable": "المدة غير متوفرة",
 };

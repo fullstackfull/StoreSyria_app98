@@ -1197,4 +1197,19 @@ const Map<String, String> en = {
   "plan_state_past_grace": "Expired, grace period over",
   "plan_state_expiry_unreadable": "Expiry date cannot be read",
   "plan_state_unavailable": "Status unavailable",
+  // `SAAS-001` -- THE SUBSCRIPTION SECTION. `indexAllPlan` has sent `user_subscription` all along
+  // and nothing displayed it, so a merchant on a trial could not see when the trial ends and a
+  // merchant whose plan-change request was unapproved saw a settled subscription.
+  "subscription": "Subscription",
+  "trial_plan": "Trial plan",
+  "trial_ends": "Trial ends",
+  "trial_expire_date_missing": "No end date recorded",
+  "plan_change_requested": "Plan change requested",
+  "plan_change_awaiting_approval": "Awaiting approval",
+  // `D-30` again, on the duration row: `duration_text` is rendered by a bare `__()` on an API
+  // that never runs `SetLocate`, so the server sends English to every merchant.
+  "plan_duration_unlimited": "Unlimited",
+  "plan_duration_month": "Per Month",
+  "plan_duration_year": "Per Year",
+  "plan_duration_unavailable": "Duration unavailable",
 };
