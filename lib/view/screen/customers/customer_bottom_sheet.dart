@@ -301,7 +301,13 @@ class _AddNewCustomerWidgetState extends State<AddNewCustomerWidget>
               ],
             ),
           ),
-          Switch.adaptive(
+          /// P2.5-A11Y -- THE SWITCH ANNOUNCED NO NAME. `labeledTapTargetGuideline` reported it
+          /// as a toggled node with no label, so TalkBack said "on" without saying what was on.
+          /// The visible `Text('status'.tr)` beside it is a sibling, not a name, and a screen
+          /// reader does not infer one. `status` already exists in both maps.
+          Semantics(
+            label: 'status'.tr,
+            child: Switch.adaptive(
             value: isActive,
             // DARK MODE GETS THE CYAN, NOT THE NAVY.
             //
@@ -326,6 +332,7 @@ class _AddNewCustomerWidgetState extends State<AddNewCustomerWidget>
               });
             },
           ),
+          ),
         ],
       ),
     );
@@ -338,12 +345,16 @@ class _AddNewCustomerWidgetState extends State<AddNewCustomerWidget>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              // A MODAL SHEET IS A ROUTE; this line is its name.
+              Semantics(
+                header: true,
+                child: Text(
                 widget.isUpdate ? 'edit_customer'.tr : 'add_customer'.tr,
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: textColor,
+                ),
                 ),
               ),
               const SizedBox(height: 4),
@@ -357,7 +368,19 @@ class _AddNewCustomerWidgetState extends State<AddNewCustomerWidget>
           ),
         ),
         const SizedBox(width: 12),
-        InkWell(
+        /// P2.5-A11Y -- NO ACCESSIBLE NAME AND A 42dp TARGET, both measured by the framework's
+        /// guidelines against this sheet while it was open. It is the only way out of the sheet
+        /// other than the system back gesture, and under TalkBack it announced nothing at all.
+        /// The plate stays 42; `Semantics` names it and the `SizedBox` carries the target, which
+        /// is `SmallCommonIconButton`'s decision reused. `close` already exists in both maps.
+        Semantics(
+          button: true,
+          label: 'close'.tr,
+          child: SizedBox(
+            width: kMinInteractiveDimension,
+            height: kMinInteractiveDimension,
+            child: Center(
+        child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: _isLoading ? null : _close,
           child: Container(
@@ -369,6 +392,9 @@ class _AddNewCustomerWidgetState extends State<AddNewCustomerWidget>
               border: Border.all(color: borderColor),
             ),
             child: Icon(Icons.close_rounded, color: textColor, size: 22),
+          ),
+        ),
+            ),
           ),
         ),
       ],

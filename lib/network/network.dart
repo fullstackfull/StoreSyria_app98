@@ -227,6 +227,13 @@ $error
 
     FailureReason reason = FailureReason.unknown;
 
+    // Whether a HANDLER answered, as opposed to the router or a proxy. Set from the parsed body
+    // below and reported on the Failure, because for 404 the status code alone cannot tell the two
+    // apart and one caller was turning a session's feature off on the wrong one -- see
+    // `apiEnvelopePresent` and `NotificationReadState.supportAfterFailure`. False until a body
+    // parses, so an unparseable or absent body is a routing failure by default.
+    bool carriedApiEnvelope = false;
+
     // -------------------------------------------------------------------------
     // READ RESPONSE BODY
     // -------------------------------------------------------------------------
@@ -234,6 +241,8 @@ $error
     try {
       if (response.body.isNotEmpty) {
         final body = jsonDecode(response.body);
+
+        carriedApiEnvelope = apiEnvelopePresent(body);
 
         if (body is Map) {
           final data = body['data'];
@@ -452,6 +461,7 @@ $error
       reason,
       message,
       validationErrors: validationErrors,
+      carriedApiEnvelope: carriedApiEnvelope,
     );
   }
 

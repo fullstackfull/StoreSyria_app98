@@ -154,6 +154,79 @@ const Map<String, String> en = {
   'order_desc_partially_paid': 'Part of the amount has been paid',
   'order_desc_pre_order': 'Placed in advance of availability',
   'order_desc_unrecognised': 'This status is not one the app recognises',
+
+  // ORD-008. THE PICKED/PACKED FULFILMENT STAGE -- a SEPARATE dimension from
+  // `orders.delivered_status`, not two more values of it, so these keys sit
+  // beside the status block rather than inside it and `statusIds` in
+  // `payment_status_bottom_sheet.dart` is deliberately not extended.
+  //
+  // EVERY ENGLISH VALUE HERE IS BYTE-IDENTICAL TO THE SERVER'S OWN, and the
+  // Arabic is lifted from repo A's `resources/lang/ar.json` rather than
+  // invented -- the rule `converted_labels_render_arabic_test.dart` records.
+  // The server resolves its copy under the same phrases, so a merchant reading
+  // the web panel and the app sees one vocabulary.
+  'fulfilment_stage': 'Fulfilment stage',
+  'not_started': 'Not started',
+  'picked': 'Picked',
+  'packed': 'Packed',
+  'fulfilment_stage_unrecognised': 'That fulfilment stage is not recognised.',
+  'fulfilment_stage_closed':
+      'This order is closed, so its fulfilment stage cannot be changed.',
+  'fulfilment_stage_updated': 'Fulfilment stage updated.',
+  'failed_to_update_fulfilment_stage': 'Could not update the fulfilment stage',
+  'mark_as_picked': 'Mark as picked',
+  'mark_as_packed': 'Mark as packed',
+  'undo_picking': 'Undo picking',
+  'reopen_the_parcel': 'Reopen the parcel',
+
+  // P04-FL-02 / P04-P4-03. THE SHEET DREW SEVEN STATUSES FROM EVERY STATE AND
+  // the server refuses 28 of those moves, so these two sentences cover the
+  // cases where the sheet now offers nothing and would otherwise look broken.
+  //
+  // `order_status_closed` says the same thing as the server's own
+  // `FulfilmentStateMachine::MESSAGE_SETTLED` ("This order is closed, so its
+  // status cannot be changed."), so a merchant who sees a hidden control and a
+  // merchant who hits the refusal read one fact. It is NOT the server's string
+  // read off the wire: no request is made when every move is hidden, so there
+  // is nothing to print but the app's own.
+  'order_status_closed': 'This order is closed, so its status cannot be changed.',
+  'current_order_status': 'Current status',
+
+  // P02-K8 / parity gap G8. WHICH PATH CREATED THE ORDER. The three values
+  // `App\Models\Order::SOURCES` declares, named with the server's own three
+  // English phrases byte for byte, so the web panel and the app share one
+  // vocabulary. THERE IS NO FOURTH KEY ON PURPOSE: an order with no recorded
+  // source predates the column, and `OrderSource.labelFor` answers null for it
+  // so the caller can render the absence as an absence -- the same rule the
+  // web's own list card applies.
+  // P02-K8 / parity gap G9. The author of an order note, in the web's own wording --
+  // `order/partials/note-author.blade.php` prints `by {name}`. NO FALLBACK EXISTS on
+  // purpose: four kinds of note legitimately carry no author, and the card draws no
+  // line at all for those rather than a word standing in for a person.
+  'note_by': 'by @name',
+  'order_source_pos': 'Point of sale',
+  'order_source_manual': 'Entered manually',
+  'order_source_phone': 'Taken by phone',
+  'order_source_chat': 'Taken in chat',
+  'order_source_import': 'Imported history',
+  'order_source_storefront': 'Storefront',
+  // `N-C2` -- the product form's brand and label pickers.
+  //
+  // `no_brand` IS A CHOICE AND NOT A PLACEHOLDER. The hint ("Select a brand") means the form has
+  // nothing to say about this field; this row means the merchant is REMOVING the brand, which is a
+  // different request to the server, so the two must not share a string.
+  'brand': 'Brand',
+  'label': 'Label',
+  'select_brand': 'Select a brand',
+  'select_label': 'Select a label',
+  'no_brand': 'No brand',
+  'no_label': 'No label',
+  // Appended to a row the merchant has disabled. The row is still listed and still choosable: a
+  // product whose brand was disabled later must keep showing it, or editing the price would read
+  // as "this product has no brand".
+  'taxonomy_term_inactive': 'inactive',
+  'brand_list_unavailable': 'Brands are not available for this account',
+  'label_list_unavailable': 'Labels are not available for this account',
   "search": "Search",
   "new_order": "New Order",
   "filter_by_date": "Filter by date",
@@ -269,6 +342,7 @@ const Map<String, String> en = {
   "enter_coupon_name": "Enter coupon name",
   "coupon_name_required": "Coupon name is required",
   "coupon_code": "Coupon Code",
+  "generate_coupon_code": "Generate coupon code",
   "enter_coupon_code": "Enter coupon code",
   "coupon_code_required": "Coupon code is required",
   "enter_discount_amount": "Enter discount amount",
@@ -326,6 +400,14 @@ const Map<String, String> en = {
   "no_notifications": "No Notifications",
   "notifications": "Notifications",
   "mark_all_tapped": "Mark All Read",
+  // P02-K12. The spoken name of the control whose visible label is
+  // `mark_all_tapped` above. The visible words are two; a screen-reader user who
+  // lands on an icon-plus-label chip hears only what the Semantics names, so this
+  // says what the control DOES rather than repeating its caption.
+  "mark_all_read_action": "Mark all notifications as read",
+  // P02-K12. Read out for the unread dot, which is the whole of the unread signal on
+  // a notification card and carried no name at all.
+  "notification_unread": "Unread",
   "view_order": "View Order",
   "update_order_status": "Update Order Status",
   "status_note": "Status Note",
@@ -367,6 +449,20 @@ const Map<String, String> en = {
   "Add Shipping": "Add Shipping",
   "Image:": "Image:",
   "Add Tax": "Add Tax",
+  "Add attachment...": "Add attachment...",
+  "Charges Type": "Charges Type",
+  "Enter Description": "Enter Description",
+  "Enter Return Order Duration": "Enter Return Order Duration",
+  "Last 7 days": "Last 7 days",
+  "No data": "No data",
+  "No_payment_methods_available": "No payment methods available",
+  "Other": "Other",
+  "Please fill all field": "Please fill all field",
+  "Return Order Duration": "Return Order Duration",
+  "not trending": "Not trending",
+  "pricing": "Pricing",
+  "product_settings": "Product Settings",
+  "shipping_and_tax": "Shipping & Tax",
   "Status:": "Status:",
   "Used Successfully": "Used Successfully",
   "AMOUNT": "AMOUNT",
@@ -446,6 +542,9 @@ const Map<String, String> en = {
   "update_review": "Update Review",
   "select_your_rate": "Select your Rate",
   "tap_star_to_rate": "Tap a star to rate",
+  "rating_of_count": "@rating of @count",
+  "rated_rating_of_count": "Rated @rating of @count",
+  "not_rated": "Not rated",
   "review_details": "Review Details",
   "review_title": "Review Title",
   "enter_review_title": "Enter Review Title",
@@ -538,7 +637,7 @@ const Map<String, String> en = {
   'password_copied': 'Password copied',
   "manage_your_store_details": "Manage your store details",
   "wallet": "Wallet",
-  'current_balance': 'Current Balance',
+  'available_balance': 'Available Balance',
   'add_funds': 'Add Funds',
   'withdraw': 'Withdraw',
   'add_amount_to_wallet': 'Add amount to wallet',
@@ -633,6 +732,12 @@ const Map<String, String> en = {
   "error": "Error",
   "could_not_open": "Could not open link",
   "total_payments": "Total Payments",
+  "payments_collected": "Payments collected",
+  "net_retained_after_refunds": "Net retained after refunds",
+  "from_the_financial_record": "From the financial record",
+  "order_value": "Order Value",
+  "figure_withheld": "Not shown",
+  "attributed_by_billing_email": "Matched by billing email",
   "order_cost_avg": "Avg. Order Cost",
   "latest_order": "Latest Order",
   "hide_orders": "Hide Orders",
@@ -670,6 +775,16 @@ const Map<String, String> en = {
   'order_paid': 'Order Paid',
   'order_payment_reversed': 'Order Payment Reversed',
   'manual_withdrawal': 'Manual Withdrawal',
+  // GAP-270. The five remaining `store_wallet_transactions.type` values. The four above were
+  // written for the /finance type FILTER; these complete the set the server actually emits, so
+  // the transaction card can translate every type instead of four of nine. Each English value is
+  // byte-identical to what `transactions_widget._formatType` produced for it, so the English
+  // screen is unchanged — asserted by transaction_type_and_status_labels_test.dart.
+  'order_cancelled': 'Order Cancelled',
+  'order_refunded': 'Order Refunded',
+  'withdrawal_request': 'Withdrawal Request',
+  'withdrawal_refund': 'Withdrawal Refund',
+  'withdrawal_paid': 'Withdrawal Paid',
   'sale': 'Sale',
   'refund': 'Refund',
   'adjustment': 'Adjustment',
@@ -819,6 +934,7 @@ const Map<String, String> en = {
   "no_delivery_boy_name": "No delivery staff name",
   "order_created_successfully": "Order created successfully",
   "order_id_copied": "Order number copied",
+  "copy_order_id": "Copy order number",
   "please_enter_amount": "Enter an amount",
   "search_failed": "Search failed",
   "shipping_id": "Shipping ID",
@@ -826,4 +942,283 @@ const Map<String, String> en = {
   "tax_id": "Tax ID",
   "tax_status": "Tax status",
   "track_stock": "Track stock",
+  // ----------------------------------------------------------------------------------------------
+  // PLURAL FORMS for the list-count label. English has two grammatical forms, so only `_one` and
+  // `_other` are ever selected here -- `pluralCategory()` returns nothing else for English. The
+  // remaining four carry the correct English text because translation_keys_test.dart requires
+  // every key to exist in BOTH maps, and a key present on one side only fails it.
+  // ----------------------------------------------------------------------------------------------
+  "items_count_zero": "{0} Items",
+  "items_count_one": "{0} Item",
+  "items_count_two": "{0} Items",
+  "items_count_few": "{0} Items",
+  "items_count_many": "{0} Items",
+  "items_count_other": "{0} Items",
+  // ----------------------------------------------------------------------------------------------
+  // PLURAL FORMS for the notification count. Six keys, like items_count above, because
+  // translation_keys_test.dart fails any key defined on one side only and English must stay
+  // symmetrical with Arabic. English selects only `one` and `other`; the other four are
+  // unreachable copy, pinned by the test so they cannot rot into placeholders.
+  // ----------------------------------------------------------------------------------------------
+  "notifications_count_zero": "{0} notifications",
+  "notifications_count_one": "{0} notification",
+  "notifications_count_two": "{0} notifications",
+  "notifications_count_few": "{0} notifications",
+  "notifications_count_many": "{0} notifications",
+  "notifications_count_other": "{0} notifications",
+  // SUPPORT-002 -- contextual help and platform announcements.
+  //
+  // DELIBERATELY THE SAME WORDS AS THE WEB PANEL'S ARABIC for every one of these
+  // concepts. J12 records that the app's Arabic and the web's disagree on nine
+  // ALREADY-SHIPPED wallet transaction concepts and that engineering must not
+  // re-word those -- none of them is in this set, and these are all NEW, so
+  // aligning them now is the cheap direction of that same decision.
+  'announcements': 'Announcements',
+  'no_announcements': 'No announcements yet',
+  'announcements_failed': 'Announcements could not be loaded',
+  'notice': 'Notice',
+  'urgent': 'Urgent',
+  'happening_now': 'Happening now',
+  'ended': 'Ended',
+  'announcement_window': 'From @from until @until.',
+  'announcement_window_until': 'Until @until.',
+  'announcement_window_from': 'From @from.',
+  'help': 'Help',
+  'help_for_this_screen': 'Help for this screen',
+  'no_help_for_this_screen': 'There is no help for this screen yet.',
+  'help_surface_unknown':
+      'This version of the app asked for help the server does not recognise. Update the app, or open the documentation centre.',
+  'help_not_in_your_language': 'This guide is not available in your language yet.',
+  'help_failed': 'Help could not be loaded',
+  // ------------------------------------------------------------------------------------------------
+  // G4 ACCESSIBLE NAMES. These are spoken by TalkBack and VoiceOver and are never painted on
+  // screen, so they are the one group of strings a sighted reviewer cannot proof-read from a
+  // capture. They exist in BOTH maps for the same reason every other key does -- `.tr` returns the
+  // KEY when a translation is missing, which would read a raw identifier aloud in Arabic.
+  // ------------------------------------------------------------------------------------------------
+  'remove_image': 'Remove image',
+  'change_photo': 'Change photo',
+  'choose_cover_image': 'Choose cover image',
+  'add_product_images': 'Add product images',
+  'clear_search': 'Clear search',
+  'loading_content': 'Loading content',
+  'store_logo': 'Store logo',
+  'image_failed_to_load': 'Image failed to load',
+  'no_image_for_this_item': 'No image for this item',
+
+  // `P04-FL-03` / `J57` -- THE COD CASH-COLLECTION WORKFLOW.
+  //
+  // Repo A's `P04-COD-01` promoted `cod_collection_events`, which closed the payment-status door
+  // this app writes through: a merchant marking a COD order Paid is now refused until the cash
+  // collection is recorded. These are the strings of the surface that records it.
+  "record_cash_collection": "Record cash collection",
+  "cod_collection_required": "Cash collection required",
+  "cod_not_now": "Not now",
+  "cod_order_reference": "Order",
+  "cod_who_collected": "Who collected the cash?",
+  "cod_collector_merchant": "The store",
+  "cod_collector_courier": "A courier",
+  "cod_collector_delivery_company": "A delivery company",
+  "cod_recorded_against_you": "Recorded against your own account.",
+  "cod_collector_unknown":
+      "Your account could not be identified, so a store collection cannot be recorded. Choose the courier or the delivery company that collected the cash.",
+  "cod_collector_required": "Say who collected the cash before recording it.",
+  "cod_prior_pending":
+      "A collection you recorded in this session is still pending confirmation, so this order is not settled yet.",
+  "cod_which_courier": "Which courier",
+  "cod_select_courier": "Select the courier who collected",
+  "cod_no_couriers": "This store has no couriers yet, so a courier collection cannot be recorded.",
+  "cod_which_company": "Delivery company reference",
+  "cod_company_id_hint": "Enter the delivery company's number",
+  "cod_amount_collected": "Amount collected",
+  "cod_order_total": "Order total",
+  "cod_collected_at": "Collected at",
+  "cod_evidence": "Supporting evidence",
+  "cod_evidence_hint": "Receipt, waybill or signature number",
+  "cod_evidence_required": "Enter the supporting evidence for this collection",
+  // NOT "at least one digit". The floor is store configuration on the server and this app does not
+  // know it, so naming a number here would be a second copy that drifts. The server's refusal
+  // states the number it actually applied.
+  "cod_evidence_help":
+      "Include a reference a later reader can look up, such as a receipt or waybill number.",
+  "cod_recording_is_not_settlement":
+      "Recording a collection does not mark the order paid. Payment is settled separately.",
+  // TWO SENTENCES, CHOSEN BY THE SERVER'S ANSWER -- owner ruling `J270`: "An unconfirmed
+  // collection may remain pending, but must not be represented as settled." A courier collection
+  // the merchant entered stays pending until that courier confirms it.
+  "cod_collection_recorded_and_settles":
+      "Cash collection recorded. You may now mark this order paid.",
+  "cod_collection_recorded_pending":
+      "Cash collection recorded, and pending confirmation. It does not settle this order yet.",
+  "failed_to_record_cod_collection": "Could not record the cash collection",
+
+  // `P04-FL-03`, owner-approved 2026-12-05 -- THE AUTHORITATIVE COD COLLECTION STATE, read back
+  // from `api/admin/vieworder` rather than remembered for one session. The six states are the
+  // server's `App\Support\Orders\CodCollectionState` and are pinned by
+  // `test/models/cod_collection_state_test.dart`.
+  "cod_collection_status": "Cash collection",
+  "cod_state_not_applicable": "Not paid in cash on delivery",
+  "cod_state_unavailable": "Cash collection recording is not available yet",
+  "cod_state_awaiting_collection": "No cash collection recorded yet",
+  "cod_state_pending_confirmation": "Recorded, awaiting confirmation",
+  "cod_state_collection_verified": "Recorded and confirmed",
+  "cod_state_settled": "Confirmed and settled",
+  "cod_collected_by": "Collected by",
+  "cod_collected_amount": "Amount collected",
+  // `J410` -- whose word the collector is. "Confirmed by them" is a collection the platform
+  // derived from an authenticated courier's own confirmation; "as reported" is a label the person
+  // recording it chose, which nothing can verify.
+  "cod_attribution_confirmed": "confirmed by them",
+  "cod_attribution_reported": "as reported",
+  // ═══════════════════════════════════════════════════════════════════════════════════════════════
+  // `P04-RET-02` -- THE RETURN WINDOW. OWNER DECISION 10, 2026-12-05.
+  //
+  // WHOLE SENTENCES, NOT FRAGMENTS. Each of the five states says what it means on its own, because
+  // the tile carries meaning in words and not in colour, and because an order's return entitlement
+  // is the one thing on this screen a merchant must not have to infer. The server computes every
+  // figure; these strings only state it.
+  //
+  // THE TWO "NOT RECORDED" SENTENCES ARE DELIBERATELY NOT APOLOGIES. A missing delivery date means
+  // the platform will NOT refuse the return -- *"do not invent a delivery date for historical
+  // orders where evidence is missing"* -- so the sentence says the return is accepted, not that
+  // something went wrong.
+  // ═══════════════════════════════════════════════════════════════════════════════════════════════
+  "return_window": "Return window",
+  "return_window_days_left": "Open. @count days left to request a return.",
+  "return_window_last_day": "Open. Today is the last day to request a return.",
+  "return_window_open_unknown_days": "Open for returns.",
+  "return_window_closed_on": "Closed on @date.",
+  "return_window_closed_unknown_date": "Closed.",
+  "return_window_not_started":
+      "Not started. The window opens when this order is delivered.",
+  "return_window_date_not_recorded":
+      "No delivery date was recorded, so no window is applied and a return is accepted.",
+  "return_window_not_recorded":
+      "No return policy was recorded for this order, so a return is accepted.",
+  // THE CARVE-OUT, AND IT IS A STATEMENT OF WHAT THE SETTING CANNOT DO. `PROTECTED_REASONS` is a
+  // constant server-side, consulted before any window, so this holds however short the window is.
+  "return_window_statutory_note":
+      "Defective, incorrect or misdescribed goods are still returnable after this date.",
+  // ───────────────────────────────────────────────────────────────────────────────────────────────
+  // RECORDED SHIPMENTS (`INV-008`) — owner ruling of 2026-12-05
+  // ───────────────────────────────────────────────────────────────────────────────────────────────
+  //
+  // APPENDED AT THE END OF THE MAP, and the Arabic file carries the same 45 keys in the same order.
+  // Seven lanes are editing these two files at once, so an insertion in the middle is a conflict
+  // nobody needs.
+  //
+  // THE FOUR STATE LABELS AND THE FIVE FULFILMENT LABELS ARE THE SERVER'S OWN SENTENCES, and their
+  // Arabic is lifted from `resources/lang/ar.json` verbatim rather than translated again --
+  // `ShipmentState::phraseOf()` and `fulfilmentPhrase()` print the same words on the web panel, and
+  // a merchant who uses both surfaces reading two different Arabic words for `dispatched` would
+  // reasonably think they are two different things.
+  "shipments": "Shipments",
+  "shipment_state_draft": "Draft",
+  "shipment_state_dispatched": "Dispatched",
+  "shipment_state_delivered": "Delivered",
+  "shipment_state_cancelled": "Cancelled",
+  "shipment_state_unrecognised": "Not recognised",
+  "shipment_no_further_step": "No further step.",
+  "mark_as_dispatched": "Mark as dispatched",
+  "mark_as_delivered": "Mark as delivered",
+  "cancel_the_shipment": "Cancel the shipment",
+  "shipment_nothing_to_ship": "Nothing left to ship",
+  "shipment_not_shipped": "Not shipped",
+  "shipment_partially_shipped": "Partially shipped",
+  "shipment_fully_shipped": "Fully shipped",
+  "shipment_record_unreadable": "The shipment record could not be read",
+  "record_a_shipment": "Record a shipment",
+  "record_the_shipment": "Record the shipment",
+  "shipment_units_left_to_ship": "Units left to ship",
+  "shipment_none_recorded_yet": "No shipment is recorded against this order yet.",
+  "bundle_part_of": "Part of a bundle: @items",
+  "bundle_member_count_name": "@count × @name",
+  "bundle_member_unnamed": "item #@id",
+  "bundle_label": "Bundle",
+  "bundle_label_choice": "Bundle choice",
+  "shipment_line_all_shipped": "All @count shipped",
+  "shipment_line_partially_shipped": "@shipped of @total shipped",
+  "shipment_line_not_shipped": "Not shipped yet",
+  "shipment_line_all_withdrawn": "All @count withdrawn",
+  "shipment_nothing_left_to_ship": "Nothing is left to ship on this order.",
+  "shipment_does_not_change_order_status": "Recording a shipment does not change the order status.",
+  "shipment_what_is_in_the_parcel": "What is in this parcel",
+  "shipment_line": "Order line",
+  "shipment_ordered": "Ordered",
+  "shipment_withdrawn": "Withdrawn",
+  "shipment_already_shipped": "Shipped",
+  "shipment_remaining": "Remaining",
+  "shipment_in_this_parcel": "In this parcel",
+  "shipment_choose_at_least_one_line":
+      "Choose at least one line, and how many units of it go in this parcel.",
+  "shipment_take_one_out": "Take one unit out of this parcel",
+  "shipment_put_one_in": "Put one unit in this parcel",
+  "shipment_reference": "Reference",
+  "shipment_reference_hint": "Your own number for this parcel",
+  "shipment_reference_help":
+      "Leave it empty and one is generated. It must not repeat another shipment's reference in your store.",
+  "shipment_carrier": "Carrier",
+  "shipment_carrier_hint": "Who is carrying it",
+  "shipment_tracking_number": "Tracking number",
+  "shipment_tracking_hint": "The number the carrier gave you",
+  "shipment_dispatched_at": "Dispatched at",
+  "shipment_delivered_at": "Delivered at",
+  "shipment_cancelled_at": "Cancelled at",
+  "shipment_recorded": "Shipment recorded",
+  "failed_to_record_shipment": "Could not record the shipment",
+  "shipment_updated": "Shipment updated",
+  "failed_to_update_shipment": "Could not update the shipment",
+  "what_the_customer_sees": "What your customer sees",
+  "customer_shipment_units_departed": "On its way",
+  "customer_cannot_see_packed_parcels_zero":
+      "Nothing is packed and waiting to be handed over",
+  "customer_cannot_see_packed_parcels_one":
+      "{0} parcel is packed and not handed over yet, so your customer cannot see it",
+  "customer_cannot_see_packed_parcels_two":
+      "{0} parcels are packed and not handed over yet, so your customer cannot see them",
+  "customer_cannot_see_packed_parcels_few":
+      "{0} parcels are packed and not handed over yet, so your customer cannot see them",
+  "customer_cannot_see_packed_parcels_many":
+      "{0} parcels are packed and not handed over yet, so your customer cannot see them",
+  "customer_cannot_see_packed_parcels_other":
+      "{0} parcels are packed and not handed over yet, so your customer cannot see them",
+  "customer_shipment_cancelled_in_flight":
+      "Your customer was given this parcel and has been told it is not coming. Its units are back on the order.",
+  "shipment_reference_missing": "No reference",
+  "plan_state_active": "Active",
+  "plan_state_expired": "Expired",
+  "plan_state_expiring_soon": "Expiring soon",
+  "plan_state_unlimited": "Unlimited",
+  "plan_state_no_subscription": "No subscription",
+  "plan_state_no_plan": "No plan",
+  "plan_state_no_expiry": "No expiry date recorded",
+  "plan_state_trialling": "Trial",
+  "plan_state_in_grace": "Expired, within the grace period",
+  "plan_state_past_grace": "Expired, grace period over",
+  "plan_state_expiry_unreadable": "Expiry date cannot be read",
+  "plan_state_unavailable": "Status unavailable",
+  // `SAAS-001` -- THE SUBSCRIPTION SECTION. `indexAllPlan` has sent `user_subscription` all along
+  // and nothing displayed it, so a merchant on a trial could not see when the trial ends and a
+  // merchant whose plan-change request was unapproved saw a settled subscription.
+  "subscription": "Subscription",
+  "trial_plan": "Trial plan",
+  "trial_ends": "Trial ends",
+  "trial_expire_date_missing": "No end date recorded",
+  "plan_change_requested": "Plan change requested",
+  "plan_change_awaiting_approval": "Awaiting approval",
+  // `D-30` again, on the duration row: `duration_text` is rendered by a bare `__()` on an API
+  // that never runs `SetLocate`, so the server sends English to every merchant.
+  "plan_duration_unlimited": "Unlimited",
+  "plan_duration_month": "Per Month",
+  "plan_duration_year": "Per Year",
+  "plan_duration_unavailable": "Duration unavailable",
+
+  // REVIEW MODERATION. The storefront publishes a review only while its status is 1, and this app
+  // could show the `visible` / `hidden` pill without being able to move it -- so an abusive review
+  // stayed up and a pending one stayed down until somebody opened a desktop browser.
+  "publish_review": "Publish",
+  "hide_review": "Hide",
+  "please_wait": "Please wait",
+  "review_visibility_updated": "The review's visibility was updated.",
+  "review_visibility_failed": "The review's visibility could not be changed.",
 };

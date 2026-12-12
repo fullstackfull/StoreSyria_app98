@@ -21,6 +21,20 @@ class API {
 
   static String productIdUrl = '&product_id=';
 
+  // The product form's two taxonomy pickers (`N-C2`).
+  //
+  // Both are GET, both unpaginated BY DESIGN -- a brand set is a picker the form has to show in
+  // full, and a second request to complete a dropdown is a worse contract than one call. They
+  // follow the `categorylist`/`productlist`/`variantlist` spelling of the same route group rather
+  // than a hyphenated one, which is the server's own note at the declaration.
+  //
+  // THEY ARE GATED ON `Manage Product Brand` / `Manage Product Label`, NOT on `Create Product`:
+  // a staff member who may create a product can post `brand_id` and cannot list the brands to
+  // choose from. That is narrower than the web form and is the server's recorded, fail-closed
+  // decision -- so the picker has to degrade on a 403 rather than treat it as a fault.
+  static String productBrandListUrl = '/productbrandlist';
+  static String productLabelListUrl = '/productlabellist';
+
   static String orderListUrl = '/orderlist';
   static String couponListUrl = '/couponlist';
   static String shippingListUrl = '/shippinglist';
@@ -53,7 +67,6 @@ class API {
   static String deleteTaxUrl = '/deletetax';
   static String taxIdUrl = '&tax_id=';
   static String searchDataUrl = '/searchdata';
-  static String deleteProductUrl = '/deleteproduct';
   static String addProductUrl = '/addproduct';
 
   static String pageUrl = '?page=';
@@ -63,7 +76,24 @@ class API {
   static String addReviewUrl = '/addreview';
   static String updateReviewUrl = '/updatereview';
   static String reviewListUrl = '/reviewlist';
-  // static String reviewStatusUrl = '/reviewstatus';
+  // REVIEW MODERATION -- publish or hide ONE review.
+  //
+  // It was declared here, commented out, with a commented-out repository method and a
+  // commented-out controller method behind it: the whole limb was drafted and never finished, so
+  // a merchant could see a review's `visible` / `hidden` pill in this app and had no way to move
+  // it. The storefront shows only `status == 1`, so an abusive review stayed up and a pending one
+  // stayed down until somebody opened a desktop browser.
+  //
+  // A TOGGLE, NOT A SETTER. `DashboardController::ReviewStatus` reads the stored row and writes
+  // the other value; there is no field to send. So the client sends the id and re-reads the list,
+  // rather than deciding the new state itself -- two taps racing would otherwise leave the pill
+  // disagreeing with the row.
+  //
+  // GATED ON `Edit Testimonial`, which is the WEB review editor's own permission name, and the
+  // refusal is a 403 with the server's sentence. The list beside it is gated on
+  // `Manage Testimonial`, so a staff member can hold the read and not the write -- which is why
+  // the refusal must read as a refusal and not as a fault.
+  static String reviewStatusUrl = '/reviewstatus';
   static String deleteReviewUrl = '/deletereview/';
 
   static String staticsDataUrl = '/staticsdata';
@@ -73,12 +103,6 @@ class API {
   static String getEmailSettingUrl = '/getemailsetting';
   static String getLoyaltySettingUrl = '/getloyalitysetting';
   static String loyaltySettingUrl = '/loyalitysetting';
-  // static String getCodPaymentUrl = '/get-cod-payment';
-  // static String codPaymentUrl = '/cod-payment';
-  // static String getBankPaymentUrl = '/get-bank-payment';
-  // static String bankPaymentUrl = '/bank-payment';
-  // static String getStripePaymentUrl = '/get-stripe-payment';
-  // static String stripePaymentUrl = '/stripe-payment';
   static String testMailUrl = '/testmail';
   static String changeStoreUrl = '/changestore';
   static String viewUsedCouponUrl = '/view-used-coupon';
@@ -86,6 +110,31 @@ class API {
   static String deleteStoreUrl = '/deletestore';
   static String fcmTokenUrl = '/store/fcm-token';
   static String notificationUrl = '/notification';
+
+  // P02-K12 -- WRITING THE MERCHANT'S NOTIFICATION READ STATE BACK.
+  //
+  // `store_notifications.is_read` is already on the wire (the list handler
+  // paginates whole models) and `NotificationData.isRead` already parses it,
+  // but this app had no way to WRITE it: every tap was a device-local lie that
+  // the next refresh undid. See `core/model/notification_read_state.dart`.
+  //
+  // SINGULAR `notification`, MATCHING THIS APP'S OWN LIST PATH, AND THE PLURAL
+  // IS NOT AVAILABLE. `api/admin/notifications/mark-as-read` and
+  // `notifications/mark-all-as-read` already exist inside the same admin route
+  // group, bound to `DeliveryBoyNotificationController` -- a different
+  // principal's notifications on a different table. Declaring either of those
+  // paths again would REPLACE the courier's route rather than add one, which
+  // CLAUDE.md records as a live hazard ("later route declarations replace
+  // earlier ones for the same method+URI, silently dropping the earlier
+  // middleware"). So the merchant's writers take the singular prefix the
+  // merchant's own reader already uses.
+  //
+  // DECLARED HERE AND NOT AS LITERALS IN THE REPOSITORY, which is the lesson
+  // the order endpoints below record: a path written inline is outside repo A's
+  // generated manifest, so a server-side rename passes CI and 404s on every
+  // installed phone.
+  static String notificationMarkReadUrl = '/notification/mark-as-read';
+  static String notificationMarkAllReadUrl = '/notification/mark-all-as-read';
 
   // new
   static String customersUrl = '/customerlist';
@@ -143,5 +192,114 @@ class API {
   static String updateOrderStatusUrl = '/orders/update-status';
   static String createOrderNoteUrl = '/orders/notes/create';
   static String deleteOrderNoteUrl = '/orders/notes/delete';
+
+  // ORD-008 -- the picked/packed fulfilment stage write.
+  //
+  // A SEPARATE ENDPOINT FROM `updateOrderStatusUrl`, and not a new field on it,
+  // because the two write different things: that one writes
+  // `orders.delivered_status` and stamps dates, restocks a cancellation and
+  // reverses a wallet entitlement, while this one writes a separate table and
+  // never touches `orders` at all. That is the whole reason a staged order
+  // still reports the status every installed copy of this app understands --
+  // `getOrderLabel`'s `default:` renders 'status_unrecognised' for anything
+  // outside 0..8, which is why the stages are NOT two new values of that
+  // column and why `statusIds` in payment_status_bottom_sheet.dart is
+  // deliberately left at [0..6].
+  //
+  // DECLARED HERE AND NOT AS A LITERAL IN THE REPOSITORY -- the lesson the
+  // three order endpoints above record: a path written inline is outside repo
+  // A's generated manifest, so a server-side rename passes CI and 404s on
+  // every installed phone.
+  static String updateFulfilmentStageUrl = '/orders/fulfilment-stage';
+
+  // `P04-FL-03` / `J57` -- RECORD THE CASH COLLECTION FOR A COD ORDER.
+  //
+  // THE ENDPOINT THAT UNLOCKS A REFUSAL THIS APP ALREADY SHOWS. Repo A's
+  // `P04-COD-01` promoted the `cod_collection_events` migration, which flipped
+  // `CodSettlementRule::mechanismIsAvailable()` to true -- and that predicate
+  // gates `Api\DashboardController::updateStatus()`, i.e.
+  // `updateOrderStatusUrl` above, the only endpoint this app has ever written a
+  // payment status through. So a merchant marking a COD order Paid is now
+  // refused with "Record the cash collection before marking this order paid.",
+  // and until this slice there was nowhere in the app to record one.
+  //
+  // A SEPARATE ENDPOINT, like `updateFulfilmentStageUrl` and for the same
+  // reason the note above gives: this one writes `cod_collection_events` and
+  // never touches `orders`, while `updateOrderStatusUrl` writes
+  // `orders.delivered_status`, stamps dates, restocks a cancellation and
+  // reverses a wallet entitlement. Putting a collection payload on the shipped
+  // endpoint would put two axes behind one request shape every installed copy
+  // of this app already sends.
+  //
+  // IT TAKES NO STORE ID, and that is the endpoint's design: the server derives
+  // the store from the ORDER row after `OrderPolicy::recordCashCollection` has
+  // authorised the caller. See `CodCollectionRequest` for the whole body.
+  static String recordCodCollectionUrl = '/orders/cod-collection';
+
+  // `INV-008` -- RECORDED SHIPMENTS: CREATE A PARCEL, AND MOVE ITS STATE.
+  //
+  // OWNER RULING, 2026-12-05: *"Approve implementing proper recorded
+  // shipments with an independent shipment data model ... Support order-line
+  // quantities and partial fulfilment ... Complete the intended
+  // merchant-facing workflow and Flutter parity where required by the
+  // original plan."*
+  //
+  // WHY THE APP NEEDS THEM AT ALL, which is the `J57` argument one more time:
+  // the recording surface shipped first as a `routes/web.php` door inside the
+  // `auth` group, i.e. SESSION ONLY. A merchant standing in their own
+  // warehouse with a phone -- which is where parcels are actually packed --
+  // would have been told to record the parcel in an app with nowhere to
+  // record it.
+  //
+  // TWO ENDPOINTS AND NOT ONE WITH A MODE FLAG. Recording a parcel is bounded
+  // by what the order has LEFT to ship (after cancelled, returned and
+  // exchanged units are withdrawn); moving a parcel is bounded by what state
+  // the parcel is IN. Different writes, different refusal sets.
+  //
+  // NEITHER TOUCHES `orders`. The order-level shipping position is DERIVED on
+  // every read from the rows themselves and is stored in no column, which is
+  // what makes the two unable to disagree -- and it is why a partially shipped
+  // order still reports a `delivered_status` every installed copy of this app
+  // understands. `getOrderLabel`'s `default:` renders 'status_unrecognised'
+  // for anything outside 0..8, so these are NOT new values of that column,
+  // exactly as `updateFulfilmentStageUrl` above is not.
+  //
+  // DECLARED HERE AND NOT AS LITERALS IN THE REPOSITORY -- the lesson the
+  // three order endpoints above record: a path written inline is outside repo
+  // A's generated manifest, so a server-side rename passes CI and 404s on
+  // every installed phone.
+  //
+  // NEITHER TAKES A STORE ID: the server derives the store from the ORDER row
+  // after `OrderPolicy::updateStatus` has authorised the caller, because a
+  // tenant predicate built from caller-supplied input only compares the
+  // caller's own two values.
+  static String recordOrderShipmentUrl = '/orders/shipment';
+  static String updateOrderShipmentStateUrl = '/orders/shipment-state';
+
+  // SUPPORT-002 -- contextual help and platform announcements.
+  //
+  // Both are GETs under /api/admin, carrying `custom.auth` and `AdminApiLog`
+  // like every other route in that group. Neither takes a store id: an
+  // announcement is the PLATFORM talking to every tenant and the help corpus is
+  // repository files, so there is nothing per-store to send -- which is also why
+  // neither endpoint can leak another merchant's anything.
+  //
+  // The server previously had NO help or announcement endpoint at all (repo A's
+  // SUPPORT-002 traceability row records zero matches in routes/api.php for
+  // ticket|help|announce|faq), so a merchant who only uses this app was told
+  // nothing when the platform announced maintenance. The web panel has carried
+  // that banner since CTRL-003.
+  //
+  // DECLARED HERE AND NOT AS LITERALS IN THE REPOSITORY, which is the lesson the
+  // three order endpoints above record: a path written inline is outside repo A's
+  // generated manifest, so a server-side rename passes CI and 404s on every
+  // installed phone.
+  static String announcementsUrl = '/announcements';
+  static String helpTopicsUrl = '/help-topics';
+
+  // Query fragments for the two above. Appended, in the same style as the
+  // storeIdUrl / pageUrl fragments.
+  static String langUrl = '?lang=';
+  static String andSurfaceUrl = '&surface=';
 
 }

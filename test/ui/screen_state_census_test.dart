@@ -29,10 +29,29 @@
 // blank page, which is exactly when a merchant needs to be told whether their catalogue is empty
 // or the request failed.
 //
-// THE CLASSIFICATION IS EXHAUSTIVE AND THAT IS THE RATCHET. Every `*_screen.dart` under
+// THE CLASSIFICATION IS EXHAUSTIVE AND THAT IS THE RATCHET. Every `.dart` file under
 // `lib/view/screen` must appear exactly once below, so a NEW screen fails this test until someone
 // classifies it — which is the moment to decide which states it owes. A census that silently
 // skipped unknown files would go stale the first time a screen was added.
+//
+// AND IT USED TO SAY `*_screen.dart` THERE, WHICH IS HOW IT WENT STALE WITHOUT GOING WRONG. The
+// subject set was exhaustive in both directions — nothing unclassified, nothing stale — but it
+// RECOGNISED a screen by its FILENAME, and fifteen files in the one directory it reads are not
+// named that way. FIVE of them build a `Scaffold` of their own, so they are full pages a merchant
+// navigates to, and the rule below had never been applied to any of them:
+// `customers/customers_details.dart` (a paginated list of a customer's orders),
+// `auth/login_widget.dart`, `dashboard_manager/dashboard_manager.dart`,
+// `setting_screen/app_settings.dart` and `order_screen/invoice_pdf_view.dart`. Nothing else
+// asserted state ownership for them either — the capture tests mount them, which is a different
+// claim. So the set is now every `.dart` file with no name test at all, and `fragment` carries the
+// ten that render inside another surface, cross-checked against the source so that parking a real
+// page there fails instead of passing.
+//
+// That is the two-axis trap from CLAUDE.md arriving in a census whose SAFE SET was already right:
+// a correct both-directions pin over a subject set that a RECOGNISER had already narrowed. It is
+// the same shape as the forced-logout census hole — three files excluding `lib/network/network.dart`
+// by name — and it is worth looking for anywhere a test decides what its subject is before it
+// decides whether the subject passes.
 //
 // WHAT IS MEASURED IS THE SOURCE, not a rendered frame, and the limit is stated rather than
 // implied: this asserts that a screen WIRES the shared widgets, not that the widget appears under
@@ -40,9 +59,10 @@
 // error branch in `if (false)` leaves `ErrorState(` in the file and this census still passes,
 // while deleting the call fails it. So the census catches a screen that never wired a state and
 // cannot catch one whose condition is wrong; the latter needs a widget test driving the
-// controller, which is the next increment on this row. Driving 28 screens through real failure and empty responses
-// needs a device or an emulator, and this container has neither (the same B4 constraint recorded
-// against P2-07-5). The widget tests that do drive behaviour live beside this file; the census is
+// controller, which is the next increment on this row. Driving 38 surfaces through real failure
+// and empty responses needs a device or an emulator, and this container has neither (the same B4
+// constraint recorded against P2-07-5). 38 is measured: 19 collections, 13 forms and 6 static
+// pages, with 10 fragments beside them. The widget tests that do drive behaviour live beside this file; the census is
 // what stops a screen being added with no states at all.
 //
 // The shared widgets already exist — `EmptyState` and `ErrorState` in
@@ -52,7 +72,9 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
-enum ScreenKind { collection, form, staticPage }
+import '../support/source_tree.dart';
+
+enum ScreenKind { collection, form, staticPage, fragment, dead }
 
 /// Every screen under `lib/view/screen`, classified. Keyed by path relative to that directory.
 const Map<String, ScreenKind> kScreenKinds = {
@@ -70,6 +92,12 @@ const Map<String, ScreenKind> kScreenKinds = {
   // in the controller, and `shipping_controller` has nine. Reclassifying it is what makes this
   // census name the gap instead of excusing it.
   'home_screen/shipping_screen.dart': ScreenKind.collection,
+  // SUPPORT-002. A collection, and it owes all three states for a reason worth
+  // stating: an empty announcement list is the NORMAL case on most days, and a
+  // failed fetch leaves it empty too -- so a screen whose whole job is to carry
+  // maintenance notices would otherwise tell a merchant whose network dropped
+  // that the platform has announced nothing.
+  'announcement_screen/announcement_screen.dart': ScreenKind.collection,
   'notification_screen/notification_screen.dart': ScreenKind.collection,
   'order_screen/order_screen.dart': ScreenKind.collection,
   'plans/my_plan_screen.dart': ScreenKind.collection,
@@ -98,15 +126,88 @@ const Map<String, ScreenKind> kScreenKinds = {
   'setting_screen/email_setting_screen.dart': ScreenKind.form,
   'setting_screen/language_screen.dart': ScreenKind.form,
   'setting_screen/loyality_setting_screen.dart': ScreenKind.form,
-  'setting_screen/payment_setting_screen/bank_transfer_screen.dart': ScreenKind.form,
-  'setting_screen/payment_setting_screen/cod_screen.dart': ScreenKind.form,
-  'setting_screen/payment_setting_screen/stripe_screen.dart': ScreenKind.form,
+
+
+
   'setting_screen/store_setting_screen.dart': ScreenKind.form,
 
   // ---- static: no network, so no state to show ----
   'onboarding_screen/onboarding_screen.dart': ScreenKind.staticPage,
   'setting_screen/setting_screen.dart': ScreenKind.staticPage,
   'welcome_screen.dart': ScreenKind.staticPage,
+
+  // =============================================================================================
+  // THE FIFTEEN THE FILENAME RECOGNISER COULD NOT SEE. Everything above is named
+  // `*_screen.dart`; these are not, and until this change the premise test's subject set was
+  // `.where((p) => p.endsWith('_screen.dart'))`, so none of them had to be classified and none
+  // was. FIVE of them carry a `Scaffold(` of their own -- they are full pages a merchant
+  // navigates to -- and the state-ownership rule had never been applied to one of them.
+  // =============================================================================================
+
+  // A paginated list of a customer's orders, with an infinite-scroll listener and a page model.
+  // It is the same shape as `customer_screen` and it already owns all three states; what was
+  // missing was anything that would notice if it stopped.
+  'customers/customers_details.dart': ScreenKind.collection,
+
+  // The login form. Its failure feedback is `auth_controller.dart`'s error toasts
+  // (`commonToast(type: AppSnackBarType.error, ...)` at four sites), which is what
+  // `login_refusal_message_test.dart` drives.
+  'auth/login_widget.dart': ScreenKind.form,
+
+  // The five-tab shell. A `TabController` and an `ever()` on the index; no request of its own,
+  // so there is no state for it to show -- the tabs it hosts are classified above.
+  'dashboard_manager/dashboard_manager.dart': ScreenKind.staticPage,
+
+  // Navigation rows plus the theme and language toggles. Measured rather than assumed: it
+  // `Get.put`s `StoreSettingController` and then reads NOTHING off it -- no
+  // `storeSettingController.` appears anywhere in the file -- so nothing on it is data-backed.
+  'setting_screen/app_settings.dart': ScreenKind.staticPage,
+
+  // The invoice preview. Its PDF is built from `widget.orderDetailData`, already in memory, and
+  // its only await is `Printing.info()` -- a platform channel, not a request. Its
+  // `CircularProgressIndicator` is `PdfPreview`'s own rasteriser, not a fetch.
+  'order_screen/invoice_pdf_view.dart': ScreenKind.staticPage,
+
+  // ---- dead: 100% commented out, so there is no screen here at all ----
+  //
+  // THE SET IS NOW EMPTY, AND THE KIND STAYS. `P06-07` carried three screens here and their three
+  // controllers -- *"All six files are 100% commented out, 815 lines, 0 live. Reviving them
+  // exposes financial configuration"* -- and they were classified `dead` because they had
+  // PASSED THE FORM RULE ON THEIR COMMENTS: reading raw source credited all three with a loading
+  // state and with failure feedback from code that does not run.
+  //
+  // OWNER DECISION `J50` / `I11` answered that row on 2026-12-02: *"Payment gateway credential
+  // configuration remains web-only. Do not revive sensitive Flutter gateway editors under the
+  // current authentication model. Remove demonstrably dead commented files only after verifying
+  // zero live references."* All six were removed in that change, after a repository-wide search
+  // for every import, class name, route name and fixture reference found none live.
+  //
+  // THE KIND IS KEPT ON PURPOSE, because it is now a two-way ratchet with nothing parked in it:
+  // the count below must be ZERO, so a new entry here fails; and `kind != dead && isDead` below
+  // fails if a 100%-commented screen arrives classified as anything else. Either way a file that
+  // runs no code cannot sit in `lib/view/screen` reading as a promise. The CAPABILITY half of the
+  // ruling -- that no gateway credential editor comes back under any name -- is asserted by
+  // `test/security/flutter_gateway_credential_surface_test.dart`, which replaced the guard these
+  // three entries used to provide.
+
+  // ---- fragments: no Scaffold of their own, so they cannot BE the blank page ----
+  //
+  // Each of these renders inside one of the surfaces above, or inside a modal sheet raised from
+  // one. They are not exempt from having states -- the editors show their own progress, and
+  // `bottom_sheet_editors_capture_test.dart` mounts four of them -- but the acceptance this file
+  // enforces is about a PAGE that comes up blank, and a fragment has a page around it. The
+  // classification is cross-checked against the source below, so a surface cannot be parked here
+  // to quiet the premise.
+  'coupon_screen/new_coupon_bottomsheet.dart': ScreenKind.fragment,
+  'customers/customer_bottom_sheet.dart': ScreenKind.fragment,
+  'delivery_boys/delivery_boy_bottom_sheet.dart': ScreenKind.fragment,
+  'home_screen/add_category_bottomsheet.dart': ScreenKind.fragment,
+  'home_screen/add_shipping_bottomsheet.dart': ScreenKind.fragment,
+  'home_screen/add_tax_bottomsheet.dart': ScreenKind.fragment,
+  'home_screen/home_screen_widget.dart': ScreenKind.fragment,
+  'order_screen/invoice.dart': ScreenKind.fragment,
+  'product_screen/product_widget.dart': ScreenKind.fragment,
+  'statistics_screen/statistics_screen_widget.dart': ScreenKind.fragment,
 };
 
 const String _screenDir = 'lib/view/screen';
@@ -117,12 +218,31 @@ List<String> _screensOnDisk() {
       .listSync(recursive: true)
       .whereType<File>()
       .map((f) => f.path.replaceFirst('$_screenDir/', ''))
-      .where((p) => p.endsWith('_screen.dart'))
+      .where((p) => p.endsWith('.dart'))
       .toList()
     ..sort();
 }
 
-String _read(String relative) => File('$_screenDir/$relative').readAsStringSync();
+/// The screen's source WITH COMMENTS AND STRING LITERALS BLANKED OUT.
+///
+/// THIS WAS RAW SOURCE UNTIL 2026-12-02 AND THREE SCREENS PASSED ON THEIR COMMENTS. The three
+/// gateway editors under `payment_setting_screen/` were 100% commented out -- 480 lines between
+/// them and not one live statement, which `P06-07` recorded as the reason reviving them was a
+/// product decision. Reading raw source credited all three with a loading state and with failure
+/// feedback **from the commented-out code**, so "every form screen reports failure somehow"
+/// passed for three files that contain no code. Measured at the time: those three were the ONLY
+/// files in `lib/view/screen` whose verdict moves when comments are stripped.
+///
+/// **THE THREE ARE GONE** -- owner decision `J50`/`I11` answered `P06-07` *no* and they were
+/// deleted. The stripping stays, and is not a precaution either: it is what makes the `dead`
+/// count below enforceable at zero, because a new 100%-commented screen is only visible as such
+/// once its comments are blanked.
+String _read(String relative) =>
+    codeOnly(File('$_screenDir/$relative').readAsStringSync());
+
+/// True when [relative] contains no statement outside a comment.
+bool _isEntirelyCommentedOut(String relative) =>
+    _read(relative).replaceAll(RegExp(r'\s'), '').isEmpty;
 
 bool _hasLoading(String src) =>
     RegExp(r'CircularProgressIndicator|Shimmer|isLoading|LoadingWidget').hasMatch(src);
@@ -139,8 +259,9 @@ bool _reportsFailure(String relative) {
     for (final f in Directory('lib/core/controller').listSync(recursive: true).whereType<File>()) {
       if (!f.path.endsWith('.dart')) continue;
       final csrc = f.readAsStringSync();
-      if (!csrc.contains('class $controller')) continue;
-      if (RegExp(r'SnackBar|snakBar|snackBar|showSnack|Toast').hasMatch(csrc)) return true;
+      final String ccode = codeOnly(csrc);
+      if (!ccode.contains('class $controller')) continue;
+      if (RegExp(r'SnackBar|snakBar|snackBar|showSnack|Toast').hasMatch(ccode)) return true;
     }
   }
   return false;
@@ -157,6 +278,84 @@ void main() {
               'owe — classify them in kScreenKinds rather than letting the census skip them');
       expect(classified.difference(onDisk), isEmpty,
           reason: 'these classified screens no longer exist, so the census is stale');
+    });
+
+    test('PREMISE: the subject set is derived, and `fragment` is checked against the source', () {
+      // THE SECOND AXIS, and the one the first version of this file got wrong. Its subject set
+      // was right in both directions -- nothing unclassified, nothing stale -- but it RECOGNISED
+      // a screen by its filename, `endsWith('_screen.dart')`, so fifteen files in the directory
+      // it reads were never in the set to begin with. Five of them are full pages.
+      //
+      // So the set is now every `.dart` file under `lib/view/screen` with no name test at all,
+      // and `fragment` -- the one kind that owes nothing -- is tied to a property of the SOURCE
+      // rather than to whoever wrote the entry. A `Scaffold` is what makes a surface able to be
+      // the blank page this census is about; a file with one cannot be a fragment, and a file
+      // without one cannot be anything else. Both directions, because "park the new screen in
+      // `fragment`" is the only cheap way to make this premise pass without deciding anything.
+      //
+      // Measured when this was written: 38 surfaces, all 38 with a `Scaffold(`, and 10
+      // fragments, none with one.
+      final List<String> miscast = <String>[];
+
+      kScreenKinds.forEach((String path, ScreenKind kind) {
+        final bool hasScaffold = _read(path).contains('Scaffold(');
+        final bool isDead = _isEntirelyCommentedOut(path);
+
+        // `dead` is tied to the bytes, both ways. A file with a live statement cannot hide here,
+        // and a file with none cannot be held to a rule about what a merchant sees.
+        if (kind == ScreenKind.dead && !isDead) {
+          miscast.add('$path is classified `dead` and has live statements. If it was revived, '
+              'classify it as a collection, a form or a staticPage -- which is the decision '
+              'P06-07 is waiting for -- and let the rules above apply to it');
+          return;
+        }
+        if (kind != ScreenKind.dead && isDead) {
+          miscast.add('$path contains no statement outside a comment, so it is `dead`. It was '
+              'classified `$kind`, and every rule below would then be satisfied by its '
+              'commented-out code');
+          return;
+        }
+        if (isDead) return;
+
+        if (kind == ScreenKind.fragment && hasScaffold) {
+          miscast.add('$path is classified `fragment` but builds its own Scaffold, so it IS a '
+              'surface — classify it as a collection, a form or a staticPage and let the rules '
+              'above apply to it');
+        }
+        if (kind != ScreenKind.fragment && !hasScaffold) {
+          miscast.add('$path is classified `$kind` but builds no Scaffold, so it renders inside '
+              'another surface — either it is a `fragment`, or this app has grown a second way '
+              'of being a page and this check has to learn it');
+        }
+      });
+
+      expect(miscast, isEmpty, reason: miscast.join('\n'));
+
+      // And the counts, so a change to either population is announced rather than absorbed.
+      int countOf(ScreenKind kind) =>
+          kScreenKinds.values.where((ScreenKind k) => k == kind).length;
+
+      expect(
+        countOf(ScreenKind.collection) + countOf(ScreenKind.form) + countOf(ScreenKind.staticPage),
+        35,
+        reason: 'the number of navigable surfaces changed. That is the population the three '
+            'rules below apply to, and the acceptance quotes it',
+      );
+      expect(
+        countOf(ScreenKind.fragment),
+        10,
+        reason: 'the number of fragments changed. A new one is fine; a new one that is really a '
+            'surface is what the cross-check above exists to refuse',
+      );
+      expect(
+        countOf(ScreenKind.dead),
+        0,
+        reason: 'a 100%-commented-out screen is in `lib/view/screen` again. The three that used '
+            'to be here were the COD, Stripe and bank-transfer gateway editors, 480 lines with '
+            'no live statement, deleted under owner decision J50/I11; a file that runs no code '
+            'reads as a promise the product has not made. Delete it, or say which decision wants '
+            'it kept',
+      );
     });
 
     test('PREMISE: the shared state widgets exist to be adopted', () {

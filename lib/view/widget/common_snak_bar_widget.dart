@@ -598,7 +598,28 @@ class _SimpleSnackBarState extends State<_SimpleSnackBar>
            // CLOSE
            // ==================================================
 
-           InkWell(
+           // THE ONLY WAY TO DISMISS A TOAST EARLY, AND IT HAD NO NAME. The contrast note
+           // below already calls out that this glyph is the sole dismiss affordance -- "no
+           // second target, no label, no gesture" -- and the label half of that sentence was
+           // still true: an icon-only `InkWell` reaches TalkBack as "button" and nothing
+           // else. `close` is already in both maps.
+           //
+           // `container: true` IS LOAD-BEARING HERE AND IS NOT DECORATION. The live region
+           // above is `Semantics(liveRegion: true, container: true)` with the default
+           // `explicitChildNodes: false`, which ABSORBS every descendant label that is not
+           // itself a semantic boundary -- that absorption is what makes the announcement
+           // work without a `label:` on the region. A bare `Semantics(label: 'close')` is
+           // therefore absorbed too: measured, the region's label became
+           // `'Product saved\nclose'` and `toast_announcement_test.dart`'s
+           // `the live region carries the message exactly once` went red, which is exactly
+           // the doubling that case exists to catch. `container: true` makes this control a
+           // boundary, so it becomes its own focus stop and the region keeps the message
+           // alone.
+           Semantics(
+            container: true,
+            button: true,
+            label: 'close'.tr,
+            child: InkWell(
             onTap: widget.onClose,
             borderRadius: BorderRadius.circular(20),
             child: Padding(
@@ -626,6 +647,7 @@ class _SimpleSnackBarState extends State<_SimpleSnackBar>
                   : const Color(0xFF6B7280),
              ),
             ),
+           ),
            ),
           ],
          ),

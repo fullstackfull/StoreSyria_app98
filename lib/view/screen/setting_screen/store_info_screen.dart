@@ -361,7 +361,9 @@ class _StoreInfoScreenState extends State<StoreInfoScreen> {
                     Obx(
                           () => SizedBox(
                         width: double.infinity,
-                        height: 52.h,
+                        /// P2.5-A11Y surface-size pass -- floored, inert at the design size. See
+                        /// `balance_bottomsheet.dart`.
+                        height: 52.h < kMinInteractiveDimension ? kMinInteractiveDimension : 52.h,
                         child: AppButton(
                           onPressed:
                           controller.isUpLoading.value
@@ -497,14 +499,19 @@ class _StoreInfoScreenState extends State<StoreInfoScreen> {
 
               SizedBox(width: 12.w),
 
+              // THE HEADING OF EVERY CARD ON THE LONGEST FORM IN THE APP. One site, and the
+              // store-information screen stops being one undifferentiated run of fields.
               Expanded(
-                child: Text(
+                child: Semantics(
+                  header: true,
+                  child: Text(
                   title,
                   style: TextStyle(
                     fontSize: 17.sp,
                     fontWeight:
                     FontWeight.w700,
                     color: titleColor,
+                  ),
                   ),
                 ),
               ),

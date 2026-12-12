@@ -97,6 +97,53 @@ Map<String, dynamic> orderDetailResponse({
   int isGuest = 0,
   int isReview = 0,
   Map<String, dynamic>? couponInfo,
+  /// ORD-008. The fulfilment stage, defaulted to the shape an order with nothing recorded really
+  /// has: `not_started` with both stamps null. `fulfilment_stage_label` carries an ARABIC value
+  /// on purpose even in the English fixtures, because that is what the server sends -- the admin
+  /// API does not run `SetLocate`, so the label arrives in the application default language. A
+  /// capture that showed it would therefore be showing the defect, and the screen must translate
+  /// the KEY instead.
+  String fulfilmentStage = 'not_started',
+  String fulfilmentStageLabel = 'لم يبدأ',
+  String? fulfilmentPickedAt,
+  String? fulfilmentPackedAt,
+
+  /// `P04-FL-03`. THE TEN `cod_*` KEYS, AND THE DEFAULT IS **OMIT THEM**, which is a deliberate
+  /// choice between two real server shapes rather than an oversight.
+  ///
+  /// A server that has run the `cod_collection_events` migration sends all ten on every order; one
+  /// that has not, and any build older than 2026-12-05, sends none. **Both are shapes this client
+  /// must survive**, and the second is the safe default here for a reason that is about THIS
+  /// FIXTURE rather than about the product: it is shared by the golden captures and by every
+  /// order-detail screen test, and the keys draw a new tile. Defaulting them ON would have moved
+  /// every golden in the suite as a side effect of a fixture edit -- so the default drives the
+  /// no-keys path (which `CodCollectionState.fromOrderDetail` reads as `not_applicable`, i.e. draw
+  /// nothing) and `cod_collection_state_test.dart` plus `cod_collection_state_tile_test.dart`
+  /// drive the ten explicitly.
+  ///
+  /// Pass [cod] built with [codCollectionKeys] to get the migrated shape.
+  Map<String, dynamic>? cod,
+  /// `P04-RET-02`, owner Decision 10. THE RETURN WINDOW, DEFAULTED TO THE SHAPE EVERY EXISTING
+  /// ORDER REALLY HAS: `policy_not_recorded` with no figures, which is what the server answers for
+  /// an order placed before the policy was snapshotted and in any environment where the snapshot
+  /// migration has not been run. The screen draws NOTHING for it, so every capture already in this
+  /// suite keeps the frame it had -- which is the point of the default, not a convenience.
+  String returnWindowState = 'policy_not_recorded',
+  int? returnWindowDays,
+  String? returnWindowClosesOn,
+  int? returnWindowDaysLeft,
+  bool returnWindowOpen = false,
+
+  /// `P02-K8` / parity gap `G8`. WHICH PATH CREATED THE ORDER, and the default is **omit the
+  /// key**, for the reason [cod] gives one block up: no server sends it yet, the chip it draws is
+  /// new pixels in the header, and defaulting it on would move every golden and every capture in
+  /// the suite as a side effect of a fixture edit. Omitting it is also the real shape of an order
+  /// older than the column, so the default drives the honest-absence path.
+  String? orderSource,
+
+  /// `P02-K8` / parity gap `G9`. The order's notes, defaulted to the EMPTY list this fixture has
+  /// always sent -- so the notes section keeps the empty state every existing capture shows.
+  List<Map<String, dynamic>>? notes,
 }) =>
     {
       'status': 1,
@@ -128,6 +175,15 @@ Map<String, dynamic> orderDetailResponse({
          */
         'order_status_key': 'confirmed',
         'order_status_label': 'مؤكد',
+        'fulfilment_stage': fulfilmentStage,
+        'fulfilment_stage_label': fulfilmentStageLabel,
+        'fulfilment_picked_at': fulfilmentPickedAt,
+        'fulfilment_packed_at': fulfilmentPackedAt,
+        'return_window_state': returnWindowState,
+        'return_window_days': returnWindowDays,
+        'return_window_closes_on': returnWindowClosesOn,
+        'return_window_days_left': returnWindowDaysLeft,
+        'return_window_open': returnWindowOpen,
         'order_status_message': 'Your order is being prepared.',
         'order_reward_point': 24.0,
         'is_review': isReview,
@@ -164,14 +220,48 @@ Map<String, dynamic> orderDetailResponse({
         'final_price': _money(total),
         'amountstring': '$currencySymbol $total',
         'coupon_info': couponInfo,
-        'notes': const <Map<String, dynamic>>[],
+        if (orderSource != null) 'order_source': orderSource,
+        'notes': notes ?? const <Map<String, dynamic>>[],
         'note': null,
         'note_type': null,
         'return': null,
         'return_price': null,
         'return_date': null,
         'return_status_message': null,
+        ...?cod,
       },
+    };
+
+/// `P04-FL-03` -- the ten `cod_*` keys as the server really sends them, for [orderDetailResponse].
+///
+/// The defaults are the commonest live shape: a cash-on-delivery order whose collection nobody has
+/// recorded yet, on a server that CAN record one. `cod_collection_state_label` carries an ARABIC
+/// value even in the English fixtures for the reason [orderDetailResponse]'s `fulfilmentStageLabel`
+/// does -- the admin API does not run `SetLocate`, so the server's rendered sentence arrives in the
+/// application default language, and a screen that printed it would be showing the defect.
+Map<String, dynamic> codCollectionKeys({
+  String state = 'awaiting_collection',
+  String stateLabel = 'لم يُسجَّل أي تحصيل نقدي لهذا الطلب بعد.',
+  bool recordingAvailable = true,
+  bool settles = false,
+  String? settlementPendingReason,
+  String? amount,
+  String? collectedAt,
+  String? collectorType,
+  String? collectorTypeLabel,
+  String? collectorAttribution,
+}) =>
+    <String, dynamic>{
+      'cod_collection_state': state,
+      'cod_collection_state_label': stateLabel,
+      'cod_collection_recording_available': recordingAvailable,
+      'cod_collection_settles': settles,
+      'cod_collection_settlement_pending_reason': settlementPendingReason,
+      'cod_collection_amount': amount,
+      'cod_collection_collected_at': collectedAt,
+      'cod_collector_type': collectorType,
+      'cod_collector_type_label': collectorTypeLabel,
+      'cod_collector_attribution': collectorAttribution,
     };
 
 /// An order with nothing bought -- the shape a screen must survive rather than crash on.
@@ -335,6 +425,18 @@ Map<String, dynamic> _planLimit(int max, int used) => {
       'percentage': max <= 0 ? 0.0 : (used / max * 100),
     };
 
+/// THE SHAPE IS THE SERVER'S, RE-MEASURED AGAINST `Api\DashboardController::indexAllPlan()` on
+/// 2026-12-06, AND IT HAD DRIFTED IN FIVE PLACES. This fixture used to put `is_current_plan` and
+/// `is_trial_plan` inside `plan_status`, invent a `plan_status` string and a `plan_id` inside
+/// `user_subscription`, carry `is_expired`/`days_remaining` on `current_user_plan` instead of its
+/// real `trial_plan`/`requested_plan`, hang `has_requested_plan` off `data`, and omit
+/// `plan_status.status` and `store_id` altogether.
+///
+/// NONE OF THAT FAILED ANYTHING, which is the hazard the paragraph above describes arriving in the
+/// paragraph that describes it: the model reads every field as `json['x'] ?? default`, so a key in
+/// the wrong object parses to `false`, `0` or `''` and renders a confident answer about a plan.
+/// `UserSubscription` was therefore parsed from a map that held none of its keys, and a screen
+/// built against that would have been built against a payload the server never sends.
 Map<String, dynamic> currentPlanResponse({
   String planName = 'Growth',
   num price = 120000,
@@ -346,23 +448,31 @@ Map<String, dynamic> currentPlanResponse({
   int usedProducts = 128,
   bool expired = false,
   bool trial = false,
+  int trialDays = 14,
+  String? trialExpiry = '2027-01-15',
+  bool requestedPlan = false,
+  String? status,
+  String? stateLabel,
 }) =>
     {
       'status': 1,
       'message': 'Current plan',
       'data': {
+        'store_id': 7,
         'current_plan': {
           'id': 2,
           'name': planName,
           'price': price,
           'currency': currency,
           'currency_name': currencyName,
-          'duration': 'year',
-          'duration_text': 'Yearly',
+          // `Plan::getDurationsArr()`'s OWN KEYS, capitalised, and the text the server renders
+          // from them — not the lower-case `year` / `Yearly` this fixture used to invent.
+          'duration': 'Year',
+          'duration_text': 'Per Year',
           'price_display': '$currency $price',
           'description': 'For stores that are growing quickly.',
           'has_trial': trial,
-          'trial_days': trial ? 14 : 0,
+          'trial_days': trial ? trialDays : 0,
           'limits': {
             'products': _planLimit(maxProducts, usedProducts),
             'stores': _planLimit(3, 1),
@@ -378,27 +488,39 @@ Map<String, dynamic> currentPlanResponse({
             'storage_limit': '5 GB',
           },
           'plan_status': {
-            'is_current_plan': true,
+            'status': status ?? (expired ? 'expired' : 'active'),
+
+            // OMITTED UNLESS ASKED FOR, because the server does not send it. `state_label` is
+            // declared in `client-endpoints.json` as a key this client depends on BEFORE the
+            // server writes it, and a fixture that supplies it by default would hide the very
+            // fallback `PlanLifecycle.labelFor` exists for.
+            if (stateLabel != null) 'state_label': stateLabel,
+
             'is_expired': expired,
-            'is_trial_plan': trial,
             'plan_expire_date': expiry,
             'days_remaining': daysRemaining,
-            'expire_message': expired ? 'Your plan has expired.' : '',
+            'expire_message': expired
+                ? 'Your plan has expired on $expiry'
+                : (daysRemaining > 0 ? '$daysRemaining days remaining' : ''),
           },
+
+          // THE SUBSCRIPTION'S OWN FACTS, and `trial_expire_date` is a DISPLAY string: the server
+          // formats it through `User::dateFormat()`, which reads the site's `site_date_format`
+          // setting. So its format is a deployment's choice and the app cannot parse it — which
+          // is why nothing derives a countdown from it.
           'user_subscription': {
-            'plan_id': 2,
-            'plan_status': expired ? 'expired' : 'active',
+            'is_current_plan': true,
             'plan_expire_date': expiry,
+            'trial_expire_date': trial ? trialExpiry : null,
+            'is_trial_plan': trial,
+            'has_requested_plan': requestedPlan,
           },
         },
         'current_user_plan': {
           'plan_id': 2,
-          'plan_expire_date': expiry,
-          'is_expired': expired,
-          'days_remaining': daysRemaining,
+          'trial_plan': trial ? 2 : 0,
+          'requested_plan': requestedPlan ? 3 : 0,
         },
-        'has_requested_plan': false,
-        'requested_plan': null,
       },
     };
 

@@ -115,6 +115,58 @@ List<Handler> onFailureHandlers() {
 bool _isSilent(String body) =>
     !RegExp(r'[A-Za-z0-9_]').hasMatch(body);
 
+/// Every name a view reads as a PROPERTY, i.e. the fields a screen can
+/// actually put in front of a merchant.
+///
+/// Matched in property position (`.helpError`, as in
+/// `controller.helpError.value`) rather than as a bare token anywhere in the
+/// file. A bare-token union would be satisfied by any local variable in any
+/// view that happened to share a name, which would make the rendered check
+/// below decorative.
+Set<String>? _viewPropertyNames;
+
+Set<String> namesAViewReads() {
+  return _viewPropertyNames ??= {
+    for (final file in libDartFiles())
+      if (relative(file).startsWith('lib/view/'))
+        ...RegExp(r'\.([A-Za-z_][A-Za-z0-9_]*)')
+            .allMatches(codeOnly(file.readAsStringSync()))
+            .map((m) => m.group(1)!),
+  };
+}
+
+/// The fields [body] writes something DISPLAYABLE into, and that a view reads.
+///
+/// Two conditions, and both are needed. The write must carry a report rather
+/// than flip a flag -- `isLoading.value = false` is not telling a merchant
+/// anything, so a right-hand side that is exactly a boolean, null or a number
+/// does not count. And the field must be one a view actually reads, so a
+/// handler that writes an error into a field nothing displays is NOT accepted.
+Set<String> displayableWrites(String body) {
+  final rendered = namesAViewReads();
+
+  return {
+    for (final m in RegExp(r'(\w+)\.value\s*=\s*([^;]*);').allMatches(body))
+      if (!RegExp(r'^(true|false|null|-?[0-9.]+)$').hasMatch(m.group(2)!.trim()) &&
+          rendered.contains(m.group(1)!))
+        m.group(1)!,
+  };
+}
+
+/// THE SAFE SET, ENUMERATED. The ways a handler can genuinely reach a merchant.
+///
+/// This is deliberately the inverse of the shape this test had first, which
+/// asked whether a body contained the literal substring `rrorMessage`. A census
+/// that recognises safety by listing spellings is always short by the one
+/// nobody thought of, and this one was: `AnnouncementController.getHelp`
+/// reports through `helpError`, so the ONE spelling on the list missed it and a
+/// handler that does show the merchant an error with a retry was classified as
+/// log-only. Naming the MECHANISMS instead -- a toast, or a displayed field --
+/// widens acceptance only to handlers that really do report, and needs no
+/// edit when the next controller picks a different field name.
+bool reportsToTheMerchant(String body) =>
+    body.contains('commonToast') || displayableWrites(body).isNotEmpty;
+
 /// The brace-delimited block that starts at the first `{` at or after [from].
 ///
 /// Shared by the scanner and the review-list assertions below so that both
@@ -235,13 +287,19 @@ void main() {
       //
       // This list may only FALL. A new log-only handler on a store_id-bearing
       // endpoint has to come through this expectation, which is the point.
+      //
+      // CLASSIFIED BY `reportsToTheMerchant`, NOT BY A SPELLING. See that
+      // function: this assertion used to ask whether the body contained the
+      // literal `rrorMessage`, and SUPPORT-002 proved that wrong by reporting
+      // through `helpError` instead. A handler is log-only when it logs and
+      // does not reach the merchant by either mechanism in the safe set -- a
+      // toast, or a displayable write into a field a view reads.
       final logOnly = handlers
           .where(
             (h) =>
                 !_isSilent(h.body) &&
                 RegExp(r'AppLog|\blog\(').hasMatch(h.body) &&
-                !h.body.contains('commonToast') &&
-                !h.body.contains('rrorMessage'),
+                !reportsToTheMerchant(h.body),
           )
           .map((h) => h.path)
           .toSet()
@@ -256,6 +314,99 @@ void main() {
         reason: 'A failure handler reports only to the log. If its endpoint '
             'sends store_id it can now be refused with 403, and the merchant '
             'would see stale or empty data with no indication why.',
+      );
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // SUPPORT-002 is the case that broke the old spelling-based classifier, so it
+  // is pinned SPECIFICALLY here as well as being accepted generically above.
+  // Widening `reportsToTheMerchant` without this group would be a pure
+  // loosening: the generic rule would accept `getHelp` even if the screen
+  // stopped rendering the field, because the rule only knows that SOME view
+  // reads a property of that name. These three assertions hold the actual
+  // conjunction that makes this one handler safe -- the controller writes
+  // `helpError`, and THIS screen displays it -- so the acceptance is earned
+  // rather than assumed.
+  group('SUPPORT-002: the help sheet earns its acceptance', () {
+    late String controller;
+    late String screen;
+
+    setUpAll(() {
+      // `commentsStripped` rather than `codeOnly`, for the reason the review
+      // group below gives: these assertions are about real code, and the prose
+      // around this handler is heavy enough to satisfy a careless `contains`.
+      controller = commentsStripped(
+        File('${packageRoot().path}/lib/core/controller/support_controller/'
+                'announcement_controller.dart')
+            .readAsStringSync(),
+      );
+
+      screen = commentsStripped(
+        File('${packageRoot().path}/lib/view/screen/announcement_screen/'
+                'announcement_screen.dart')
+            .readAsStringSync(),
+      );
+    });
+
+    test("getHelp's onFailure writes the failure into helpError", () {
+      final at = controller.indexOf('Future<void> getHelp');
+
+      expect(at, greaterThanOrEqualTo(0),
+          reason: 'getHelp has been renamed or removed.');
+
+      final method = bodyAfter(controller, at);
+      final onFailure = method.indexOf('onFailure:');
+
+      expect(onFailure, greaterThanOrEqualTo(0),
+          reason: 'getHelp no longer has an onFailure closure at all, which is '
+              'a bigger problem than the one this group measures.');
+
+      expect(
+        bodyAfter(method, onFailure),
+        contains('helpError.value'),
+        reason: 'getHelp must put the failure somewhere the merchant can see '
+            'it. The help endpoint sends no store_id, so this is not in the '
+            '403 blast radius -- but a help sheet that silently stays empty '
+            'after a refusal is the same empty-success costume this whole file '
+            'is about.',
+      );
+    });
+
+    test('and the announcement screen actually renders that field', () {
+      expect(
+        screen,
+        contains('helpError.value'),
+        reason: 'the controller writes helpError and nothing displays it, so '
+            'the merchant sees an empty sheet. This is exactly the case the '
+            'generic classifier cannot catch on its own, which is why it is '
+            'asserted here.',
+      );
+    });
+
+    test('and the generic rule refuses both halves of that conjunction', () {
+      // A displayable write into a field a view reads: accepted.
+      expect(
+        reportsToTheMerchant('helpError.value = failureMessage(r, m, f);'),
+        isTrue,
+      );
+
+      // The same write into a field NO view reads: refused. This is the
+      // property that keeps the widened rule from being a loosening.
+      expect(
+        reportsToTheMerchant(
+            'zzNoViewReadsThisField.value = failureMessage(r, m, f);'),
+        isFalse,
+        reason: 'a handler that writes an error into a field nothing displays '
+            'must still count as log-only',
+      );
+
+      // A flag flip is not a report, however well-named the field.
+      expect(
+        reportsToTheMerchant('helpError.value = false;'),
+        isFalse,
+        reason: 'isLoading.value = false must never be mistaken for telling '
+            'the merchant something',
       );
     });
   });

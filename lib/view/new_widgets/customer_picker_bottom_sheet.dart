@@ -227,34 +227,61 @@ class _CustomerPickerBottomSheetState
                             ? 'active'.tr
                             : 'inactive'.tr;
             
-                        return ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: CircleAvatar(
-                            backgroundColor:
-                            navyBlue.withValues(alpha: isDark ? 0.25 : 0.08),
-                            child: Text(
-                              name.isNotEmpty ? name[0].toUpperCase() : '?',
-                              style: const TextStyle(
-                                  color: navyBlue, fontWeight: FontWeight.w700),
+                        // ONE `Material` PER ROW, AND IT IS NOT DECORATION.
+                        //
+                        // `ListTile` paints its background and its ink splash on
+                        // the NEAREST `Material` ancestor. In this sheet that is
+                        // the one above the `DecoratedBox` that draws the sheet's
+                        // own rounded background, so the tile's ink and its
+                        // selected-row fill were painted UNDERNEATH that box and
+                        // never seen: a picker whose entire job is to show which
+                        // row is chosen, giving no feedback when a row is
+                        // touched. Flutter asserts on exactly this
+                        // ("ListTile background color or ink splashes may be
+                        // invisible"), so a debug build threw the moment a
+                        // picker opened with rows in it.
+                        //
+                        // IT WAS INVISIBLE TO EVERY PASS OVER THIS SHEET because
+                        // the rows never rendered: the fetch that fills them was
+                        // escaping the test's HTTP stub, so the accessibility
+                        // sweep had been judging an empty picker. See the premise
+                        // assertions in
+                        // test/a11y/navigated_surface_accessibility_test.dart.
+                        //
+                        // `MaterialType.transparency` adds no paint of its own,
+                        // so the sheet looks the same and only the ink and the
+                        // selection fill change -- which is the whole point.
+                        return Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: CircleAvatar(
+                              backgroundColor:
+                              navyBlue.withValues(alpha: isDark ? 0.25 : 0.08),
+                              child: Text(
+                                name.isNotEmpty ? name[0].toUpperCase() : '?',
+                                style: const TextStyle(
+                                    color: navyBlue, fontWeight: FontWeight.w700),
+                              ),
                             ),
-                          ),
-                          trailing: statusPill(
-                              label: statusLabel,
-                              isActive: isActive
-                          ),
-                          title: Text(
-                            name,
-                            style: TextStyle(
-                                color: textColor,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14),
-                          ),
-                          subtitle: email.isNotEmpty
-                              ? Text(email,
+                            trailing: statusPill(
+                                label: statusLabel,
+                                isActive: isActive
+                            ),
+                            title: Text(
+                              name,
                               style: TextStyle(
-                                  color: secondaryTextColor, fontSize: 12))
-                              : null,
-                          onTap: () => Navigator.of(context).pop(customer),
+                                  color: textColor,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14),
+                            ),
+                            subtitle: email.isNotEmpty
+                                ? Text(email,
+                                style: TextStyle(
+                                    color: secondaryTextColor, fontSize: 12))
+                                : null,
+                            onTap: () => Navigator.of(context).pop(customer),
+                          ),
                         );
                       },
                     );

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:store_go_app/core/model/product_taxonomy.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:store_go_app/view/widget/common_snak_bar_widget.dart';
@@ -91,6 +92,11 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
       }
       await addProductController.getCreateProductData(
           isUpdate: widget.isUpdate);
+      // `N-C2`. AFTER the detail fetch, so `storedBrandId` is already set when the rows land and
+      // the picker resolves its display row on the first frame that has anything to resolve
+      // against. Both doors are separate from `createproduct`, which carries categories and
+      // variants and has never carried brands.
+      await addProductController.getProductTaxonomy();
     });
   }
 
@@ -382,7 +388,122 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
             return null;
           },
         ),
+        verticalSpace(16.h),
+        _taxonomyPicker(
+          // THE KEYS ARE `.tr`-ED HERE, AT A LITERAL, AND THE HELPER IS HANDED STRINGS. A helper
+          // that took key NAMES and translated them would be a `.tr` on a variable, which
+          // `every_tr_key_resolves_test` can neither resolve nor verify -- it pins the count of
+          // such sites precisely because a key built at run time is the one shape a source census
+          // can never check. Five of them for one control is five keys nobody could confirm.
+          label: 'brand'.tr,
+          hint: 'select_brand'.tr,
+          noneLabel: 'no_brand'.tr,
+          inactiveMark: 'taxonomy_term_inactive'.tr,
+          terms: addProductController.brandList,
+          selection: addProductController.brandSelection.value,
+          storedId: addProductController.storedBrandId.value,
+          refusal: addProductController.brandListRefusal.value,
+          textColor: textColor,
+          onPicked: (term) => addProductController.brandSelection.value =
+              ProductTaxonomySelection.fromPicked(term),
+        ),
+        verticalSpace(16.h),
+        _taxonomyPicker(
+          label: 'label'.tr,
+          hint: 'select_label'.tr,
+          noneLabel: 'no_label'.tr,
+          inactiveMark: 'taxonomy_term_inactive'.tr,
+          terms: addProductController.labelList,
+          selection: addProductController.labelSelection.value,
+          storedId: addProductController.storedLabelId.value,
+          refusal: addProductController.labelListRefusal.value,
+          textColor: textColor,
+          onPicked: (term) => addProductController.labelSelection.value =
+              ProductTaxonomySelection.fromPicked(term),
+        ),
       ],
+    );
+  }
+
+  /// `N-C2` -- the brand and the label picker, which are the same control twice.
+  ///
+  /// NEITHER FIELD IS REQUIRED AND NEITHER HAS A VALIDATOR. A product with no brand is a product,
+  /// and `products.brand_id` is nullable; blocking a save on an empty picker would stop a merchant
+  /// creating a product because of a list they may not even be allowed to read.
+  ///
+  /// THE "NONE" ROW IS THE FIRST ITEM AND IS NOT THE HINT. The hint shows when this app has nothing
+  /// to say about the field -- an untouched product whose stored row is not in the list, which is
+  /// what a deleted brand or a refused list looks like. Choosing the row is the merchant SAYING
+  /// "no brand", and that posts an empty value and clears the column. One control, three states,
+  /// and the states are visibly different.
+  ///
+  /// A REFUSED LIST RENDERS THE SERVER'S OWN WORDS INSTEAD OF THE CONTROL. Both doors are gated on
+  /// `Manage Product Brand` / `Manage Product Label` and not on `Create Product`, so a staff member
+  /// who may create products can legitimately be refused here -- and the product still saves,
+  /// because an untouched field posts no key at all.
+  Widget _taxonomyPicker({
+    required String label,
+    required String hint,
+    required String noneLabel,
+    required String inactiveMark,
+    required List<ProductTaxonomyTerm> terms,
+    required ProductTaxonomySelection selection,
+    required int? storedId,
+    required String refusal,
+    required Color textColor,
+    required ValueChanged<ProductTaxonomyTerm?> onPicked,
+  }) {
+    if (refusal.trim().isNotEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _label(label),
+          Semantics(
+            label: label,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.lock_outline, size: 15.sp, color: AppColor.cDarkGreyFont),
+                horizontalSpace(6.w),
+                // `Expanded`, because the server's sentence is a sentence and both languages wrap
+                // it at a different word.
+                Expanded(
+                  child: Text(
+                    refusal,
+                    style: pRegular12.copyWith(
+                        fontSize: 11.sp, color: AppColor.cDarkGreyFont),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    final List<ProductTaxonomyTerm> items = <ProductTaxonomyTerm>[
+      ProductTaxonomyTerm.none,
+      ...terms,
+    ];
+
+    return commonDropdownButtonWidget<ProductTaxonomyTerm>(
+      // The widget renders this as the field's visible label AND as its `Semantics` label, which is
+      // why no sibling `_label()` is used here: the two would be the same words twice, and the
+      // sibling form is the one that reaches a screen reader with no name at all.
+      labelText: label,
+      hint: hint,
+      value: ProductTaxonomySelection.displayTerm(
+        selection: selection,
+        storedId: storedId,
+        terms: terms,
+      ),
+      list: items,
+      itemLabel: (term) {
+        if (term.id <= 0) return noneLabel;
+
+        return term.isActive ? term.name : '${term.name} ($inactiveMark)';
+      },
+      onChanged: onPicked,
     );
   }
 
@@ -688,8 +809,14 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
     );
   }
 
+  // FOUR CALL SITES, ONE NAME. This little black circle is drawn over the cover image and
+  // over every sub-image, existing and newly picked -- so one unnamed control was four
+  // unnamed controls on the form, and the only way to undo an image choice.
   Widget _removeImageButton({required VoidCallback onTap}) {
-    return GestureDetector(
+    return Semantics(
+      button: true,
+      label: 'remove_image'.tr,
+      child: GestureDetector(
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.all(4.w),
@@ -701,6 +828,7 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
           ],
         ),
         child: Icon(Icons.close, size: 14.sp, color: Colors.white),
+      ),
       ),
     );
   }
@@ -720,6 +848,13 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
+        // 48dp FLOOR, AND THE PADDING STAYS. `vertical: 8.h` around a 12sp line gave these chips
+        // 32dp at the design size and 29dp at 320x568 -- measured, and `androidTapTargetGuideline`
+        // failed on all six (`In Stock`, `Out of Stock`, `On Backorder`, `none`, `taxable`,
+        // `Shipping`). The constraint GROWS the chip; the text is untouched, and `alignment`
+        // keeps the label centred in the taller pill rather than sitting at its top.
+        constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+        alignment: Alignment.center,
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
         decoration: BoxDecoration(
           color: selected ? navy.withValues(alpha: 0.12) : Colors.transparent,
@@ -794,29 +929,58 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 10.h),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 16.sp, color: AppColor.themeNavyBlueColor),
-              horizontalSpace(8.w),
-              Text(
-                label,
-                style: pRegular12.copyWith(color: textColor, fontSize: 13.sp),
-              ),
-            ],
+    // THE WHOLE ROW IS THE CONTROL, AND IT CARRIES THE LABEL.
+    //
+    // TWO MEASURED DEFECTS, ONE CAUSE. A bare `CupertinoSwitch` is its own semantics node, 59x39,
+    // and -- unlike Material's `Switch`, which pads itself to 48 -- it has neither a 48dp tap
+    // target nor any label of its own. So all three switches on this form (`status`, `trending`,
+    // `variant_type`) failed `androidTapTargetGuideline` at 39dp AND `labeledTapTargetGuideline`
+    // with an EMPTY label: a screen reader announced "switch, on" three times with no way to tell
+    // which was which, and the only thing naming them was a `Text` beside them that the switch's
+    // node does not include.
+    //
+    // Wrapping the switch alone fixes neither: a `SizedBox` around it does not grow ITS node, and
+    // a `Semantics` label on it leaves the merchant a 39dp target. Making the row the control
+    // solves both -- the row is already ~59dp tall, `excludeSemantics` collapses the icon, the
+    // text and the switch into ONE node, and `toggled` carries the state the switch was reporting.
+    // It also means tapping the label works, which is what a merchant tries first.
+    return Semantics(
+      container: true,
+      toggled: value,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onChanged(!value),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 10.h),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(icon, size: 16.sp, color: AppColor.themeNavyBlueColor),
+                    horizontalSpace(8.w),
+                    Text(
+                      label,
+                      style:
+                          pRegular12.copyWith(color: textColor, fontSize: 13.sp),
+                    ),
+                  ],
+                ),
+                CupertinoSwitch(
+                  value: value,
+                  onChanged: onChanged,
+                  activeColor: AppColor.themeNavyBlueColor,
+                  thumbColor: AppColor.cWhite,
+                  trackColor: AppColor.cFont,
+                ),
+              ],
+            ),
           ),
-          CupertinoSwitch(
-            value: value,
-            onChanged: onChanged,
-            activeColor: AppColor.themeNavyBlueColor,
-            thumbColor: AppColor.cWhite,
-            trackColor: AppColor.cFont,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -831,7 +995,6 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
             Get.back();
           },
           width: 90.w,
-          height: 44.h,
           backgroundColor: AppColor.cBorder,
           textColor: AppColor.cDarkGreyFont,
         ),
@@ -863,7 +1026,6 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
             _submitProductData();
           },
           width: 190.w,
-          height: 44.h,
         ),
       ],
     );
@@ -875,7 +1037,14 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _requiredLabel("cover_image".tr, textColor),
-        GestureDetector(
+        // THE WHOLE DOTTED BOX IS THE PICKER, and it carries no text of its own once an image
+        // has been chosen -- the placeholder's "choose files" caption is replaced by the
+        // picture. So the control announced nothing exactly when a merchant most needs to know
+        // what tapping it would do.
+        Semantics(
+          button: true,
+          label: 'choose_cover_image'.tr,
+          child: GestureDetector(
           onTap: () async {
             final path = await addProductController.pickImage();
             if (path != null) {
@@ -962,10 +1131,14 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
               ),
             ),
           ),
+          ),
         ),
         verticalSpace(20.h),
         _requiredLabel("sub_images".tr, textColor),
-        GestureDetector(
+        Semantics(
+          button: true,
+          label: 'add_product_images'.tr,
+          child: GestureDetector(
           onTap: () async {
             await addProductController.getImages();
           },
@@ -1078,6 +1251,7 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
                 ),
               ),
             ),
+          ),
           ),
         ),
       ],

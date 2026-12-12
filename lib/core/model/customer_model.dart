@@ -1,4 +1,5 @@
 import 'package:store_go_app/network/result.dart';
+import 'customer_ledger.dart';
 
 class CustomerModel {
   int? maxPrice;
@@ -72,6 +73,9 @@ class CustomerData {
   String? dateRegistered;
   int? orders;
   String? totalSpend;
+
+  /// P05-08 — the money ledger; see `CustomerLedger`. Never null.
+  CustomerLedger ledger = CustomerLedger.absent;
   String? aov;
   int? status;
   String? statusText;
@@ -105,6 +109,7 @@ class CustomerData {
     dateRegistered = json['date_registered'];
     orders = json['orders'];
     totalSpend = json['total_spend'];
+    ledger = CustomerLedger.parse(json['ledger']);
     aov = json['aov'];
     status = json['status'];
     statusText = json['status_text'];
@@ -120,6 +125,7 @@ class CustomerData {
       'date_registered': dateRegistered,
       'orders': orders,
       'total_spend': totalSpend,
+      'ledger': ledger.toJson(),
       'aov': aov,
       'status': status,
       'status_text': statusText,

@@ -119,11 +119,21 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             orderController.orderList.refresh();
             customerController.customerOrdersList.refresh();
           },
+          /// `P04-FL-03` / `J57`. Wired here too, so a merchant working from a CUSTOMER's order
+          /// list is not the one surface where a refused COD settlement is a dead end.
+          getOrderId: (model) => model.id,
+          getOrderTotal: (model) => model.finalPrice,
         );
       },
       orderId: order.orderId.toString(),
       date: "",
       maskedName: customer?.name ?? "",
+      /// `P02-K8` / parity gap `G8`. This call site passed nothing, which draws the same as null:
+      /// the card has carried the chip since G8's list limb closed, and a customer's order
+      /// history was simply never handed the value. It is the server's `order_source`, from the
+      /// same `Order::order_detail()` payload the order DETAIL screen reads, so one additive key
+      /// lights both surfaces and neither can show a source the other hides.
+      orderSource: order.orderSource,
       price: "${order.finalPrice} ${orderController.currencySymbol.value}",
       secondaryBadgeLabel: order.paymentStatus,
       primaryBadgeLabel: 0,
@@ -308,15 +318,22 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             children: [
               Text(customer.name ?? 'no_name'.tr, style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.w800, color: textColor), maxLines: 1, overflow: TextOverflow.ellipsis),
               SizedBox(height: 14.h),
-              Row(
-                children: [
-                  Icon(Icons.trending_up_rounded, size: 16.sp, color: subColor),
-                  SizedBox(width: 6.w),
-                  Text('total_payments'.tr, style: TextStyle(fontSize: 13.sp, color: subColor)),
-                ],
-              ),
-              SizedBox(height: 4.h),
-              Text(customer.totalSpend ?? '0', style: TextStyle(fontSize: 26.sp, fontWeight: FontWeight.w800, color: textColor), maxLines: 1, overflow: TextOverflow.ellipsis),
+              /// P05-08 — THE TWO FIGURES FROM THE FINANCIAL RECORD, UNDER THE PANEL'S NAMES FOR
+              /// THEM: `Payments collected` and `Net retained after refunds`. The headline figure
+              /// IS this customer's lifetime value -- `PHASE-05-METRIC-DEFINITIONS.md` §15.3
+              /// defines it as collected payments over an unbounded window -- and the server's own
+              /// `payments_collected_note` says so on screen, in the merchant's language. What it
+              /// is not is a figure this client gets to name by itself; see `_ledgerGroup`.
+              ///
+              /// This slot printed `customer.totalSpend` under `'total_payments'.tr` -- "Total
+              /// Payments" / "إجمالي المدفوعات". That is the name of a DIFFERENT figure.
+              /// `total_spend` is ORDER VALUE; money actually collected is
+              /// `ledger.payments_collected`, which the server has been sending and this client
+              /// has been dropping. So the merchant was reading order value as money received.
+              ///
+              /// Nothing moved server-side: `total_spend`, its saved segments and the API key are
+              /// unchanged, and it is still rendered below -- under its own name.
+              ..._ledgerGroup(customer: customer, textColor: textColor, subColor: subColor),
               SizedBox(height: 18.h),
               Row(
                 children: [
@@ -324,6 +341,11 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                   Expanded(flex: 2,child: _summaryStat(icon: Icons.bar_chart_rounded, label: 'order_cost_avg'.tr, value: customer.aov ?? '0', textColor: textColor, subColor: subColor)),
                 ],
               ),
+
+              /// ORDER VALUE, under its own name, with the server's own hint for it.
+              /// `order_value_note` arrives in BOTH branches of `customerLedgerPayload()`, so it
+              /// is here even when the two money figures are withheld.
+              ..._orderValueRow(customer: customer, textColor: textColor, subColor: subColor),
             ],
           ),
         ),
@@ -335,16 +357,33 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             child: Align(alignment: AlignmentDirectional.centerStart, child: Text('latest_order'.tr, style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: textColor))),
           ),
           if (!_isOrdersExpanded) Padding(padding: EdgeInsets.symmetric(horizontal: 20.w), child: _orderItem(latestOrder, customer)),
+          // A BARE `Text` IN A `GestureDetector` IS A 20dp TARGET, AND THIS ONE OPENS THE ORDER
+          // LIST. Measured at all three sizes: 113x20 at 360x800 and 101x18 at 320x568, against a
+          // 48dp minimum -- the only control on this screen that reveals the rest of the
+          // customer's orders. The box below GROWS the target around the same text; the outer
+          // padding came down from 12 to 2 so the block as a whole gains 8dp rather than 28, and
+          // `HitTestBehavior.opaque` makes the grown box answer taps that miss the glyphs.
           Padding(
-            padding: EdgeInsets.symmetric(vertical: 12.h),
+            padding: EdgeInsets.symmetric(vertical: 2.h),
             child: Center(
               child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: _isOrdersExpanded ? _closeAllOrders : _openAllOrders,
-                child: Text(
-                    _isOrdersExpanded ?
-                    'hide_orders'.tr :
-                    '${'view_all_orders'.tr} (${customerController.customerOrdersModel?.data?.pagination?.total ?? customerController.customerOrdersList.length})',
-                    style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: AppColor.themeNavyBlueColor)
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                      minHeight: kMinInteractiveDimension,
+                      minWidth: kMinInteractiveDimension),
+                  child: Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16.w),
+                      child: Text(
+                          _isOrdersExpanded ?
+                          'hide_orders'.tr :
+                          '${'view_all_orders'.tr} (${customerController.customerOrdersModel?.data?.pagination?.total ?? customerController.customerOrdersList.length})',
+                          style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: AppColor.themeNavyBlueColor)
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -403,7 +442,234 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
       child: child,
     );
     if (onTap == null) return content;
-    return InkWell(borderRadius: BorderRadius.circular(16.r), onTap: onTap, child: content);
+    // The card's own `child` carries the words; what was missing is that some of these cards
+    // open something and most do not, and nothing distinguished the two.
+    return Semantics(
+      button: true,
+      child: InkWell(
+          borderRadius: BorderRadius.circular(16.r), onTap: onTap, child: content),
+    );
+  }
+
+  /// P05-08 — THE TWO LEDGER FIGURES AS A GROUP, under the panel's own heading for them.
+  ///
+  /// THE LABELS ARE THE WEB PANEL'S AND NOT THIS CLIENT'S, which is the 2026-12-03 change here.
+  /// The collected figure was labelled `lifetime_value` -- "Lifetime value" / "القيمة الدائمة" --
+  /// a name no web surface uses. That was not a shade of wording: `order_value_note`, printed a
+  /// few lines below by the server, NAMES the figure that answers *what is this customer worth*
+  /// by the panel's label for it ("A customer's lifetime value is the **Payments collected**
+  /// figure" / "القيمة الدائمة للزبون هي رقم **المدفوعات المُحصَّلة**"), so the screen sent the
+  /// merchant to read a figure whose name was nowhere on it. The figure, the key and the value
+  /// are untouched; only the name is. `lifetime value` is still SAID on screen, by the server's
+  /// own `payments_collected_note`, which is where the definition belongs.
+  ///
+  /// AND `net_retained` IS NOW RENDERED. It has shipped in the payload since `GAP-156` and this
+  /// client parsed it and drew nothing, so the only money on screen was the figure that INCLUDES
+  /// amounts later refunded, with no sign that a smaller net one existed. They are different
+  /// metrics -- the owner instruction quoted in the web's `timeline.blade.php` is "never silently
+  /// label either one as the other" -- which is why they sit under one heading with two names
+  /// rather than reading as two views of one quantity.
+  ///
+  /// NULL IS NOT ZERO, AND THIS IS THE WHOLE POINT OF THE METHOD. `ledger.available` is false
+  /// when a figure was WITHHELD -- no ledger row, or money in several currencies, which the
+  /// server lists in the note and never adds together, and it is false if EITHER figure is
+  /// unreadable. The slot this replaced ended in `?? '0'`, which would state "this customer paid
+  /// nothing" in the most confident form the screen has. So when the figure is withheld the
+  /// WORD is a neutral "Not shown" and the server's own sentence is printed under it.
+  ///
+  /// THE NOTE AND THE PERIOD ARE THE SERVER'S STRINGS, never translated here: they are composed
+  /// per customer and name the other currencies and the amounts involved, so there is no fixed
+  /// string to put in `ar.dart` and a client-side copy would be a second, drifting statement of
+  /// a rule that already exists once. `ar`/`en` carry only the LABELS.
+  List<Widget> _ledgerGroup({
+    required CustomerProfile customer,
+    required Color textColor,
+    required Color subColor,
+  }) {
+    final ledger = customer.ledger;
+    final shown = ledger.hasPaymentsCollected;
+
+    return <Widget>[
+      /// WHERE THESE TWO NUMBERS COME FROM, which is what keeps them apart from the order-value
+      /// figure further down. The panel prints the same heading over the same pair.
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          'from_the_financial_record'.tr,
+          style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: subColor),
+        ),
+      ),
+      SizedBox(height: 6.h),
+      Row(
+        children: [
+          Icon(Icons.trending_up_rounded, size: 16.sp, color: subColor),
+          SizedBox(width: 6.w),
+          Flexible(
+            child: Text(
+              'payments_collected'.tr,
+              style: TextStyle(fontSize: 13.sp, color: subColor),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (ledger.period != null) ...[
+            SizedBox(width: 6.w),
+            Flexible(
+              child: Text(
+                ledger.period!,
+                style: TextStyle(fontSize: 11.sp, color: subColor),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ],
+      ),
+      SizedBox(height: 4.h),
+      Text(
+        shown ? ledger.paymentsCollected! : 'figure_withheld'.tr,
+        style: TextStyle(
+          fontSize: shown ? 26.sp : 18.sp,
+          fontWeight: FontWeight.w800,
+          // A withheld figure is not a number and must not be dressed as one.
+          color: shown ? textColor : subColor,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      if (ledger.paymentsCollectedNote != null) ...[
+        SizedBox(height: 6.h),
+        Text(
+          ledger.paymentsCollectedNote!,
+          style: TextStyle(fontSize: 11.sp, color: subColor, height: 1.45),
+        ),
+      ],
+
+      /// `orders: 0` BESIDE A NON-ZERO FIGURE IS LEGITIMATE and is surfaced rather than hidden.
+      /// The customer has no order of their own; the money comes from guest orders billed to
+      /// their email address. A merchant who cannot see why the two numbers disagree will assume
+      /// one of them is broken, so the attribution is named.
+      if (ledger.explainsZeroOrders) ...[
+        SizedBox(height: 8.h),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+            decoration: BoxDecoration(
+              color: subColor.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(10.r),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.alternate_email_rounded, size: 11.sp, color: textColor),
+                SizedBox(width: 4.w),
+                Flexible(
+                  child: Text(
+                    'attributed_by_billing_email'.tr,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w600,
+                      color: textColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+
+      /// NET RETAINED, the second figure from the same records and the smaller one whenever
+      /// anything was given back. Secondary in size, not in standing: a merchant reading
+      /// *collected* alone cannot tell how much of it the store still has.
+      ///
+      /// DRAWN ONLY WHEN THE SERVER HAS SOMETHING TO SAY ABOUT IT -- a figure, or the sentence
+      /// explaining why there is none. A row that carries no `ledger` object at all (an older
+      /// server, or a shape this client does not recognise) gets no retained block, because
+      /// "Not shown" under a heading the server never sent would be this client inventing a
+      /// refusal; the collected headline above already states, once, that the money is not
+      /// available.
+      if (ledger.hasNetRetained || ledger.netRetainedNote != null)
+        ..._figureBlock(
+          label: 'net_retained_after_refunds'.tr,
+          value: ledger.hasNetRetained ? ledger.netRetained : null,
+          note: ledger.netRetainedNote,
+          textColor: textColor,
+          subColor: subColor,
+        ),
+    ];
+  }
+
+  /// A secondary money figure: its name, the figure or the refusal, and the server's sentence.
+  ///
+  /// `value == null` IS A REFUSAL AND RENDERS AS A WORD, never as a zero -- the same rule the
+  /// headline follows, in the same subdued ink, for the same reason: `0.00` would state that
+  /// nothing was kept, which is not what an unreadable figure means.
+  List<Widget> _figureBlock({
+    required String label,
+    required String? value,
+    required String? note,
+    required Color textColor,
+    required Color subColor,
+    double gap = 14,
+  }) {
+    final shown = value != null && value.isNotEmpty;
+
+    return <Widget>[
+      SizedBox(height: gap.h),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          label,
+          style: TextStyle(fontSize: 12.sp, color: subColor),
+        ),
+      ),
+      SizedBox(height: 2.h),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          shown ? value : 'figure_withheld'.tr,
+          style: TextStyle(
+            fontSize: shown ? 16.sp : 14.sp,
+            fontWeight: FontWeight.w700,
+            color: shown ? textColor : subColor,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      if (note != null) ...[
+        SizedBox(height: 4.h),
+        Text(note, style: TextStyle(fontSize: 11.sp, color: subColor, height: 1.45)),
+      ],
+    ];
+  }
+
+  /// P05-08 — ORDER VALUE keeps its shipped meaning, its API key and its saved segments. Only
+  /// its NAME on this screen changes, from the payments wording it never earned.
+  List<Widget> _orderValueRow({
+    required CustomerProfile customer,
+    required Color textColor,
+    required Color subColor,
+  }) {
+    final value = customer.totalSpend;
+
+    /// OMITTED RATHER THAN REFUSED, and that is the one way this figure differs from the two
+    /// above. `total_spend` absent from the response means the server did not send it, not that
+    /// something was withheld -- there is nothing to explain, so there is no "Not shown".
+    if (value == null || value.isEmpty) return const <Widget>[];
+
+    return _figureBlock(
+      label: 'order_value'.tr,
+      value: value,
+      note: customer.ledger.orderValueNote,
+      textColor: textColor,
+      subColor: subColor,
+      gap: 16,
+    );
   }
 
   Widget _summaryStat({required IconData icon, required String label, required String value, required Color textColor, required Color subColor}) {

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:store_go_app/config/repository/order_repository.dart';
 import 'package:store_go_app/config/repository/search_repository.dart';
+import 'package:store_go_app/core/model/cod_collection.dart';
+import 'package:store_go_app/core/model/order_shipment.dart';
 import 'package:store_go_app/core/model/order_detail_model.dart';
 import 'package:store_go_app/core/model/order_model.dart';
 import 'package:store_go_app/core/model/product_model.dart';
@@ -71,6 +73,43 @@ class OrderController extends GetxController implements StoreAware {
   RxBool isSearchingOrders = false.obs;
   RxBool isLoadingOrderDetails = false.obs;
   RxBool isUpdatingOrderStatus = false.obs;
+  /// ORD-008. A FLAG OF ITS OWN, not a reuse of `isUpdatingOrderStatus`: the two write
+  /// different things (that one `orders.delivered_status`, this one a separate stage table),
+  /// and sharing a flag would disable the status sheet's confirm button while a pick was in
+  /// flight and vice versa.
+  RxBool isUpdatingFulfilmentStage = false.obs;
+  /// `P04-FL-03` / `J57`. A FLAG OF ITS OWN, for the reason the one above gives: this writes
+  /// `cod_collection_events` and never `orders`, and sharing a flag with the status sheet would
+  /// disable one workflow while the other was in flight.
+  RxBool isRecordingCodCollection = false.obs;
+  /// `INV-008`. TWO MORE FLAGS OF THEIR OWN, for the reason the two above give: recording a parcel
+  /// and moving a parcel's state are different writes against a separate pair of tables, and
+  /// sharing a flag would disable one control while the other was in flight. They are separate from
+  /// EACH OTHER too, because a merchant legitimately dispatches one parcel while recording the next.
+  RxBool isRecordingShipment = false.obs;
+  RxBool isMovingShipmentState = false.obs;
+
+  /// THE LAST RECORDED COLLECTION FOR THE ORDER ON SCREEN, so the detail screen can show a
+  /// PENDING collection as pending -- owner ruling `J270`: *"An unconfirmed collection may remain
+  /// pending, but must not be represented as settled."*
+  ///
+  /// **SESSION STATE, AND NO LONGER THE ONLY SOURCE -- CORRECTED 2026-12-05.** This paragraph said
+  /// *"`api/admin/vieworder` carries no key about a cash collection ... so there is nothing to
+  /// re-read and this is forgotten when the app restarts or the merchant opens another order"*, and
+  /// went on to explain that adding one *"is a public API contract change, which CLAUDE.md §2 puts
+  /// in the escalate-to-owner set"*. **THE OWNER APPROVED IT ON 2026-12-05** (`P04-FL-03`), so the
+  /// detail payload now carries ten `cod_*` keys and
+  /// [OrderDetailData.codCollection] is the AUTHORITATIVE state -- drawn by the order detail
+  /// screen's cash-collection tile and asserted by `test/screens/cod_collection_state_tile_test
+  /// .dart`.
+  ///
+  /// THIS FIELD IS KEPT, AND NOT AS A LEFTOVER. It is still the only thing that knows about a
+  /// collection recorded SINCE the last detail fetch -- between the write and the next
+  /// `vieworder` -- which is exactly the window the recording sheet reopens in. The server state is
+  /// the authority once it has been fetched; this is the fallback until then, and its absence still
+  /// claims nothing.
+  final Rxn<CodCollectionOutcome> lastCodCollection = Rxn<CodCollectionOutcome>();
+
   RxBool isCreatingOrderNote = false.obs;
   RxBool isDeletingOrderNote = false.obs;
   RxBool isDeletingOrder = false.obs;
@@ -705,11 +744,28 @@ class OrderController extends GetxController implements StoreAware {
 
   // ==================== Update Order Status ====================
 
+  /// `P04-FL-03`. OPTIONAL: HANDLE THE SERVER'S REFUSAL YOURSELF, AND OFFER THE REMEDY.
+  ///
+  /// WHY A HOOK RATHER THAN A RICHER RETURN TYPE. This method answers a `bool` to two call sites in
+  /// `payment_status_bottom_sheet.dart`, and widening the return type would change both plus every
+  /// future caller for the benefit of one. The hook is additive: a caller that passes nothing
+  /// behaves exactly as before.
+  ///
+  /// IT RETURNS WHETHER IT HANDLED THE REFUSAL. `true` means the caller has put the server's
+  /// sentence in front of the merchant itself -- in a dialog that also offers the way to fix it --
+  /// so this method skips its own toast rather than saying the same thing twice. `false` or no
+  /// callback at all leaves the toast exactly where it was.
+  ///
+  /// IT IS NOT CALLED FOR A TRANSPORT FAILURE. A refused write and a failed request are different
+  /// facts: the first has a sentence from the server that names a rule, the second has nothing to
+  /// act on, and offering "record the cash collection" to a merchant whose request never arrived
+  /// would be inventing a diagnosis.
   Future<bool> updateOrderStatus({
     required String productOrderId,
     required int deliveredStatus,
     required String paymentStatus,
     String? note,
+    bool Function(String message)? onRefused,
   }) async {
     isUpdatingOrderStatus.value = true;
     final cleanId = productOrderId.startsWith('#')
@@ -731,9 +787,19 @@ class OrderController extends GetxController implements StoreAware {
           /* WS K. The backend refuses at HTTP 200, so a refusal lands HERE and not in `onFailure`. Without this the merchant got a green success toast — and, worse, the local state below was mutated as though the write had happened. */
           if (apiRefused(data)) {
             success = false;
+
+            final String refusal = apiMessage(
+              data,
+              fallback: 'failed_to_update_order_status'.tr,
+            );
+
+            /* `P04-FL-03`. The caller may present the refusal itself, with the remedy beside it.
+               When it does, this does not toast the same sentence a second time. */
+            if (onRefused?.call(refusal) ?? false) return;
+
             commonToast(
               type: AppSnackBarType.error,
-              apiMessage(data, fallback: 'failed_to_update_order_status'.tr),
+              refusal,
             );
             return;
           }
@@ -772,6 +838,349 @@ class OrderController extends GetxController implements StoreAware {
     }
 
     return success;
+  }
+
+  // ==================== Fulfilment Stage (ORD-008) ====================
+
+  /// Move one order to [stage], which must be one of `FulfilmentStage.sequence`.
+  ///
+  /// THE SERVER IS THE AUTHORITY AND ITS REFUSAL IS SHOWN VERBATIM. `api/admin/orders/
+  /// fulfilment-stage` answers HTTP 200 with `status: 0` and one of four sentences saying WHICH
+  /// rule refused -- an unrecognised stage, a skipped step, a stage the order is already in, or a
+  /// closed order. So a refusal lands in `onSuccess`, exactly as `updateOrderStatus` above
+  /// documents, and `apiRefused` is what tells it from a success. Without that check the merchant
+  /// would get a green toast AND the local state below would be mutated as though the write had
+  /// happened.
+  ///
+  /// THE LOCAL STATE IS UPDATED FROM THE SERVER'S OWN ANSWER, not from the requested stage. The
+  /// response carries `fulfilment_stage` and the two timestamps as the store of record holds them
+  /// after the write, so reading them back is what keeps the screen honest if the server ever
+  /// lands somewhere other than where it was asked to.
+  ///
+  /// `order_status` IS DELIBERATELY NOT TOUCHED. The endpoint never writes `orders`, and it says so
+  /// on the wire; re-reading `orderStatus` from the response would be the one place this workflow
+  /// could accidentally start claiming the order status had moved.
+  Future<bool> updateFulfilmentStage({
+    required int orderId,
+    required String stage,
+    String? warehouseId,
+  }) async {
+    isUpdatingFulfilmentStage.value = true;
+    bool success = false;
+
+    try {
+      final result = await orderRepository.updateFulfilmentStage(
+        orderId: orderId,
+        stage: stage,
+        warehouseId: warehouseId,
+      );
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            success = false;
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(
+                data,
+                fallback: 'failed_to_update_fulfilment_stage'.tr,
+              ),
+            );
+            return;
+          }
+
+          success = true;
+
+          if (orderDetail != null) {
+            orderDetail!.fulfilmentStage =
+                apiValueAt(data, ['data', 'fulfilment_stage'])?.toString() ?? stage;
+            orderDetail!.fulfilmentStageLabel =
+                apiValueAt(data, ['data', 'fulfilment_stage_label'])?.toString();
+            orderDetail!.fulfilmentPickedAt =
+                apiValueAt(data, ['data', 'fulfilment_picked_at'])?.toString();
+            orderDetail!.fulfilmentPackedAt =
+                apiValueAt(data, ['data', 'fulfilment_packed_at'])?.toString();
+          }
+
+          commonToast(
+            type: AppSnackBarType.success,
+            apiMessage(data, fallback: 'fulfilment_stage_updated'.tr),
+          );
+        },
+        onFailure: (reason, message, validationErrors) {
+          success = false;
+          // `failureMessage` keeps the SERVER's wording for an `unauthorized` reason, which is
+          // what a 403 from `OrderPolicy` is -- a staff member without `Manage Order` is told they
+          // lack the right rather than that the update "failed".
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(
+              reason,
+              message,
+              'failed_to_update_fulfilment_stage'.tr,
+            ),
+          );
+        },
+      );
+    } catch (e) {
+      success = false;
+      commonToast(
+        type: AppSnackBarType.error,
+        'failed_to_update_fulfilment_stage'.tr,
+      );
+      AppLog.d('❌ updateFulfilmentStage Error: $e');
+    } finally {
+      isUpdatingFulfilmentStage.value = false;
+    }
+
+    return success;
+  }
+
+  // ==================== COD Cash Collection (`P04-FL-03` / `J57`) ====================
+
+  /// Record the verified cash collection for one COD order.
+  ///
+  /// WHAT A MERCHANT CAN DO BECAUSE OF THIS. `P04-COD-01` promoted `cod_collection_events`, which
+  /// turned `CodSettlementRule`'s gate on and closed the payment-status door this app has always
+  /// used. Without this method a merchant is refused the Paid transition with *"Record the cash
+  /// collection before marking this order paid."* in an app that has nowhere to record one --
+  /// which is the locked door owner ruling `J57` refused in terms.
+  ///
+  /// IT RETURNS THE SERVER'S OWN OUTCOME AND NEVER ASSUMES IT. A recorded collection is not
+  /// automatically a settlement: a merchant-entered COURIER collection stays **pending** until
+  /// that courier confirms it through `Api\CodCourierConfirmationController`, and `J270` forbids
+  /// representing that as settled. So the response's `settles` and `settlement_pending_reason`
+  /// are read back from the store of record and surfaced, and [CodCollectionOutcome] fails CLOSED
+  /// when it cannot read them.
+  ///
+  /// THE REFUSAL LANDS IN `onSuccess`, as every write on this API does: `ApiResponser::error()`
+  /// answers HTTP **200** with `{status: 0}`, so `apiRefused` is what tells a refusal from a
+  /// success and `apiMessage` prints the server's own sentence -- which here names the field and
+  /// the rule, and is the only thing that lets a merchant fix their own entry.
+  ///
+  /// A POLICY DENIAL IS A 403 AND LANDS IN `onFailure`, where `failureMessage` keeps the server's
+  /// wording for an `unauthorized` reason: a staff member without `Manage Order` is told they lack
+  /// the right rather than that the recording "failed". **No 401 is introduced on this path** --
+  /// this app force-clears its session on any 401, so one here would sign a merchant out for
+  /// pressing a button they were not allowed to press.
+  Future<CodCollectionOutcome?> recordCodCollection({
+    required CodCollectionRequest request,
+  }) async {
+    isRecordingCodCollection.value = true;
+    CodCollectionOutcome? outcome;
+
+    try {
+      final result = await orderRepository.recordCodCollection(request: request);
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'failed_to_record_cod_collection'.tr),
+            );
+            return;
+          }
+
+          outcome = CodCollectionOutcome.fromResponse(data);
+          lastCodCollection.value = outcome;
+
+          /// TWO SENTENCES, CHOSEN BY THE SERVER'S ANSWER AND NOT BY THE REQUEST. `J270`. A
+          /// collection that settles may now be marked paid; one that does not is pending a
+          /// courier's confirmation, and telling the merchant it was "recorded" alone would let
+          /// them read it as settled -- which is what the ruling forbids.
+          commonToast(
+            type: outcome!.settles
+                ? AppSnackBarType.success
+                : AppSnackBarType.warning,
+            outcome!.settles
+                ? 'cod_collection_recorded_and_settles'.tr
+                : 'cod_collection_recorded_pending'.tr,
+          );
+        },
+        onFailure: (reason, message, validationErrors) {
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(
+              reason,
+              message,
+              'failed_to_record_cod_collection'.tr,
+            ),
+          );
+        },
+      );
+    } catch (e) {
+      commonToast(
+        type: AppSnackBarType.error,
+        'failed_to_record_cod_collection'.tr,
+      );
+      AppLog.d('❌ recordCodCollection Error: $e');
+    } finally {
+      isRecordingCodCollection.value = false;
+    }
+
+    return outcome;
+  }
+
+  // ==================== Recorded Shipments (`INV-008`) ====================
+
+  /// Record one parcel against an order: which lines, and how many units of each.
+  ///
+  /// THE SERVER IS THE AUTHORITY ON THE BOUND AND ITS REFUSAL IS SHOWN VERBATIM. The remaining
+  /// figures this app draws its ceilings from are an AFFORDANCE: `api/admin/orders/shipment`
+  /// recomputes what the order has left inside a transaction holding a row lock on the order,
+  /// accounting for cancelled, returned and exchanged units, and answers HTTP 200 with `status: 0`
+  /// and one of thirteen sentences saying WHICH rule refused. So a refusal lands in `onSuccess`,
+  /// exactly as `updateOrderStatus` documents, and `apiRefused` is what tells it from a success.
+  /// Without that check a merchant would get a green toast AND the local state below would be
+  /// mutated as though a parcel had been recorded -- which is how an unshipped parcel is reported
+  /// as gone.
+  ///
+  /// THE LOCAL STATE IS REPLACED FROM THE SERVER'S OWN ANSWER, never from the request. The response
+  /// carries the whole shipping position -- the parcels, the per-line remainder and the
+  /// reconciliation verdict -- as the store of record holds it AFTER the write, through the same
+  /// shaper the read endpoint uses. Recomputing it here would be a second derivation that drifts
+  /// the first time the server learns about a new way units leave an order.
+  ///
+  /// `order_status` IS DELIBERATELY NOT TOUCHED. The endpoint never writes `orders`, and it says so
+  /// on the wire; re-reading `orderStatus` from the response would be the one place this workflow
+  /// could accidentally start claiming the order status had moved.
+  Future<bool> recordOrderShipment({required ShipmentRecordRequest request}) async {
+    isRecordingShipment.value = true;
+    bool success = false;
+
+    try {
+      final result = await orderRepository.recordOrderShipment(request: request);
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            success = false;
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'failed_to_record_shipment'.tr),
+            );
+            return;
+          }
+
+          success = true;
+          _adoptShipmentPosition(data);
+
+          commonToast(
+            type: AppSnackBarType.success,
+            apiMessage(data, fallback: 'shipment_recorded'.tr),
+          );
+        },
+        onFailure: (reason, message, validationErrors) {
+          success = false;
+          // `failureMessage` keeps the SERVER's wording for an `unauthorized` reason, which is what
+          // a 403 from `OrderPolicy` is -- a staff member without `Manage Order` is told they lack
+          // the right rather than that the recording "failed".
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(reason, message, 'failed_to_record_shipment'.tr),
+          );
+        },
+      );
+    } catch (e) {
+      success = false;
+      commonToast(type: AppSnackBarType.error, 'failed_to_record_shipment'.tr);
+      AppLog.d('❌ recordOrderShipment Error: $e');
+    } finally {
+      isRecordingShipment.value = false;
+    }
+
+    return success;
+  }
+
+  /// Move one parcel one legal step: dispatch it, deliver it, or cancel it.
+  ///
+  /// THE MOVE IS A CONDITIONAL UPDATE ON THE SERVER (`where('state', $from)`), which answers
+  /// *"that shipment was changed by somebody else"* when it affected no row -- so two phones cannot
+  /// both move one parcel out of `draft`. This app offers only the moves
+  /// `ShipmentStates.targetsFrom` permits, and the server still decides.
+  ///
+  /// THE WHOLE POSITION IS RE-READ FROM THE RESPONSE, not just the parcel: cancelling a parcel
+  /// RELEASES its units, so the per-line remainder and the order-level fulfilment both change with
+  /// the move, and a screen that updated only the state chip would offer a merchant a ceiling that
+  /// was one cancellation out of date.
+  Future<bool> updateOrderShipmentState({
+    required int orderId,
+    required int shipmentId,
+    required String state,
+  }) async {
+    isMovingShipmentState.value = true;
+    bool success = false;
+
+    try {
+      final result = await orderRepository.updateOrderShipmentState(
+        orderId: orderId,
+        shipmentId: shipmentId,
+        state: state,
+      );
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            success = false;
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'failed_to_update_shipment'.tr),
+            );
+            return;
+          }
+
+          success = true;
+          _adoptShipmentPosition(data);
+
+          commonToast(
+            type: AppSnackBarType.success,
+            apiMessage(data, fallback: 'shipment_updated'.tr),
+          );
+        },
+        onFailure: (reason, message, validationErrors) {
+          success = false;
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(reason, message, 'failed_to_update_shipment'.tr),
+          );
+        },
+      );
+    } catch (e) {
+      success = false;
+      commonToast(type: AppSnackBarType.error, 'failed_to_update_shipment'.tr);
+      AppLog.d('❌ updateOrderShipmentState Error: $e');
+    } finally {
+      isMovingShipmentState.value = false;
+    }
+
+    return success;
+  }
+
+  /// Replace the order on screen's shipping position with the one the SERVER just reported.
+  ///
+  /// ONE READER FOR BOTH WRITES, because the two endpoints answer with the same seven keys through
+  /// the same server-side shaper. Two copies of this would be the place where one write started
+  /// updating the remainder and the other did not.
+  ///
+  /// IT IS GUARDED BY `readable`, AND THAT GUARD IS THE POINT. `ShipmentPosition.fromJson` fails
+  /// CLOSED: a response whose keys are missing -- an older server, a payload the driver re-decoded
+  /// oddly -- parses as `unreadable` with a remainder of ZERO, and adopting that would blank a
+  /// screen that had just shown the merchant real parcels. So an unreadable answer leaves what was
+  /// there and the next detail refresh resolves it, rather than the write appearing to delete the
+  /// order's whole shipping history.
+  void _adoptShipmentPosition(dynamic data) {
+    if (orderDetail == null) return;
+
+    final payload = apiValueAt(data, ['data']);
+
+    if (payload is! Map) return;
+
+    final position = ShipmentPosition.fromJson(Map<String, dynamic>.from(payload));
+
+    if (!position.readable) return;
+
+    orderDetail!.shipments = position;
   }
 
   // ==================== Create Order Note ====================

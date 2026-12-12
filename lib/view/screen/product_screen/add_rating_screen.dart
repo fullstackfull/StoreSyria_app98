@@ -8,7 +8,7 @@ import 'package:store_go_app/utils/constant.dart';
 import 'package:store_go_app/utils/prefer.dart';
 import 'package:store_go_app/utils/validator.dart';
 import 'package:store_go_app/utils/text_style.dart';
-import 'package:flutter_rating_bar/flutter_rating_bar.dart';
+import 'package:store_go_app/view/new_widgets/accessible_rating_bar.dart';
 import 'package:store_go_app/view/widget/common_snak_bar_widget.dart';
 import 'package:store_go_app/view/widget/common_appbar_widget.dart';
 import 'package:store_go_app/view/widget/common_space_divider_widget.dart';
@@ -123,18 +123,21 @@ class _AddRatingScreenState extends State<AddRatingScreen> {
 
                             verticalSpace(14.h),
 
+                            // `G4`. `AccessibleRatingBar`, not `RatingBar.builder` directly:
+                            // the package's five stars are five anonymous `GestureDetector`s with
+                            // no label and no value, measured on this screen. The wrapper keeps
+                            // the same bar and gives it one adjustable node. See the widget's own
+                            // docblock for the measurement and for why the stars are not labelled
+                            // individually.
                             Center(
-                              child: RatingBar.builder(
-                                initialRating:
-                                addReviewController.rate.value,
+                              child: AccessibleRatingBar(
+                                rating: addReviewController.rate.value,
                                 minRating: 1,
-                                direction: Axis.horizontal,
-                                allowHalfRating: false,
                                 itemCount: 5,
                                 itemSize: 38.sp,
                                 unratedColor:
                                 secondaryTextColor.withValues(alpha: 0.3),
-                                glow: false,
+                                label: 'select_your_rate'.tr,
                                 itemBuilder: (context, _) => Icon(
                                   Icons.star_rate_rounded,
                                   color: AppColor.cGreenFont,

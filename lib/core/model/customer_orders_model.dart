@@ -1,4 +1,5 @@
 import 'package:store_go_app/network/result.dart';
+import 'customer_ledger.dart';
 
 class CustomerOrdersModel {
   int? status;
@@ -136,6 +137,11 @@ class CustomerProfile {
   String? totalSpend;
   String? aov;
 
+  /// P05-08 — the money ledger. NEVER null: an absent `ledger` key parses to
+  /// `CustomerLedger.absent`, which is `available: false` with no notes, so every call site asks
+  /// the same question (`available`) whether the server sent the object or not.
+  CustomerLedger ledger = CustomerLedger.absent;
+
   CustomerProfile({
     this.id,
     this.name,
@@ -162,6 +168,7 @@ class CustomerProfile {
     totalSpend = json['total_spend']?.toString();
 
     aov = json['aov']?.toString();
+    ledger = CustomerLedger.parse(json['ledger']);
   }
 
   Map<String, dynamic> toJson() {
@@ -173,6 +180,7 @@ class CustomerProfile {
       'default_address': defaultAddress?.toJson(),
       'orders': orders,
       'total_spend': totalSpend,
+      'ledger': ledger.toJson(),
       'aov': aov,
     };
   }
@@ -276,6 +284,16 @@ class CustomerOrder {
   String? orderStatusText;
   int? orderStatus;
   String? orderStatusMessage;
+
+  /// `P02-K8` / parity gap `G8` — WHICH PATH CREATED THIS ORDER, in a customer's order history.
+  ///
+  /// The third of G8's four surfaces. These rows are built by the server from
+  /// `Order::order_detail()`, the SAME builder behind `api/admin/vieworder`, so this surface and
+  /// the order detail are blocked on and unblocked by one additive key rather than two.
+  ///
+  /// Null until the server sends it, and null for an order older than the column — one rendering
+  /// for both, which is the honest absence the list card already applies.
+  String? orderSource;
 
   String? paymentStatus;
   String? paymentReceipt;
@@ -389,6 +407,9 @@ class CustomerOrder {
 
     orderStatusMessage =
         json['order_status_message']?.toString();
+
+    // `P02-K8` / `G8`.
+    orderSource = json['order_source']?.toString();
 
     paymentStatus =
         json['payment_status']?.toString();
@@ -520,6 +541,7 @@ class CustomerOrder {
       'order_status_text': orderStatusText,
       'order_status': orderStatus,
       'order_status_message': orderStatusMessage,
+      'order_source': orderSource,
       'payment_status': paymentStatus,
       'payment_receipt': paymentReceipt,
       'deliveryboy_id': deliveryboyId,

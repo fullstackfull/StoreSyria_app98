@@ -147,15 +147,55 @@ class _DashBoardManagerScreenState extends State<DashBoardManagerScreen> with Ti
                      Guarded by the tablet case in `dashboard_shell_capture_test.dart`, which
                      fails on any exception, so a renewed overflow is a failure rather than a
                      striped band in an image nobody re-reads. */
+                  /* EACH DESTINATION SAYS WHICH ONE IT IS.
+                     ================================================================================
+
+                     MEASURED on the five tappable nodes of this bar, before `semanticsLabel`:
+
+                         #19  84.9x50  label="Tab 1 of 5\nHome"
+                         #20  55.8x50  label="Tab 2 of 5"
+                         #21  55.8x50  label="Tab 3 of 5"
+                         #22  55.8x50  label="Tab 4 of 5"
+                         #23  55.8x50  label="Tab 5 of 5"
+
+                     `StylishBottomBar` supplies the position ("Tab 2 of 5") and `BubbleBarStyle`
+                     renders the `title` only for the SELECTED destination -- so four of the five
+                     announced their position and nothing else. A screen-reader user moving through
+                     this app's primary navigation was told how many tabs there were and never
+                     which one they were on. The selected one reads correctly, which is why this
+                     survived: whatever tab you start on announces itself.
+
+                     A BARE `Semantics(label:)`, NOT `SvgPicture.semanticsLabel`, AND THE
+                     DIFFERENCE WAS MEASURED. `flutter_svg` wraps its label in
+                     `Semantics(container: true)`, which makes a SECOND node: the tab stayed
+                     "Tab 2 of 5" and gained a child "Orders", so a screen reader got two focus
+                     stops per destination and had to associate them by position. A `Semantics`
+                     with `container` left at its default is absorbed by the nearest enclosing
+                     node, which is the tab -- the same way the visible `title` already merges on
+                     the selected destination. Measured after: one node per tab, reading
+                     "Tab 2 of 5 | Orders".
+
+                     ON `icon` ONLY, NOT ON `selectedIcon`. The package shows `selectedIcon` for
+                     the current destination and renders the `title` beside it, so labelling both
+                     would make the selected one read "Tab 1 of 5 | Home | Home".
+
+                     THE SAME STRING THE TITLE USES, so there is one translated name per
+                     destination and no second list to drift -- `naviBarItemList` builds
+                     `element['title']` through `.tr`, which
+                     `test/localization/nav_labels_follow_locale_test.dart` already pins to the
+                     locale. */
                   items: dashboardManagerController.naviBarItemList.map((element) {
                     return BottomBarItem(
-                      icon: SvgPicture.asset(
-                        element['icon'],
-                        width: 25.h,
-                        height: 25.h,
-                        colorFilter: ColorFilter.mode(
-                          navInactiveColor,
-                          BlendMode.srcIn,
+                      icon: Semantics(
+                        label: element['title'],
+                        child: SvgPicture.asset(
+                          element['icon'],
+                          width: 25.h,
+                          height: 25.h,
+                          colorFilter: ColorFilter.mode(
+                            navInactiveColor,
+                            BlendMode.srcIn,
+                          ),
                         ),
                       ),
                       selectedIcon: SvgPicture.asset(

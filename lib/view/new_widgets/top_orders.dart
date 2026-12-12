@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
+import 'package:store_go_app/core/model/order_source.dart';
 import 'package:store_go_app/utils/images.dart';
 import 'package:store_go_app/view/new_widgets/pop_up_menu.dart';
 import '../../utils/colors.dart';
@@ -16,6 +17,13 @@ Widget topOrderCardWidget({
   int? primaryBadgeLabel,
   String? secondaryBadgeLabel,
   String? deliveryBoyName,
+  /// P02-K8 / parity gap G8 — the raw `orders.order_source` value, or null.
+  ///
+  /// THE SAME CHIP AS THE LIST CARD'S, from the same helper, for the reason the detail screen
+  /// records: a lookalike is how two surfaces drift apart. Drawn only when
+  /// `OrderSource.labelFor` answers, so an order that predates the column shows nothing rather
+  /// than an invented category — the web's own `@if ($ssSource !== null)` rule.
+  String? orderSource,
   VoidCallback? onTap,
 }) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -161,21 +169,41 @@ Widget topOrderCardWidget({
           SizedBox(height: 14.h),
 
 
-          /// ================= DATE =================
-
-          Align(
-            // P2-07 RTL: the date reads from the start of the card, not the left.
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              date,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w500,
-                color: subTextColor,
+          /// ================= DATE + SOURCE =================
+          //
+          // THE CHIP SHARES THE DATE'S ROW RATHER THAN TAKING ONE OF ITS OWN. This card is 260w
+          // inside a horizontal strip and already carries four rows; a fifth would push its
+          // height past the list card beside it. The date keeps the START side -- `Expanded` and
+          // `EdgeInsetsDirectional`, so a right-to-left card reads the same way -- and the chip
+          // takes the END, where the eye lands last and where nothing else sits.
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  date,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.start,
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w500,
+                    color: subTextColor,
+                  ),
+                ),
               ),
-            ),
+              if (OrderSource.labelFor(orderSource) != null) ...[
+                SizedBox(width: 8.w),
+                orderSourceChip(
+                  label: OrderSource.labelFor(orderSource)!,
+                  // THE SAME TWO COLOURS THE LIST CARD HANDS IT, read off this card's own theme
+                  // branch above rather than hard-coded: `textColor` for the ink and
+                  // `subTextColor` for the tint. `order_source_chip_contrast_test.dart` measures
+                  // the pair, so a third colour here would be a second thing to measure.
+                  ink: textColor,
+                  tint: subTextColor,
+                ),
+              ],
+            ],
           ),
         ],
       ),
@@ -248,6 +276,13 @@ Widget allOrdersListItemWidget({
   String? deliveryBoyName,
   String? changeText3,
   VoidCallback? changeFun3,
+
+  /// P02-K8 / parity gap G8 — the raw `orders.order_source` value, or null.
+  ///
+  /// OPTIONAL BECAUSE ONE OF THE TWO CALLERS CANNOT SUPPLY IT. `customers_details.dart` builds
+  /// this card from `CustomerOrdersModel`, a different response with a different key list, so it
+  /// passes nothing and its cards are unchanged. Omitted and null behave identically: no chip.
+  String? orderSource,
 }) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
   final cardColor = isDark ? DarkThemeColor.cCardBackground : AppColor.cWhite;
@@ -360,6 +395,33 @@ Widget allOrdersListItemWidget({
             ],
           ),
 
+          /// P02-K8 / G8 — WHICH PATH CREATED THIS ORDER, on its own line.
+          ///
+          /// ITS OWN LINE, NOT THE HEADER AND NOT THE BADGE ROW. The header already holds the
+          /// order id and the delivery chip and the menu; the badge row already holds three
+          /// children, the third of which is the date under a `Flexible`. A fourth child in
+          /// either row is what overflows first in Arabic, where every one of the three source
+          /// words is longer than its English counterpart. The web makes the same choice for the
+          /// same reason: its list card prints the source in a `ss-board__card-meta` div of its
+          /// own rather than among the badges.
+          ///
+          /// AND AN ABSENT SOURCE COSTS NOTHING AT ALL -- no chip, no line and no spacing, so a
+          /// list of orders older than the column looks exactly as it did. That is the web's rule
+          /// (`@if ($ssSource !== null)` in `order/partials/kanban-card.blade.php`), not a
+          /// shortcut: the server defines no `SOURCE_UNKNOWN`, and a chip reading "Unknown" would
+          /// present an absence as a record.
+          if (OrderSource.labelFor(orderSource) != null) ...[
+            SizedBox(height: 8.h),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: orderSourceChip(
+                label: OrderSource.labelFor(orderSource)!,
+                ink: textColor,
+                tint: subTextColor,
+              ),
+            ),
+          ],
+
           SizedBox(height: 12.h),
 
 
@@ -443,6 +505,66 @@ Widget deliveryAssignChip({
             fontSize: 10.sp,
             fontWeight: FontWeight.w600,
             color: color,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// P02-K8 / parity gap G8 — the order-source chip.
+///
+/// NO NEW COLOUR PAIR, AND THAT IS THE POINT. Every tinted chip in this file that went wrong went
+/// wrong the same way: one saturated hue spent twice, as a 10 % fill and as opaque ink on top of
+/// it (`product_stock_pill_contrast_test.dart` records 2.39:1 measured off a rendered PNG, and
+/// `status_pill.dart` records 2.33:1 and 2.74:1 before it). So this chip spends the ink the CARD
+/// already uses for its own title and tints the fill with the card's SECONDARY ink, which means
+/// both values are ones this surface was already measured with.
+///
+/// COMPOSITED AND COMPUTED, not eyeballed -- the figures are over the real card colour, since the
+/// fill is translucent:
+///
+///     theme   card      fill (secondary @ 10 %)   ink       contrast
+///     light   #FFFFFF   #F0F1F4                   #1E222B   14.10:1
+///     dark    #18263F   #27354E                   #F1F5FB   11.25:1
+///
+/// Both rows are the figures the test PRINTED, not the ones computed by hand before it ran: the
+/// dark composite came out #27354E where arithmetic on the nominal colours said #26354E, and the
+/// ratio 11.25:1 where it said 11.28:1. One rounding step inside Flutter's own compositing, and
+/// exactly the reason the table is transcribed FROM the measurement rather than into it.
+///
+/// The 10 sp label is small text, so AA wants 4.5:1; the card's own SECONDARY ink would have given
+/// 4.27:1 on its own tint and was rejected for that reason. `order_source_chip_contrast_test.dart`
+/// rasterises the chip and measures it rather than trusting this table.
+Widget orderSourceChip({
+  required String label,
+  required Color ink,
+  required Color tint,
+}) {
+  return Container(
+    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+    decoration: BoxDecoration(
+      color: tint.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(10.r),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.call_split_rounded, size: 11.sp, color: ink),
+        SizedBox(width: 4.w),
+        /// `Flexible` + ellipsis rather than a fixed width: the Arabic words are longer than the
+        /// English ones and a store name is not involved, but the chip sits inside an `Align`
+        /// whose parent is the card's full width, so a long label shortens rather than overflows.
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10.sp,
+              fontWeight: FontWeight.w600,
+              color: ink,
+            ),
           ),
         ),
       ],

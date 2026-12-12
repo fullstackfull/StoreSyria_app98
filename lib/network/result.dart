@@ -73,7 +73,26 @@ class Failure<T> extends Result<T> {
   final String message;
   final Map<String, dynamic>? validationErrors;
 
-  const Failure(this.reason, this.message, {this.validationErrors});
+  /// Whether the error response carried the API's OWN envelope -- i.e. whether a HANDLER answered.
+  ///
+  /// ADDED BECAUSE A STATUS CODE IS NOT ALWAYS THE WHOLE ANSWER, and 404 is the case where it is
+  /// not. An unrouted path answers 404 before any middleware runs, and a handler refusing an absent
+  /// row answers 404 too; the first means "this server has not been widened", the second means
+  /// "that row is gone", and `NotificationReadState.supportAfterFailure` was turning a whole
+  /// session's server-backed read state off on either. See [apiEnvelopePresent].
+  ///
+  /// DEFAULTS TO FALSE, so every existing construction is unchanged. The only construction that
+  /// can set it is the one that has a parsed body to look at: a transport failure (a timeout, a
+  /// dropped connection) has no body and is never classified `notFound`, so the default cannot
+  /// make a fault look like a routing answer.
+  final bool carriedApiEnvelope;
+
+  const Failure(
+    this.reason,
+    this.message, {
+    this.validationErrors,
+    this.carriedApiEnvelope = false,
+  });
 }
 
 /// Reads a human-readable message out of a decoded API response body.
@@ -249,16 +268,115 @@ List<dynamic> jsonList(dynamic value) =>
 /// `ApiResponser` writes `0`, `FlashSaleController::updateStatus` writes
 /// `false`, and a JSON-encoded form post can deliver either as a string.
 /// ------------------------------------------------------------------------
+///
+/// ========================================================================
+/// `P04-FL-03` -- IT READS `success` TOO, AND NOT READING IT WAS A FALSE
+/// SUCCESS ON THE ONE ENDPOINT THIS APP WRITES ORDER STATUSES THROUGH.
+/// ========================================================================
+///
+/// MEASURED on repo A's `Api\DashboardController::updateStatus()`, the handler
+/// behind [API.updateOrderStatusUrl]. Every one of its twelve
+/// `response()->json([...])` exits keys the outcome on **`success`** and NONE
+/// of them writes a `status` key -- so five HTTP-200 refusals (a validation
+/// failure that is a 200 rather than a 422, two order-state refusals, the
+/// `FulfilmentStateMachine` refusal behind owner decisions `H2`/`H4`, and the
+/// `CodSettlementRule` refusal behind `J57`) arrived in `onSuccess` and this
+/// predicate answered **false** for each.
+///
+/// What the merchant then saw was not a generic failure. It was a GREEN
+/// SUCCESS TOAST, with `orderDetail.orderStatus` already overwritten with the
+/// status the server had just declined to write and the list re-fetched around
+/// it. The app reported the opposite of what happened, which is the shape this
+/// helper was introduced to end.
+///
+/// WHY IT WENT UNSEEN. `order_status_transitions.dart`'s docblock stated the
+/// protection in terms -- *"answers HTTP 200 with `success: false` ... which
+/// `OrderController.updateOrderStatus` already detects (`apiRefused`)"* -- and
+/// `success_toast_requires_status_check_test.dart` confirms a check is PRESENT
+/// without being able to ask whether it reads the key this endpoint sends. A
+/// comment asserting a guard is not the guard.
+///
+/// THE ASYMMETRY IS UNCHANGED, which is what makes a second key safe to read:
+/// an explicit refusal value is a refusal, an explicit success value is not,
+/// and a body carrying NEITHER key behaves exactly as it did. Nothing starts
+/// refusing on absence, so no screen that sends neither key moves.
+///
+/// `status` IS CONSULTED FIRST. No endpoint sends both today; if one ever
+/// does, `status` is the key `ApiResponser` owns and the one the 22
+/// hand-written call sites already read, so it stays authoritative.
 bool apiRefused(dynamic body) {
   if (body is! Map) return false;
-  if (!body.containsKey('status')) return false;
 
-  final status = body['status'];
-  if (status == null) return false;
+  for (final key in const ['status', 'success']) {
+    final verdict = _outcomeOf(body, key);
+    if (verdict != null) return verdict;
+  }
 
-  if (status is bool) return status == false;
-  if (status is num) return status == 0;
+  return false;
+}
 
-  final text = status.toString().trim().toLowerCase();
-  return text == '0' || text == 'false' || text == 'error' || text == 'fail';
+/// Whether [body] carries this API's own envelope at all -- i.e. whether a HANDLER answered.
+///
+/// NOT "was it refused". A success envelope on an error status is still an envelope: the question
+/// this answers is whether the response came out of a handler or out of the router, and
+/// `{"status": 1}` with an HTTP 404 could only have come from a handler.
+///
+/// THE SAFE SET IS ENUMERATED AND EVERYTHING ELSE IS A ROUTING FAILURE BY DEFAULT. The shapes that
+/// arrive on a 404 are Laravel's own `{"message":"The route ... could not be found."}`, a proxy's
+/// HTML page, an empty body, and a JSON array -- and a list of those is always short by the one
+/// nobody thought of, which is the census failure CLAUDE.md records as reporting ONE dynamic
+/// raw-SQL site where there were FIFTEEN. So the envelope is whitelisted instead.
+///
+/// IT REUSES [_outcomeOf] RATHER THAN RE-READING THE KEYS, for the reason that helper's own
+/// docblock gives about two inline checks being two vocabularies: an explicit null, an absent key
+/// and an unrecognised value are all "no answer" here as well, so a body cannot read as a handler
+/// answer under one rule and not the other.
+bool apiEnvelopePresent(dynamic body) {
+  if (body is! Map) return false;
+
+  for (final key in const ['status', 'success']) {
+    if (_outcomeOf(body, key) != null) return true;
+  }
+
+  return false;
+}
+
+/// Whether [key] of [body] says the operation was REFUSED (true), SUCCEEDED
+/// (false), or says nothing this app recognises (null).
+///
+/// ONE RULE FOR BOTH KEYS, deliberately. Two inline checks would be two
+/// vocabularies: the day the backend adds a refusal spelling, a second copy is
+/// a second place to remember, and the whole reason this defect existed is that
+/// one envelope's vocabulary was never asked about the other envelope's key.
+///
+/// NULL IS NOT "SUCCESS". An absent key, an explicit null and an unrecognised
+/// value are all "no answer", so [apiRefused] falls through to the next key and
+/// then to failing open -- rather than an unknown `status` masking a `success`
+/// that does say no.
+bool? _outcomeOf(Map<dynamic, dynamic> body, String key) {
+  if (!body.containsKey(key)) return null;
+
+  final value = body[key];
+  if (value == null) return null;
+
+  if (value is bool) return !value;
+  if (value is num) {
+    if (value == 0) return true;
+    if (value == 1) return false;
+    return null;
+  }
+
+  switch (value.toString().trim().toLowerCase()) {
+    case '0':
+    case 'false':
+    case 'error':
+    case 'fail':
+      return true;
+    case '1':
+    case 'true':
+    case 'success':
+      return false;
+    default:
+      return null;
+  }
 }

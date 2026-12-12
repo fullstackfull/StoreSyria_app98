@@ -9,24 +9,4 @@ class PaymentSettingRepository {
     var response = await NetworkHttps.getRequest(endPoint);
     return response;
   }
-
-  // getCodPaymentData() async {
-  //   String endPoint = API.getCodPaymentUrl + API.storeIdUrl + Prefs.getStoreID();
-  //   var response = await NetworkHttps.getRequest(endPoint);
-  //   return response;
-  // }
-  //
-  // getBankPaymentData() async {
-  //   String endPoint =
-  //       API.getBankPaymentUrl + API.storeIdUrl + Prefs.getStoreID();
-  //   var response = await NetworkHttps.getRequest(endPoint);
-  //   return response;
-  // }
-  //
-  // getStripePaymentData() async {
-  //   String endPoint =
-  //       API.getStripePaymentUrl + API.storeIdUrl + Prefs.getStoreID();
-  //   var response = await NetworkHttps.getRequest(endPoint);
-  //   return response;
-  // }
 }

@@ -209,73 +209,104 @@ class _OrderScreenState extends State<OrderScreen>
           },
         ),
         backgroundColor: isDark ? DarkThemeColor.cBackGround : AppColor.cLight,
-        body: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ==================================================
-              // STATUS TABS
-              // ==================================================
+        /// THE HEADER IS INSIDE THE SCROLL VIEW, NOT ABOVE IT.
+        ///
+        /// The status tabs and the search field used to be fixed children above
+        /// `Expanded(list)`, and `Scaffold` shrinks its body by `MediaQuery.viewInsets.bottom`.
+        /// This screen's keyboard is not hypothetical -- it is the search field in that very
+        /// header. MEASURED at 320x568 with a 300dp keyboard: the column had 174.1dp and the
+        /// tabs-plus-search took 127.0 at the default text size, 134.0 at 1.3 and 149.0 at 2.0,
+        /// so the RESULTS of the query being typed were left 47.1, 40.1 and **25.1dp** against a
+        /// 151.2dp order card -- less than the 45.9dp "all orders" header that precedes them.
+        /// Nothing overflowed, so no exception and no status check could have found it.
+        ///
+        /// With the header as a `SliverToBoxAdapter` the fixed part of the body is 0dp and the
+        /// merchant can scroll the tabs and the field away to read what they searched for.
+        ///
+        /// ONE `RefreshIndicator`, where each state used to carry its own; it now covers the
+        /// header too. `scrollController` -- which drives `_onScroll` pagination -- moves to the
+        /// `CustomScrollView` and so is attached in every state, not only the loaded one.
+        body: RefreshIndicator(
+          backgroundColor: Colors.white,
+          onRefresh: _refreshOrders,
+          child: CustomScrollView(
+            controller: scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                    // ==================================================
+                    // STATUS TABS
+                    // ==================================================
 
-              Obx(() {
-                return orderStatusTabsWidget(
-                  context: context,
-                  selectedIndex: orderController.selectedStatus.value,
-                  onChanged: (index) {
-                    orderController.selectedStatus.value = index;
+                    Obx(() {
+                      return orderStatusTabsWidget(
+                        context: context,
+                        selectedIndex: orderController.selectedStatus.value,
+                        onChanged: (index) {
+                          orderController.selectedStatus.value = index;
 
-                    setState(() {
-                      selectedDateRange = null;
-                    });
+                          setState(() {
+                            selectedDateRange = null;
+                          });
 
-                    if (index == 0) {
-                      _fetchInitialData(
-                        deliveredStatus: null,
-                        useDateFilter: false,
+                          if (index == 0) {
+                            _fetchInitialData(
+                              deliveredStatus: null,
+                              useDateFilter: false,
+                            );
+                          } else {
+                            _fetchInitialData(
+                              deliveredStatus: index - 1,
+                              useDateFilter: false,
+                            );
+                          }
+                        },
                       );
-                    } else {
-                      _fetchInitialData(
-                        deliveredStatus: index - 1,
-                        useDateFilter: false,
-                      );
-                    }
-                  },
-                );
-              }),
+                    }),
 
-              verticalSpace(16.h),
+                    verticalSpace(16.h),
 
-              // ==================================================
-              // SEARCH
-              // ==================================================
-              SizedBox(
-                width: double.infinity,
-                child: SearchRowWidget(
-                  context: context,
-                  controller: orderController.searchController,
-                  hint: 'search'.tr,
-                  onChanged: (value) {
-                    if (value.trim().length >= 3) {
-                      setState(() {
-                        selectedDateRange = null;
-                      });
-                    }
-                    orderController.onOrderSearchChanged(value);
-                  },
-                  onClear: () {
-                    orderController.clearOrderSearch();
-                  },
+                    // ==================================================
+                    // SEARCH
+                    // ==================================================
+                    SizedBox(
+                      width: double.infinity,
+                      child: SearchRowWidget(
+                        context: context,
+                        controller: orderController.searchController,
+                        hint: 'search'.tr,
+                        onChanged: (value) {
+                          if (value.trim().length >= 3) {
+                            setState(() {
+                              selectedDateRange = null;
+                            });
+                          }
+                          orderController.onOrderSearchChanged(value);
+                        },
+                        onClear: () {
+                          orderController.clearOrderSearch();
+                        },
+                      ),
+                    ),
+
+                    verticalSpace(16.h),
+
+                    // ==================================================
+                    // ORDERS
+                    // ==================================================
+                    ],
+                  ),
                 ),
               ),
 
-              verticalSpace(16.h),
-
-              // ==================================================
-              // ORDERS
-              // ==================================================
-              Expanded(
-                child: Obx(() {
+              // Every branch below returns a SLIVER; a box widget here is a runtime error in
+              // `RenderViewport`, not a layout oddity.
+              Obx(() {
                   final isSearchMode =
                       orderController.listMode.value == OrderListMode.search;
 
@@ -300,9 +331,12 @@ class _OrderScreenState extends State<OrderScreen>
 
                   if ((isLoadingOrders || isSearchingOrders) &&
                       orderList.isEmpty) {
-                    return const ShimmerList(
-                      leading: ShimmerLeading.none,
-                      lines: 3,
+                    return const SliverFillRemaining(
+                      hasScrollBody: true,
+                      child: ShimmerList(
+                        leading: ShimmerLeading.none,
+                        lines: 3,
+                      ),
                     );
                   }
                   // ==================================================
@@ -313,23 +347,20 @@ class _OrderScreenState extends State<OrderScreen>
                       orderList.isEmpty &&
                       !isLoadingOrders &&
                       !isSearchingOrders) {
-                    return RefreshIndicator(
-                      onRefresh: _refreshOrders,
-                      child: ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        children: [
-                          SizedBox(
-                            height: MediaQuery.of(context).size.height * .6,
-                            child: Center(
-                              child: ErrorState(
-                                message: orderController.errorMessage.value,
-                                onRetry: () {
-                                  _fetchInitialData();
-                                },
-                              ),
-                            ),
-                          ),
-                        ],
+                    /// `hasScrollBody: true`, AND THE FALSE FORM IS A CRASH. That form asks
+                    /// its child for `getMaxIntrinsicHeight`, and `ErrorState`/`EmptyState` are
+                    /// each a `CustomScrollView` of their own: measured
+                    /// `RenderViewport does not support returning intrinsic dimensions` out of
+                    /// `performLayout`. The nesting is unchanged from the `ListView` this
+                    /// replaced; what goes is the `screenHeight * .6`, which was 340dp of
+                    /// content in a 148.9dp viewport with the keyboard up.
+                    return SliverFillRemaining(
+                      hasScrollBody: true,
+                      child: ErrorState(
+                        message: orderController.errorMessage.value,
+                        onRetry: () {
+                          _fetchInitialData();
+                        },
                       ),
                     );
                   }
@@ -341,21 +372,11 @@ class _OrderScreenState extends State<OrderScreen>
                   if (orderList.isEmpty &&
                       !isLoadingOrders &&
                       !isSearchingOrders) {
-                    return RefreshIndicator(
-                      onRefresh: _refreshOrders,
-                      child: ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        children: [
-                          SizedBox(
-                            height: MediaQuery.of(context).size.height * .6,
-                            child: Center(
-                              child: EmptyState(
-                                message: "no_orders_found".tr,
-                                icon: Icons.receipt_long_outlined,
-                              ),
-                            ),
-                          ),
-                        ],
+                    return SliverFillRemaining(
+                      hasScrollBody: true,
+                      child: EmptyState(
+                        message: "no_orders_found".tr,
+                        icon: Icons.receipt_long_outlined,
                       ),
                     );
                   }
@@ -366,12 +387,7 @@ class _OrderScreenState extends State<OrderScreen>
                       orderList.length +
                       (orderController.isScroll.value ? 1 : 0);
 
-                  return RefreshIndicator(
-                    backgroundColor: Colors.white,
-                    onRefresh: _refreshOrders,
-                    child: ListView.builder(
-                      controller: scrollController,
-                      physics: const AlwaysScrollableScrollPhysics(),
+                  return SliverList.builder(
                       itemCount: itemCount,
                       itemBuilder: (context, index) {
                         // ==================================================
@@ -426,6 +442,9 @@ class _OrderScreenState extends State<OrderScreen>
                                               .trim(),
                                       primaryBadgeLabel: order.deliveredStatus,
                                       secondaryBadgeLabel: order.paymentStatus,
+                                      // P02-K8 / G8. The strip was the one surface left silent:
+                                      // the list card below it drew the chip for the same order.
+                                      orderSource: order.orderSource,
                                       onTap: () {
                                         Get.to(
                                           () => OrderDetailScreen(
@@ -590,6 +609,11 @@ class _OrderScreenState extends State<OrderScreen>
                                 onUpdated: () {
                                   orderController.orderList.refresh();
                                 },
+                                /// `P04-FL-03` / `J57`. The numeric `orders.id` and the order's
+                                /// own total, which the cash-collection remedy needs -- see
+                                /// `showPaymentStatusBottomSheet`.
+                                getOrderId: (model) => model.id,
+                                getOrderTotal: (model) => model.finalPrice,
                               );
                             },
                             orderId: order.productOrderId ?? '',
@@ -609,6 +633,10 @@ class _OrderScreenState extends State<OrderScreen>
                                     .trim(),
                             secondaryBadgeLabel: "${order.paymentStatus}",
                             primaryBadgeLabel: order.deliveredStatus,
+                            // P02-K8 / G8. The raw column, straight from the list response --
+                            // `OrderList` serialises whole `Order` models, so it is already
+                            // here. The card decides whether it names anything.
+                            orderSource: order.orderSource,
                             onTap: () => Get.to(
                               () => OrderDetailScreen(
                                 orderId: order.id.toString(),
@@ -635,10 +663,8 @@ class _OrderScreenState extends State<OrderScreen>
                           ),
                         );
                       },
-                    ),
                   );
                 }),
-              ),
             ],
           ),
         ),

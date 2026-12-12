@@ -26,9 +26,9 @@
 // So treat the right-hand column as what it is -- a measurement taken on one
 // day, reproducible with this file's own `_declaredKeys` / `_usedKeys` helpers
 // against `lib/`, and stale the moment copy is added. The invariants that are
-// actually enforced are the three tests below, not this table. The two
-// one-sided keys are still `add_delivery_men` and `price_label`, and that one
-// IS asserted, by `knownOneSidedKeys`.
+// actually enforced are the three tests below, not this table. There are now
+// NO one-sided keys -- `knownOneSidedKeys` is empty, see its own note for how
+// the last two were closed -- and that IS asserted.
 //
 // 2026-11-02, P1-SEC-46 client half: the untranslated baseline FELL BY ONE
 // AGAIN, and this time CI found it rather than a reading. `cost_price` was
@@ -54,15 +54,32 @@
 // job: it refuses a baseline that has outlived its gap, not only a gap that
 // grows.
 //
-// GetX's `.tr` returns the KEY ITSELF when a translation is missing, so each of
-// those 44 keys shows the merchant a raw identifier like `stock_status`, or an
-// untranslated English fragment like `Please fill all field`, in BOTH languages.
-// (This sentence used to say 47 and cite `cost_price`. The count was stale, and
-// `cost_price` now HAS copy in both maps -- see the 2026-11-02 note below.)
-// It is not a crash and it is not a security problem, which is why it is a
-// ratchet rather than a hard failure: filling the gap needs real Arabic and
-// English copy, which is the owner's to approve, not something to invent in a
-// security pass.
+// GetX's `.tr` returns the KEY ITSELF when a translation is missing, so an
+// untranslated key shows the merchant a raw identifier like `stock_status`, or
+// an untranslated English fragment like `Please fill all field`, in BOTH
+// languages. It is not a crash and it is not a security problem, which is why
+// this is a ratchet rather than a hard failure: filling a gap needs real Arabic
+// and English copy, which is the owner's to approve, not something to invent in
+// a security pass.
+//
+// THERE IS NO SUCH KEY TODAY, AND THIS PARAGRAPH SAID THERE WERE 44 UNTIL
+// 2026-12-04 -- in the PRESENT TENSE, as a statement of current harm ("each of
+// those 44 keys shows the merchant a raw identifier"). `knownUntranslatedKeys`
+// was emptied on 2026-12-01 by supplying copy for fourteen real gaps and
+// retiring one phantom, and `knownOneSidedKeys` was emptied on 2026-11-29. Both
+// sets ARE asserted, in both directions, by the tests below -- so the figure to
+// read is the set, not this prose.
+//
+// WHY THIS SENTENCE OUTLIVED THE FIX, which is the lesson rather than the
+// number. The warning above the table does its job for the TABLE: it says those
+// five numbers are a dated snapshot and must not be quoted. This sentence was
+// not in the table. It was ordinary prose stating a consequence, phrased in the
+// present tense, and no reader scanning for "a figure" would have flagged it --
+// the very next commit to empty the baseline left it behind, and it then said a
+// merchant was seeing 44 raw identifiers when the answer was none. A dated
+// snapshot is safe because it is dated; an undated consequence drawn from one is
+// not. (It had already been corrected once, from 47, which is recorded here
+// because being corrected once is no protection against going stale again.)
 //
 // HOW THE RATCHET WORKS. The baselines below are the gap as it stood. These
 // tests fail if the gap GROWS -- a newly added `.tr` key with no translation,
@@ -88,37 +105,60 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/source_tree.dart';
+import '../support/strips_comments.dart';
 
 /// Keys used via `.tr` that are defined in NEITHER en.dart nor ar.dart.
 /// This list may only ever shrink.
 const Set<String> knownUntranslatedKeys = <String>{
-    'Add attachment...',
-    'Charges Type',
-    'Discount',
-    'Enter Description',
-    'Enter Return Order Duration',
-    'Last 7 days',
-    // 'Name' was translated in P2.5-FLUTTER-TAX-LABEL (2026-11-09). It was the tax list's first
-    // column header and rendered as the English key between two translated headers in the Arabic
-    // build; the Laravel side had translated the same column since Phase 01. Removed from this
-    // ratchet so it can never silently go back to untranslated.
-    'No data',
-    'No_payment_methods_available',
-    'Other',
-    'Please fill all field',
-    'Return Order Duration',
-                              'not trending',
-          'pricing',
-    'product_settings',
-      'shipping_and_tax',
-          };
+  // EMPTY, 2026-12-01, and emptied by supplying copy rather than by relaxing anything.
+  //
+  // It held FIFTEEN entries. Fourteen were real gaps -- `Charges Type`, `Return Order Duration`,
+  // `Enter Return Order Duration`, `Enter Description`, `Add attachment...`,
+  // `Please fill all field`, `Last 7 days`, `No data`, `Other`,
+  // `No_payment_methods_available`, `not trending`, `pricing`, `product_settings`,
+  // `shipping_and_tax` -- every one a label a merchant reads, on the shipping sheet, the
+  // statistics screen, the payment settings and the product editor. All fourteen are now in
+  // both maps.
+  //
+  // The fifteenth, `Discount`, was never a gap at all: it is a PHANTOM of this file's own scan,
+  // which read comments. Its only remaining `.tr` is inside a note explaining that the call was
+  // removed. Stripping comments in `_usedKeys` retires it.
+  //
+  // AN EMPTY SET IS NOT A PLACE TO PARK THE NEXT ONE. A key with no copy renders as the raw
+  // identifier to the merchant, in both languages; supply the copy, or -- if the string needs
+  // NEW WORDING rather than a rendering of wording that already exists -- escalate it, because
+  // real copy is the owner's to approve and not something to invent.
+};
 
 /// Keys defined in one translation map but not the other.
 /// This list may only ever shrink.
-const Set<String> knownOneSidedKeys = <String>{
-    'add_delivery_men',
-    'price_label',
-};
+///
+/// 2026-11-29: EMPTY, and it is the first execution evidence on this tree that
+/// emptied it. Both entries were dead: neither `add_delivery_men` nor
+/// `price_label` had a single `.tr` call site anywhere in `lib/` or `test/`, so
+/// neither could reach a merchant in either language.
+///
+/// They were removed from `ar.dart` rather than supplied in `en.dart`, because
+/// supplying them was the worse of the two fixes. The comment above is explicit
+/// that real copy "is the owner's to approve, not something to invent", and
+/// `add_delivery_men` was not a missing translation at all -- it was a TYPO. The
+/// two maps are positionally parallel, and that key sat in `ar.dart` at exactly
+/// the slot `en.dart` fills with `"add_delivery_man": "Add Delivery Man"`,
+/// between `no_delivery_man_name` and `edit_delivery_man`. The correctly
+/// spelled `add_delivery_man` is present in BOTH maps already (ar.dart:706),
+/// so writing an English value for the plural would have enshrined the typo in
+/// both languages permanently instead of closing the gap. `price_label`
+/// ("السعر:") was an unused colon variant of `price` and `price_col`, both of
+/// which are already in both maps.
+///
+/// NOT INTRODUCED BY THE SUPPORT-002 MERGE. Measured on all three sides: both
+/// keys were in `ar` and absent from `en` at the merge base cbf6283 and at both
+/// parents, so the union merge neither created nor widened this gap.
+///
+/// Now that the set is empty, ANY one-sided key fails `no NEW key is defined in
+/// only one language`. Do not add entries here to make that test pass -- that
+/// is what the test's own reason string tells you not to do.
+const Set<String> knownOneSidedKeys = <String>{};
 
 Set<String> _declaredKeys(String path) {
   final source = File('${packageRoot().path}/$path').readAsStringSync();
@@ -132,11 +172,23 @@ Set<String> _declaredKeys(String path) {
 Set<String> _usedKeys() {
   // Literal `.tr` call sites only. A key built at runtime cannot be checked
   // statically, and there is no point pretending otherwise.
+  //
+  // COMMENTS ARE STRIPPED FIRST, and that is a repair rather than a nicety.
+  // This scan used to read the raw file, so a `.tr` call MENTIONED IN A COMMENT
+  // counted as a live call site -- and one was: `'Discount'.tr` survives only
+  // inside a note in `tax_screen.dart` explaining that the call was REMOVED.
+  // That phantom kept `Discount` in `knownUntranslatedKeys` as a gap nobody
+  // could close, because supplying copy would have made the entry stale while
+  // deleting the entry would have made the key "missing". CLAUDE.md records
+  // eight censuses satisfied or broken by prose about the thing they measure;
+  // this was the ninth. `sourceWithoutComments` is shared with
+  // `every_tr_key_resolves_test.dart` so the two scans cannot disagree about
+  // what counts as code.
   final pattern = RegExp(r'''['"]([a-zA-Z0-9_. ]+)['"]\s*\.tr\b''');
   final used = <String>{};
 
   for (final file in libDartFiles()) {
-    for (final m in pattern.allMatches(file.readAsStringSync())) {
+    for (final m in pattern.allMatches(sourceWithoutComments(file.readAsStringSync()))) {
       used.add(m.group(1)!);
     }
   }

@@ -84,8 +84,13 @@ class InvoicePdfViewScreenState extends State<InvoicePdfViewScreen> {
 
     final actions = <PdfPreviewAction>[
       if (!kIsWeb)
+        // THE ONE ACTION THIS SCREEN ADDS to the vendored preview, and it is an icon with
+        // nothing else on it. `PdfPreviewAction` takes a `Widget`, so the name goes on the
+        // `Icon` -- which is also the mechanism Android actually reads, per the note in
+        // `common_appbar_widget.dart`: the engine composes its content description from
+        // value+label+hint and never from a tooltip.
         PdfPreviewAction(
-          icon: Icon(Icons.download, size: 20.sp),
+          icon: Icon(Icons.download, size: 20.sp, semanticLabel: 'download'.tr),
           onPressed: _saveAsFile,
         )
     ];

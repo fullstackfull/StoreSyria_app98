@@ -8,6 +8,7 @@ import 'package:store_go_app/config/repository/product_repository.dart';
 import 'package:store_go_app/core/controller/product_controller/product_controller.dart';
 import 'package:store_go_app/core/controller/product_controller/product_detail_controller.dart';
 import 'package:store_go_app/core/model/create_product_model.dart';
+import 'package:store_go_app/core/model/product_taxonomy.dart';
 import 'package:store_go_app/utils/prefer.dart';
 import 'package:store_go_app/view/widget/common_snak_bar_widget.dart';
 import 'package:store_go_app/network/result.dart';
@@ -76,6 +77,44 @@ class AddProductController extends GetxController {
 
   CreateProductModel? createProductModel;
 
+  // ===============================================================================================
+  // `N-C2` -- THE BRAND AND LABEL PICKERS.
+  // ===============================================================================================
+  //
+  // THREE PIECES OF STATE PER FIELD AND NOT ONE, because the form has to be able to say three
+  // different things to the server (keep / clear / set) and two different things to the merchant
+  // (here are your brands / this list was refused).
+  //
+  //   * the rows, from `GET productbrandlist` -- empty is a legitimate answer and not an error
+  //   * the SELECTION, which defaults to `untouched` so an edit that touches nothing posts nothing
+  //   * the stored id, read off the product being edited, which is what the picker DISPLAYS while
+  //     the selection is still untouched
+  //
+  // `storedBrandId` IS DISPLAY-ONLY AND IS NEVER POSTED. Echoing it back would make a product whose
+  // brand this tenant does not own permanently unsaveable in this app -- the server vouches a
+  // posted id and refuses the whole save -- on a field the merchant never touched. The reasoning is
+  // in `ProductTaxonomySelection`'s own docblock.
+  final RxList<ProductTaxonomyTerm> brandList = <ProductTaxonomyTerm>[].obs;
+  final RxList<ProductTaxonomyTerm> labelList = <ProductTaxonomyTerm>[].obs;
+
+  final Rx<ProductTaxonomySelection> brandSelection =
+      const ProductTaxonomySelection.untouched().obs;
+  final Rx<ProductTaxonomySelection> labelSelection =
+      const ProductTaxonomySelection.untouched().obs;
+
+  final RxnInt storedBrandId = RxnInt();
+  final RxnInt storedLabelId = RxnInt();
+
+  /// The server's own words when a picker's list was REFUSED, or empty when it was not.
+  ///
+  /// A REFUSAL IS NOT A FAULT AND MUST NOT READ AS ONE. Both doors are gated on
+  /// `Manage Product Brand` / `Manage Product Label` -- deliberately NOT on `Create Product` -- so
+  /// a staff member who may create products and does not hold the management name gets a 403 here
+  /// and can still save the product. Showing "failed to load" would tell them to retry something
+  /// that will never succeed, which is the dishonesty `failureMessage` exists to end.
+  final RxString brandListRefusal = ''.obs;
+  final RxString labelListRefusal = ''.obs;
+
   Future<void> getImages() async {
     final picker = ImagePicker();
 
@@ -138,9 +177,82 @@ class AddProductController extends GetxController {
       trackStock.value = product?.trackStock?.toString() ?? '1';
       stockStatus.value = product?.stockStatus.toString() ?? 'in_stock';
 
+      // `N-C2`. The product's OWN brand and label, for the pickers to display. `vieworder`'s
+      // sibling `viewproduct` serialises the whole row (`$Products->toArray()` with no `$hidden`),
+      // so both columns have always been on this wire -- `ProductData.fromJson` parsed them and
+      // nothing read them.
+      //
+      // DISPLAY ONLY. The selections stay `untouched`, so a merchant who edits a price posts
+      // neither key and the stored values stand.
+      storedBrandId.value = product?.brandId;
+      storedLabelId.value = product?.labelId;
+
     } finally {
       isDetailLoading.value = false;
     }
+  }
+
+  /// Load both pickers' rows.
+  ///
+  /// SEQUENTIAL, AND THE COST IS ONE ROUND TRIP ON A FORM OPEN. `Future.wait` would overlap them
+  /// and is not wrong -- `_loadTaxonomy` folds a `Result` and never throws, so neither call can
+  /// abandon the other either way. Sequencing is kept because the two permissions are granted
+  /// separately (`Manage Product Brand` and `Manage Product Label`), so these are two independent
+  /// outcomes rather than one fetch in two parts, and reading them in order is how the code says
+  /// that. Two small GETs on a form the merchant is about to spend a minute in.
+  Future<void> getProductTaxonomy() async {
+    await _loadTaxonomy(
+      fetch: productRepository.getProductBrandList,
+      into: brandList,
+      refusal: brandListRefusal,
+      // TRANSLATED AT THE LITERAL, for the reason the picker's call sites record: `.tr` on a
+      // variable is a key no source census can resolve, and this one pins the count of such sites.
+      fallback: 'brand_list_unavailable'.tr,
+    );
+    await _loadTaxonomy(
+      fetch: productRepository.getProductLabelList,
+      into: labelList,
+      refusal: labelListRefusal,
+      fallback: 'label_list_unavailable'.tr,
+    );
+  }
+
+  /// ONE BODY FOR BOTH DOORS. They answer the same envelope with the same rules and differ only in
+  /// which columns the rows carry, none of which this picker reads -- so a second copy would be a
+  /// second place for the refusal rule to drift.
+  Future<void> _loadTaxonomy({
+    required Future<Result<Map<String, dynamic>>> Function() fetch,
+    required RxList<ProductTaxonomyTerm> into,
+    required RxString refusal,
+    required String fallback,
+  }) async {
+    final Result<Map<String, dynamic>> response = await fetch();
+
+    response.fold(
+      onSuccess: (data) {
+        // A REFUSAL ARRIVES HERE. `ApiResponser::error()` is HTTP 200 with `{status: 0}`, so the
+        // transport succeeded and the operation did not; `Result.fold` cannot tell the difference
+        // and only the body can. Without this the picker would render an empty list for a refusal
+        // and the merchant would read "you have no brands" where "you may not read them" was said.
+        if (apiRefused(data)) {
+          into.clear();
+          refusal.value = apiMessage(data, fallback: fallback);
+
+          return;
+        }
+
+        refusal.value = '';
+        into.assignAll(ProductTaxonomyTerm.listFrom(data));
+      },
+      onFailure: (reason, message, validationErrors) {
+        into.clear();
+        // `failureMessage` keeps a 403's own words and falls back to the screen's wording for a
+        // fault, which is the distinction this door needs: a permission refusal is permanent and a
+        // timeout is worth retrying, and telling a merchant to retry a permission is the defect
+        // that helper was written for. 403 is NOT a 401 here -- it does not clear the session.
+        refusal.value = failureMessage(reason, message, fallback);
+      },
+    );
   }
 
   Future<void> getCreateProductData({required bool isUpdate}) async {
@@ -273,6 +385,16 @@ class AddProductController extends GetxController {
         fields['product_id'] = productId;
       }
 
+      // `N-C2`. THE ONLY TWO COLUMNS ON THIS FORM THAT ARE NOT WRITTEN UNCONDITIONALLY, and the
+      // asymmetry is the whole point: every other key above is assigned whatever the form holds,
+      // which is the shape that would blank a brand on any client that does not know the field.
+      // `writeTo` omits the key for an untouched field, posts it EMPTY for a cleared one, and posts
+      // the id for a chosen one -- the three requests `ProductTaxonomyOwnership::wasPosted()` tells
+      // apart. A truth test on the value here would silently drop "remove the brand", which is the
+      // live defect the web form shipped.
+      brandSelection.value.writeTo(fields, 'brand_id');
+      labelSelection.value.writeTo(fields, 'label_id');
+
       final files = <String, String>{};
 
       if (coverImage.isNotEmpty) {
@@ -306,6 +428,31 @@ class AddProductController extends GetxController {
 
       response.fold(
         onSuccess: (data) {
+          // ===================================================================================
+          // A REFUSED SAVE WAS REPORTED AS A SUCCESS, AND THIS IS THE ONLY WRITER IN THE APP
+          // THAT DID IT.
+          // ===================================================================================
+          //
+          // `ApiResponser::error()` answers HTTP **200** with `{status: 0}`, so every refusal on
+          // `addproduct` / `updateproduct` -- the plan's product limit, a validator message, and
+          // now `Brand not found.` / `Label not found.` -- arrived in THIS closure. `success` was
+          // set to true regardless: the merchant got a GREEN toast, the form closed, the list
+          // re-fetched, and the product they had just described did not exist. `AddProduct()`
+          // refuses the two taxonomy ids ABOVE every upload precisely so that nothing is stored on
+          // a refusal, and this client was telling them it had been.
+          //
+          // WHY THE RATCHET DID NOT SEE IT. `success_toast_requires_status_check_test` flags an
+          // `onSuccess` closure that contains `AppSnackBarType.success` without a status check.
+          // Here the toast is OUTSIDE the closure, behind a `success` flag -- the same claim in a
+          // spelling the census does not recognise. Fifteen other call sites use the flag shape and
+          // all fifteen check the body; this was the one that did not. The census now reads the
+          // shape as well, so the gap cannot reopen.
+          if (apiRefused(data)) {
+            errorMessage = apiMessage(data, fallback: 'something_went_wrong'.tr);
+
+            return;
+          }
+
           success = true;
           successMessage = apiMessage(data, fallback: 'Success');
         },
@@ -373,6 +520,14 @@ class AddProductController extends GetxController {
     trackStock.value = '1';
     stockStatus.value = 'in_stock';
     groupValue.value = 'none';
+
+    // `N-C2`. The SELECTIONS reset and the ROWS do not: `clear()` runs when the create form opens,
+    // and dropping a list that was just fetched would empty both pickers for the whole session.
+    // The stored ids reset because they belong to whichever product was last edited.
+    brandSelection.value = const ProductTaxonomySelection.untouched();
+    labelSelection.value = const ProductTaxonomySelection.untouched();
+    storedBrandId.value = null;
+    storedLabelId.value = null;
 
     isTrending.value = true;
     isStatus.value = true;

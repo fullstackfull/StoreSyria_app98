@@ -71,14 +71,31 @@ void main() {
       build: () => Column(
         children: <Widget>[
           // EACH IS GIVEN A BOUNDED HEIGHT, because `EmptyState` and `ErrorState` build a
-          // `CustomScrollView` (`error_empty_state.dart:49`) -- they are FULL-VIEWPORT
+          // `CustomScrollView` (`EmptyState.build`, `ErrorState.build`) -- they are FULL-VIEWPORT
           // components designed to be the body of a scroll area, not inline blocks. Dropped into
           // an unbounded column they throw "Vertical viewport was given unbounded height", which
           // is exactly what would happen to anyone placing one inside a scrolling form.
+          //
+          // AND THE HEIGHT COMES FROM `golden_harness.dart` NOW, NOT FROM A LITERAL HERE. THIS
+          // FILE IS WHERE OWNER DECISION `J51`'s DEFECT LIVED: it passed **210** to `ErrorState`
+          // while `shared_states_golden_test.dart` had already corrected itself to 300 because
+          // 210 is too short. The component is 252pt tall, so at 210 the `SliverFillRemaining`
+          // SCROLLS -- it does not clip and it does not throw -- and the retry control hangs
+          // 42.0pt below the fold: 6pt of a 48pt button in the picture. Every capture this
+          // gallery wrote for `flutter-component-states` therefore showed an error state with no
+          // visible way out of it, and a reviewer approving that image would have frozen into the
+          // baseline a defect the product does not have (the live call sites pass
+          // `MediaQuery...height * .5` and `* .6`). Measured in all four combinations by
+          // `test/a11y/error_state_retry_control_fit_test.dart`, which also fails if a third copy
+          // of either figure appears anywhere under `test/`.
           specimen('EmptyState',
-              SizedBox(height: 190, child: EmptyState(message: 'no_orders_found'.tr))),
+              SizedBox(
+                  height: kEmptyStateSpecimenBox,
+                  child: EmptyState(message: 'no_orders_found'.tr))),
           specimen('ErrorState',
-              SizedBox(height: 210, child: ErrorState(message: 'connection_failed'.tr, onRetry: () {}))),
+              SizedBox(
+                  height: kErrorStateSpecimenBox,
+                  child: ErrorState(message: 'connection_failed'.tr, onRetry: () {}))),
           // The REAL usage passes a server message, not a key: every call site is
           // `StaleDataNotice(message: controller.errorMessage.value, ...)`. The first version of
           // this specimen invented a key, which rendered as the identifier underneath the

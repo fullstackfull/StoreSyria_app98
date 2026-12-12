@@ -82,6 +82,14 @@ class TopOrderItem {
   int? deliveredStatus;
   String? deliveredStatusText;
 
+  /// `P02-K8` G8 — the raw `orders.order_source` value for this row, or null.
+  ///
+  /// `GET Top_orders` carries it and this class listed ten keys without it, so the value was
+  /// dropped before [toOrderData] could carry it and the compact card had nothing to draw — while
+  /// the list card DIRECTLY BELOW IT on the same screen drew the chip for the same order. Named,
+  /// never interpreted: `OrderSource.labelFor` is the only reader of the vocabulary.
+  String? orderSource;
+
   TopOrderItem({
     this.id,
     this.orderNumber,
@@ -93,6 +101,7 @@ class TopOrderItem {
     this.paymentStatus,
     this.deliveredStatus,
     this.deliveredStatusText,
+    this.orderSource,
   });
 
   TopOrderItem.fromJson(Map<String, dynamic> json) {
@@ -108,6 +117,7 @@ class TopOrderItem {
     paymentStatus = json['payment_status'];
     deliveredStatus = json['delivered_status'];
     deliveredStatusText = json['delivered_status_text'];
+    orderSource = json['order_source']?.toString();
   }
 
   /// [fallbackCurrencySymbol] is the ENVELOPE's symbol, applied when this item
@@ -128,6 +138,7 @@ class TopOrderItem {
       deliveredStatus: deliveredStatus,
       deliveredStatusString: deliveredStatusText,
       userName: customerName,
+      orderSource: orderSource,
     );
   }
 }
