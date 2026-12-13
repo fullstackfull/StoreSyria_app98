@@ -359,4 +359,66 @@ class API {
   static String langUrl = '?lang=';
   static String andSurfaceUrl = '&surface=';
 
+  // MEMBERSHIP TIERS (`MKT-005` / `GAP-191`) -- two doors added for this client, because the
+  // merchant's browser could publish a tier to a storefront and the phone could not even READ
+  // which tier a segment carried.
+  //
+  // `customer-segments/{id}/tier` was declared in `routes/web.php` INSIDE THE PANEL GROUP and had
+  // no `api/admin` door at all, so a tier -- the one segment field a SHOPPER ever sees -- was a
+  // question a merchant could answer from a laptop and not from the phone in their hand.
+  //
+  // THE LIST DOOR IS NOT A CONVENIENCE: NOTHING IN THIS APP CARRIED A SEGMENT ID. Measured before
+  // either was built -- the string `segment` occurred in three files of `lib/` and in none of them
+  // as an identifier. A tier endpoint with no list is a screen a merchant cannot open, which is
+  // why both were declared together.
+  //
+  // `{segment}` IS A PATH PLACEHOLDER, in the `stockHoldReleaseUrl` style. The server reads it as
+  // a METHOD ARGUMENT precisely because `Request::__get` reads `all()` BEFORE route parameters, so
+  // a query key of the same name would otherwise win and the handler would authorise one row while
+  // answering for another. This client therefore puts the id in the PATH and nowhere else.
+  //
+  // BOTH ARE GATED ON `Manage Customer` -- the same name `/customer` requires, because a segment
+  // lists the same people with the same e-mail addresses -- resolved OPERATOR FIRST, then the
+  // tenant owner, then the permission. The list and the detail share one handler class, so they
+  // cannot come to disagree about who may look.
+  //
+  // READ ONLY, BOTH OF THEM. The web's tier door is a POST and is deliberately not mirrored: its
+  // own handler records why a blank field may mean "clear this" THERE (that form is rendered with
+  // the current values in it), so a phone omitting a key would reproduce the very defect
+  // `updateTier()` exists to correct -- a merchant re-saving one field and silently taking a
+  // storefront label down.
+  //
+  // **NEVER A 401 ON EITHER PATH.** Every refusal is `ApiResponser::error()`'s HTTP 200 with
+  // `status: 0`, because this app force-clears its session on a 401 and a driver's token touching
+  // a segment endpoint would otherwise log a merchant out of everything.
+  static String customerSegmentsUrl = '/customer-segments';
+  static String customerSegmentTierUrl = '/customer-segments/{segment}/tier';
+
+  // THE WAREHOUSE WAVE (`ORD-008`) -- the only order document that is not per order.
+  //
+  // FOUR SIBLING ORDER DOCUMENTS SHIP ON THE WEB -- the invoice, the shipping label, the per-order
+  // packing list and this wave -- AND THIS APP HAD ONLY THE INVOICE. `order.pick_list` is a web GET
+  // returning a Blade keyed on `?orders[]=`, so a merchant standing in their own warehouse holding
+  // a phone had no way to see which SKUs a batch of orders needs. This door returns the DATA that
+  // view renders, from the same `PickList::forOrders()` builder, so the two surfaces cannot
+  // disagree about what is in a wave.
+  //
+  // THE ORDER IDS GO IN THE QUERY STRING AS `orders[]=`, REPEATED, and the server reads
+  // `$request->query('orders')` rather than `input()` -- so a BODY key cannot name the wave. It is
+  // a GET because it reads: nothing is picked, reserved or deducted by asking for the list.
+  //
+  // IT CARRIES `refused`, AND THAT FIGURE IS THE REASON A COUNT IS NOT ENOUGH. An id belonging to
+  // another tenant, a deleted order, or anything past the server's ceiling is DROPPED rather than
+  // refusing the whole wave, and the count of dropped ids travels with the answer -- a picker who
+  // asked for eight orders and is handed six must be told, or they will walk the shop floor twice.
+  //
+  // GATED ON `Show Order`, operator first, and the store is derived from the PRINCIPAL. Never a
+  // 401, for the reason the segment doors above record.
+  static String orderPickListUrl = '/orders/pick-list';
+
+  // The repeated query fragment the wave is keyed on. Appended per id, in the same style as the
+  // storeIdUrl / pageUrl fragments above, so `endpoint_call_site_census_test` can trace the whole
+  // path back to `API.` fields and no path text is invented in a repository.
+  static String andOrdersUrl = '&orders[]=';
+
 }

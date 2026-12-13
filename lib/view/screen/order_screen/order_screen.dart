@@ -19,7 +19,9 @@ import '../../widget/common_appbar_widget.dart';
 import '../../widget/error_empty_state.dart';
 import '../../new_widgets/date_filter.dart';
 import 'create_order_screen.dart';
+import 'order_pick_list_screen.dart';
 import 'package:store_go_app/core/permissions/merchant_permissions.dart';
+import 'package:store_go_app/utils/text_style.dart';
 
 class OrderScreen extends StatefulWidget {
   const OrderScreen({super.key});
@@ -294,7 +296,60 @@ class _OrderScreenState extends State<OrderScreen>
                       ),
                     ),
 
-                    verticalSpace(16.h),
+                    // `ORD-008` -- THE WAREHOUSE WAVE.
+                    //
+                    // FOUR SIBLING ORDER DOCUMENTS SHIP ON THE WEB -- the invoice, the shipping
+                    // label, the per-order packing list and this wave -- AND THIS APP HAD ONLY THE
+                    // INVOICE. `order.pick_list` is a web GET returning a Blade keyed on
+                    // `?orders[]=`, so a merchant standing in their own warehouse holding a phone
+                    // had no way to see which SKUs a batch of orders needs.
+                    //
+                    // THE SELECTION IS THE FILTER, AND THAT IS A DECISION RATHER THAN A SHORTCUT.
+                    // The web board carries a checkbox per row; this takes the orders the merchant
+                    // has ALREADY narrowed to with the status tabs, the search field and the date
+                    // filter directly above it. A warehouse wave is "pick everything that is
+                    // processing", which is exactly what those controls express -- and a
+                    // multi-select mode layered onto this screen would be a second selection state
+                    // beside three filters that already answer the same question.
+                    //
+                    // THE CEILING IS NOT ENFORCED HERE. `PickList::MAX_ORDERS` travels back on
+                    // every answer and the screen prints both it and the server's `refused` count,
+                    // so a merchant whose filter holds more orders than one wave allows is TOLD
+                    // the number rather than handed a silently short list. A client-side cap would
+                    // be a second copy of the server's limit, and the copy is the one that drifts.
+                    Obx(() {
+                      final visible = orderController.listMode.value ==
+                              OrderListMode.search
+                          ? orderController.searchResults
+                          : selectedDateRange != null
+                              ? orderController.filteredOrderList
+                              : orderController.orderList;
+
+                      final ids = visible
+                          .map((o) => o.id ?? 0)
+                          .where((id) => id > 0)
+                          .toList(growable: false);
+
+                      // NOTHING TO PICK FROM MEANS NO CONTROL. An empty wave would answer
+                      // "Choose at least one order to pick." -- a true sentence that tells a
+                      // merchant nothing they did not already know from an empty list.
+                      if (ids.isEmpty) return const SizedBox.shrink();
+
+                      // `mayOffer`, NOT `may`: a client shipped ahead of its backend receives no
+                      // permission list, and gating strictly would hide the wave from merchants
+                      // against a server that does not gate it. The server is the control -- the
+                      // door asks `Show Order`, operator first -- and this is the courtesy, which
+                      // is the same reasoning the `new_order` label above records.
+                      if (!MerchantPermissions.current
+                          .mayOffer(Permissions.showOrder)) {
+                        return const SizedBox.shrink();
+                      }
+
+                      return Padding(
+                        padding: EdgeInsetsDirectional.only(bottom: 16.h),
+                        child: _pickListRow(isDark, ids),
+                      );
+                    }),
 
                     // ==================================================
                     // ORDERS
@@ -691,5 +746,68 @@ class _OrderScreenState extends State<OrderScreen>
       ),
       orderController.getTopOrderData(),
     ]);
+  }
+
+  /// THE CONTROL THAT OPENS THE WAVE, naming how many orders it covers.
+  ///
+  /// THE COUNT IS IN THE LABEL ON PURPOSE. The selection is the screen's own filter, so a merchant
+  /// has to be able to see what they are about to pick for BEFORE opening it -- a bare "Pick list"
+  /// would be a control whose scope is invisible until the next screen.
+  Widget _pickListRow(bool isDark, List<int> ids) {
+    return Material(
+      color: isDark ? DarkThemeColor.cCardBackground : Colors.white,
+      borderRadius: BorderRadius.circular(10.r),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10.r),
+        onTap: () => Get.to(() => OrderPickListScreen(orderIds: ids)),
+        child: Container(
+          // 48, NOT 44, AND NOT SCALED. `screen_accessibility_guidelines_test` measures the
+          // SEMANTICS node against Flutter's own `Size(48, 48)` guideline in logical pixels, and it
+          // caught this row at `Size(320.0, 44.0)` -- `44.h` resolves to 44.0 on the harness
+          // surface, so a `ScreenUtil` height here is a target that passes on one device and fails
+          // the guideline on another. `kMinInteractiveDimension` is the framework's own constant
+          // and is what the check compares against.
+          constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10.r),
+            border: Border.all(
+              color: isDark ? DarkThemeColor.cBorder : AppColor.cBorder,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.inventory_2_outlined,
+                size: 18.r,
+                color: isDark ? DarkThemeColor.cPrimary : AppColor.blueColor,
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Text(
+                  'pick_list_for_orders'.trParams(<String, String>{
+                    'count': ids.length.toString(),
+                  }),
+                  style: pSemiBold14.copyWith(
+                    color: isDark ? DarkThemeColor.cText : AppColor.cText,
+                  ),
+                ),
+              ),
+              // NO DIRECTION IS PINNED: a fixed `chevron_right` points the wrong way in Arabic, so
+              // the glyph is chosen from the RESOLVED direction.
+              Icon(
+                Directionality.of(context) == TextDirection.rtl
+                    ? Icons.chevron_left
+                    : Icons.chevron_right,
+                size: 20.r,
+                color: isDark
+                    ? DarkThemeColor.cSecondaryText
+                    : AppColor.cDarkGreyFont,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -123,6 +123,9 @@ void main() {
     'addProductLabelUrl': '/addproductlable',
     'stockHoldReleaseUrl': '/stock-holds/{hold}/release',
     'stockHoldsUrl': '/stock-holds',
+    'customerSegmentTierUrl': '/customer-segments/{segment}/tier',
+    'customerSegmentsUrl': '/customer-segments',
+    'orderPickListUrl': '/orders/pick-list',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -169,6 +172,7 @@ void main() {
 
   const expectedFragments = <String, String>{
     'andFromDateUrl': '&from_date=',
+    'andOrdersUrl': '&orders[]=',
     'andPageUrl': '&page=',
     'andStatusUrl': '&delivered_status=',
     'andStoreIdUrl': '&store_id=',
@@ -257,6 +261,9 @@ void main() {
     'addProductLabelUrl': API.addProductLabelUrl,
     'stockHoldReleaseUrl': API.stockHoldReleaseUrl,
     'stockHoldsUrl': API.stockHoldsUrl,
+    'customerSegmentTierUrl': API.customerSegmentTierUrl,
+    'customerSegmentsUrl': API.customerSegmentsUrl,
+    'orderPickListUrl': API.orderPickListUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -295,6 +302,7 @@ void main() {
 
   final actualFragments = <String, String>{
     'andFromDateUrl': API.andFromDateUrl,
+    'andOrdersUrl': API.andOrdersUrl,
     'andPageUrl': API.andPageUrl,
     'andStatusUrl': API.andStatusUrl,
     'andStoreIdUrl': API.andStoreIdUrl,
@@ -860,10 +868,49 @@ void main() {
       // Repo A's flutter-endpoints.json regeneration and both pins in
       // FlutterEndpointManifestTest are carried in the commit that pairs with
       // this one, not left to the integrator.
-      expect(expectedEndpoints.length, 98);
-      expect(expectedFragments.length, 18);
-      expect((published['endpoints'] as Map).length, 98);
-      expect((published['fragments'] as Map).length, 18);
+      //
+      // 98 -> 101 endpoints and 18 -> 19 fragments on 2026-12-13. THE DELTA:
+      //   customerSegmentsUrl      /customer-segments                 GET
+      //   customerSegmentTierUrl   /customer-segments/{segment}/tier  GET
+      //   orderPickListUrl         /orders/pick-list                  GET
+      //   andOrdersUrl             &orders[]=
+      //
+      // `MKT-005`/`GAP-191` and `ORD-008` -- TWO PARITY ITEMS THAT NEEDED A NEW
+      // SERVER ROUTE, AND THAT IS WHY THEY ARE LATE RATHER THAN MISSED. Both
+      // were reported as residuals by an earlier lane precisely because no
+      // `api/admin` door existed to call: the membership tier was declared ONLY
+      // in `routes/web.php`'s panel group, and the wave pick list was a web GET
+      // returning a Blade keyed on `?orders[]=`. Adding the routes was
+      // authorised; the three constants here are the client half.
+      //
+      // THREE CONSTANTS FOR TWO ITEMS, because a tier door needs a LIST door to
+      // be reachable at all: nothing in this app carried a segment id, measured
+      // before either was built (`segment` occurred in three files of `lib/` and
+      // in none of them as an identifier). A detail endpoint whose only caller
+      // would be a merchant typing a primary key is not parity.
+      //
+      // `customerSegmentTierUrl` CARRIES THE SERVER'S `{segment}` PLACEHOLDER,
+      // in `stockHoldReleaseUrl`'s style and for the same reason rather than for
+      // documentation: `ContractChecker` matches a route-parameter segment
+      // against anything, so it resolves EXACTLY against the registered
+      // `api/admin/customer-segments/{id}/tier` and a server-side rename reddens
+      // the gate, while a path assembled inline from a bare id would be
+      // invisible to it. It is now this app's SECOND parameterised endpoint
+      // constant -- the note on `stockHoldReleaseUrl` above says "only", which
+      // was true when it was written.
+      //
+      // `andOrdersUrl` IS THE FIRST REPEATED FRAGMENT IN THIS FILE. A wave names
+      // several orders, so the client appends it once per id -- PHP reads
+      // `orders[]=1&orders[]=2` as an array, and a comma-joined single value
+      // would arrive as one string the server drops.
+      //
+      // Repo A's flutter-endpoints.json regeneration and the pins in
+      // FlutterEndpointManifestTest are carried in the commit that pairs with
+      // this one, not left to the integrator.
+      expect(expectedEndpoints.length, 101);
+      expect(expectedFragments.length, 19);
+      expect((published['endpoints'] as Map).length, 101);
+      expect((published['fragments'] as Map).length, 19);
     });
   });
 

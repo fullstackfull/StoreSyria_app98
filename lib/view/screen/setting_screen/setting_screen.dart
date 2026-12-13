@@ -6,6 +6,7 @@ import 'package:store_go_app/core/controller/setting_controller/theme_controller
 import 'package:store_go_app/routes/routes.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/images.dart';
+import 'package:store_go_app/view/screen/marketing_screen/membership_tier_screen.dart';
 import 'package:store_go_app/view/screen/setting_screen/store_setting_screen.dart';
 import 'package:store_go_app/view/widget/app_dialog.dart';
 import 'package:store_go_app/view/widget/common_appbar_widget.dart';
@@ -99,6 +100,46 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'manage_customer'.tr,
                         function: () {
                           Get.toNamed(AppRoutes.customers);
+                        },
+                      ),
+
+                    // `MKT-005` / `GAP-191` -- MEMBERSHIP TIERS, AND THIS IS THE ONLY WAY INTO THEM.
+                    //
+                    // A membership tier is a CUSTOMER SEGMENT the merchant has published, and this
+                    // app had no segment surface at all: measured before the screen was built, the
+                    // string `segment` occurred in three files of `lib/` and in none of them as an
+                    // identifier. The browser has had the whole feature since `MKT-005` -- publish,
+                    // reword, re-rank, withdraw -- so a merchant could put a label on their own
+                    // storefront from a laptop and could not read it back from the phone in their
+                    // hand.
+                    //
+                    // IT SITS HERE AND NOT IN THE HEADER OF `customer_screen`, AND THAT WAS A
+                    // MEASUREMENT RATHER THAN A PREFERENCE. The first version put a navigation row
+                    // above that screen's list; `fixed_header_above_list_shape_test` failed it at
+                    // once. `Scaffold` shrinks its body by the keyboard inset and that screen's
+                    // header is FIXED above an `Expanded` list, so at 320x568 with a 300dp keyboard
+                    // the list had 80.1dp left at text scale 2.0 -- one more row took it under
+                    // `kMinInteractiveDimension`, which is a list viewport too short to show a
+                    // single tappable row. That file's own note says in terms that "one more
+                    // spacer in that header is a measured decision, not a free one". This screen is
+                    // a scrolling page of navigation cards with no flexible child, so it has
+                    // nothing for a keyboard to squeeze.
+                    //
+                    // `Manage Customer`, the SAME name the "customers" card above asks, because a
+                    // segment lists the same people with the same e-mail addresses -- and both
+                    // server doors ask it too, operator first. `mayOffer`, not `may`: a client
+                    // shipped ahead of its backend receives no permission list, and gating strictly
+                    // would hide tiers from merchants against a server that does not gate them. The
+                    // server is the control; this is the courtesy.
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.manageCustomer))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.loyaltyIcn,
+                        title: 'membership_tiers'.tr,
+                        subtitle: 'membership_tiers_subtitle'.tr,
+                        function: () {
+                          Get.to(() => const MembershipTierScreen());
                         },
                       ),
 

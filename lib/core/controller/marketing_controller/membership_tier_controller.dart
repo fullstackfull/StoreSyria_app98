@@ -1,0 +1,153 @@
+import 'package:get/get.dart';
+import 'package:store_go_app/config/repository/membership_tier_repository.dart';
+import 'package:store_go_app/core/model/membership_tier_model.dart';
+import 'package:store_go_app/network/result.dart';
+import 'package:store_go_app/utils/app_log.dart';
+
+/// `MKT-005` / `GAP-191` — MEMBERSHIP TIERS ON THE PHONE: which segments exist, and what each one
+/// shows a shopper.
+///
+/// -----------------------------------------------------------------------------------------------
+/// A REFUSAL ARRIVES AT `onSuccess`, SO IT IS CHECKED THERE
+/// -----------------------------------------------------------------------------------------------
+///
+/// `ApiResponser::error()` answers HTTP **200** with `{"status": 0}`; 401 has to be passed explicitly
+/// and both of these doors deliberately never pass it, because this app force-clears its session on a
+/// 401 and a driver's token touching a segment door would log a merchant out of everything. So the
+/// transport succeeds while the operation does not, and `apiRefused(data)` is the first question
+/// every closure below asks.
+///
+/// -----------------------------------------------------------------------------------------------
+/// ERROR BEFORE EMPTY
+/// -----------------------------------------------------------------------------------------------
+///
+/// A failed fetch also leaves the list empty. Telling a merchant that their store has no segments
+/// when the request failed is a lie they would act on — by creating a duplicate of one they already
+/// have. So [errorMessage] is kept separately from an empty list and the screen renders it first.
+class MembershipTierController extends GetxController {
+  MembershipTierController({MembershipTierRepository? repository})
+      : _repository = repository ?? MembershipTierRepository();
+
+  final MembershipTierRepository _repository;
+
+  final Rx<MembershipSegmentPage> page = MembershipSegmentPage.empty.obs;
+  final RxBool isLoading = false.obs;
+  final RxString errorMessage = ''.obs;
+
+  /// The segment a detail read is in flight for, or 0. Per segment rather than one screen-wide flag
+  /// so a merchant opening one tier can still read the list behind it.
+  final RxInt openingId = 0.obs;
+
+  bool get hasAnything => page.value.segments.isNotEmpty;
+
+  @override
+  void onInit() {
+    super.onInit();
+    load();
+  }
+
+  Future<void> load({int pageNumber = 1}) async {
+    if (!hasAnything) {
+      isLoading.value = true;
+    }
+
+    errorMessage.value = '';
+
+    try {
+      final response = await _repository.segments(page: pageNumber);
+
+      response.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            // A 200 carrying `status: 0` — most often `Manage Customer` withheld, in which case the
+            // server's own sentence is the honest thing to print. It is the same vocabulary the web
+            // screen prints, so a merchant who tries the phone and then the browser is told the same
+            // thing rather than nearly.
+            if (!hasAnything) {
+              errorMessage.value = apiMessage(
+                data,
+                fallback: 'membership_tiers_failed'.tr,
+              );
+            }
+            return;
+          }
+
+          page.value = MembershipSegmentPage.fromJson(data);
+        },
+        onFailure: (reason, message, errors) {
+          AppLog.d('membership segments fetch failed: $message');
+
+          if (!hasAnything) {
+            errorMessage.value = failureMessage(
+              reason,
+              message,
+              'membership_tiers_failed'.tr,
+            );
+          }
+        },
+      );
+    } catch (e) {
+      AppLog.d('membership segments fetch threw: $e');
+
+      if (!hasAnything) {
+        errorMessage.value = 'connection_failed'.tr;
+      }
+    }
+
+    isLoading.value = false;
+  }
+
+  /// ONE SEGMENT'S TIER, INCLUDING THE BENEFIT PARAGRAPH THE LIST DOES NOT CARRY.
+  ///
+  /// Returns null when the read was refused or failed, with [detailError] holding the server's own
+  /// sentence — rather than throwing, because a screen that cannot open one tier must still be able
+  /// to show the list it came from.
+  Future<MembershipSegment?> tier(int segmentId) async {
+    if (segmentId <= 0) {
+      detailError.value = 'membership_tier_failed'.tr;
+      return null;
+    }
+
+    openingId.value = segmentId;
+    detailError.value = '';
+
+    MembershipSegment? segment;
+
+    try {
+      final response = await _repository.tier(segmentId);
+
+      response.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            detailError.value =
+                apiMessage(data, fallback: 'membership_tier_failed'.tr);
+            return;
+          }
+
+          segment = MembershipTierDetail.fromJson(data).segment;
+        },
+        onFailure: (reason, message, errors) {
+          AppLog.d('membership tier fetch failed: $message');
+
+          detailError.value = failureMessage(
+            reason,
+            message,
+            'membership_tier_failed'.tr,
+          );
+        },
+      );
+    } catch (e) {
+      AppLog.d('membership tier fetch threw: $e');
+
+      detailError.value = 'connection_failed'.tr;
+    }
+
+    openingId.value = 0;
+
+    return segment;
+  }
+
+  /// The detail read's own failure, kept apart from [errorMessage] so a refused tier does not blank
+  /// the list.
+  final RxString detailError = ''.obs;
+}

@@ -119,6 +119,23 @@ const Map<String, ScreenKind> kScreenKinds = {
   // the note only for a section with content below it.
   'stock_screen/stock_hold_screen.dart': ScreenKind.collection,
 
+  // `MKT-005`/`GAP-191`'s membership tiers (2026-12-13). A collection: the store's customer
+  // segments, each with what its tier shows a shopper. With no segments it IS the blank page this
+  // census is about -- and the three states mean three different things here, which is why it owes
+  // all three: a merchant told "no customer segments yet" when the request failed will create a
+  // duplicate of one they already have, and `Manage Customer` withheld is a refusal carrying the
+  // server's own sentence rather than a fault. The detail is a SHEET
+  // (`lib/view/widget/membership_tier_sheet.dart`), not a second surface, so it is not here.
+  'marketing_screen/membership_tier_screen.dart': ScreenKind.collection,
+
+  // `ORD-008`'s warehouse wave (2026-12-13). A collection: the SKU walk for a batch of orders.
+  // FOUR states rather than three, and the fourth is the one no census can see -- the wave came
+  // back and the server DROPPED some of the ids the merchant asked for, so the screen looks
+  // correct and is short. That is a banner above the walk rather than a state, and it is driven by
+  // `test/ui/order_pick_list_screen_test.dart`; the three this census holds it to are the request
+  // failing, every id being dropped (the refusal), and real orders with nothing pickable in them.
+  'order_screen/order_pick_list_screen.dart': ScreenKind.collection,
+
   'coupon_screen/coupon_detail_screen.dart': ScreenKind.collection,
 
   'order_screen/order_detail_screen.dart': ScreenKind.collection,
@@ -353,7 +370,10 @@ void main() {
       expect(
         countOf(ScreenKind.collection) + countOf(ScreenKind.form) + countOf(ScreenKind.staticPage),
         // 35 -> 36 on 2026-12-13: `INV-002`'s reserved-stock ledger, classified above.
-        36,
+        // 36 -> 38 on 2026-12-13: `MKT-005`/`GAP-191`'s membership tiers and `ORD-008`'s warehouse
+        // wave, both collections, both classified above. Two parity items that needed a NEW SERVER
+        // ROUTE, which is why they arrive after the rest of the Flutter work rather than with it.
+        38,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

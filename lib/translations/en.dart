@@ -1289,4 +1289,63 @@ const Map<String, String> en = {
   "stock_holds_failed": "Reserved stock could not be loaded.",
   "stock_hold_release_failed": "The reservation could not be released.",
   "stock_hold_place_failed": "The units could not be reserved.",
+
+  // `MKT-005` / `GAP-191` -- MEMBERSHIP TIERS. The vocabulary is the web screen's own
+  // (`resources/views/customer_segments/`), so the phone and the browser describe one tier
+  // identically rather than nearly. The tier's PUBLIC name and benefit sentence are NOT here: they
+  // are authored by the merchant and travel composed, which is also why nothing in this app
+  // translates them.
+  "membership_tiers": "Membership tiers",
+  "your_customer_segments": "Your customer segments",
+  "membership_tiers_subtitle": "See what shoppers see",
+  "membership_tiers_explained": "A segment you publish is shown to shoppers under its public name on your storefront.",
+  "membership_tiers_read_only": "This shows what shoppers see. Publish, reword or withdraw a tier in the web panel.",
+  "membership_tiers_truncated": "Showing @shown of @total segments. Open the web panel for the rest.",
+  "no_customer_segments": "No customer segments yet",
+  "segment_kind": "Segment type",
+  "segment_internal_name": "Internal segment name",
+  "customers_in_segment": "Customers in the segment",
+  "what_shoppers_see": "What shoppers see",
+  // SWITCHED ON AND INVISIBLE. A row can be published with a blank public name and `ProgrammeTier`
+  // treats it as unpublished, because falling back to the merchant's internal segment name on a
+  // shopper surface is the one thing the disclosure ruling forbids. These two sentences are the only
+  // thing on any screen that can tell a merchant which of the two states they are in.
+  "tier_published_but_invisible": "Switched on, but shoppers see nothing",
+  "tier_published_but_invisible_explained": "The tier is switched on with no public name, so no shopper can see it. Add the public name in the web panel.",
+  "segment_rule_missing": "This dynamic segment has no rule",
+  "tier_not_published": "Not published",
+  "tier_live": "Shown to shoppers",
+  "tier_switched_on_only": "Switched on only",
+  "tier_public_name": "Public name",
+  "tier_no_public_name": "No public name",
+  "tier_rank": "Rank",
+  "shown_to_shoppers": "Do shoppers see it?",
+  "tier_benefit": "What members get",
+  "tier_change_in_browser": "Publish, reword or withdraw a tier in the web panel.",
+  "membership_tier_failed": "The tier could not be loaded.",
+  "membership_tiers_failed": "Your customer segments could not be loaded.",
+  // `ORD-008` -- THE WAREHOUSE WAVE. "Wave" rather than "batch" because the web document calls it
+  // one, and a picker who reads both surfaces must not meet two words for one walk.
+  "pick_list": "Pick list",
+  "pick_list_for_orders": "Pick list for @count orders",
+  // THE DROPPED COUNT. The server drops an id it cannot serve -- another tenant's, a deleted order,
+  // a duplicate, anything past its ceiling -- rather than refusing the whole wave, so this sentence
+  // is the only thing that can tell a picker the walk is short of what they asked for.
+  "pick_list_orders_dropped": "@count of the orders you asked for are not in this list.",
+  "orders_in_this_wave": "Orders in this wave",
+  "what_to_pick": "What to pick",
+  "orders_requested": "Orders requested",
+  "orders_included": "Orders included",
+  "units_to_pick": "Units to pick",
+  "distinct_skus": "Different items",
+  "pick_list_max_orders": "Most orders in one wave",
+  "nothing_to_pick": "There is nothing to pick in these orders",
+  "sku_code": "Item code",
+  // A CODELESS ROW SAYS SO RATHER THAN SHOWING A BLANK: `products.product_code` comes from a
+  // vendored module and is declared by no migration in the host schema, so on an installation
+  // without it EVERY row is codeless and a picker scanning labels has to know.
+  "no_sku_code": "No code",
+  "for_orders": "For orders",
+  "may_not_be_on_the_shelf": "Some units may not be on the shelf",
+  "pick_list_failed": "The pick list could not be loaded.",
 };

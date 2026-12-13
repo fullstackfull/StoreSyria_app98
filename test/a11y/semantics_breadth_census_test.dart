@@ -130,6 +130,12 @@ const List<String> coveredUiFiles = <String>[
     // tooltip and the same string as its accessible name. The figures each carry a WORD as well
     // as a colour -- an over-promised line is named, not merely tinted red (WCAG 1.4.1).
     'lib/view/screen/stock_screen/stock_hold_screen.dart',
+    // `MKT-005`/`GAP-191` and `ORD-008` (2026-12-13). Both carry `Semantics(header: true)` on the
+    // app-bar title and on every section heading, and both reach their loading, empty and error
+    // states through the SHARED widgets -- `EmptyState` is a `liveRegion`, so a screen reader is
+    // told the list was replaced rather than hearing the surface go quiet.
+    'lib/view/screen/marketing_screen/membership_tier_screen.dart',
+    'lib/view/screen/order_screen/order_pick_list_screen.dart',
     // `INV-002` MOVED THIS FILE OUT OF THE RESIDUE LIST, and the note below about its twelve
     // icons still holds: what remains there is a judgement about which of its images are content.
     // It now carries one marker of its own -- `Semantics(button: true, label: 'reserved_stock')`
@@ -214,6 +220,9 @@ const List<String> coveredUiFiles = <String>[
     // is for -- and every field carries `semanticLabel`, because this form asks for four things
     // the service refuses a reservation without.
     'lib/view/widget/stock_hold_place_dialog.dart',
+    // The membership tier's detail sheet. `Semantics(header: true)` on its own heading and on the
+    // benefit heading inside it; it is read-only, so there is no field to label.
+    'lib/view/widget/membership_tier_sheet.dart',
     'lib/view/widget/theme_switch_overlay.dart',
 ];
 
