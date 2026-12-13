@@ -18,7 +18,9 @@ import '../../../utils/helper.dart';
 import '../../new_widgets/convert_to_ago.dart';
 import '../../new_widgets/shimmer.dart';
 import '../../widget/app_dialog.dart';
+import 'package:store_go_app/core/permissions/merchant_permissions.dart';
 import 'package:store_go_app/core/stock/stock_state.dart';
+import 'package:store_go_app/view/screen/stock_screen/stock_hold_screen.dart';
 import 'package:store_go_app/utils/constant.dart';
 import 'package:store_go_app/utils/prefer.dart';
 import 'package:store_go_app/view/widget/common_snak_bar_widget.dart';
@@ -437,6 +439,51 @@ class _ProductDetailScreenState
             ),
 
             _thinDivider(borderColor),
+
+            /// `INV-002` -- WHAT IS PROMISED OUT OF THIS STOCK, one tap from the figure itself.
+            ///
+            /// THE ROW ABOVE IS `product_stock`, WHICH IS WHAT THE SHELF HOLDS AND NOT WHAT IS
+            /// FREE. `InventoryQuantities::availableUnits()` answers `max(0, recorded - held)`, so
+            /// a merchant reading the bigger figure here and a smaller one in their browser had
+            /// nothing on any screen of this app able to explain the difference: the reserved-stock
+            /// doors were published and no copy of this app called them. This is the explanation,
+            /// placed beside the number it qualifies.
+            ///
+            /// THE PRODUCT AND ITS NAME ARE PASSED BECAUSE THE RESERVE FORM NEEDS BOTH. The web
+            /// form picks a product from a dropdown of the catalogue; reaching the form from the
+            /// product means there is no second list to keep in step and no picker to get wrong.
+            /// The name is for the form's heading only -- the server derives everything it
+            /// authorises from the id and the principal.
+            if ((product.id ?? 0) > 0 &&
+                MerchantPermissions.current
+                    .mayOffer(Permissions.manageProducts)) ...[
+              Semantics(
+                button: true,
+                label: 'reserved_stock'.tr,
+                child: InkWell(
+                  onTap: () => Get.to(
+                    () => StockHoldScreen(
+                      productId: product.id,
+                      productName: product.name ?? '',
+                    ),
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: kMinInteractiveDimension,
+                    ),
+                    child: _infoRow(
+                      label: 'reserved_stock'.tr,
+                      value: 'view'.tr,
+                      primaryTextColor: primaryTextColor,
+                      secondaryTextColor: secondaryTextColor,
+                      leadingIcon: Icons.lock_outline,
+                    ),
+                  ),
+                ),
+              ),
+
+              _thinDivider(borderColor),
+            ],
 
             _infoRow(
               label: 'created_at'.tr,

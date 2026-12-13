@@ -59,10 +59,16 @@
 // error branch in `if (false)` leaves `ErrorState(` in the file and this census still passes,
 // while deleting the call fails it. So the census catches a screen that never wired a state and
 // cannot catch one whose condition is wrong; the latter needs a widget test driving the
-// controller, which is the next increment on this row. Driving 38 surfaces through real failure
+// controller, which is the next increment on this row. Driving 36 surfaces through real failure
 // and empty responses needs a device or an emulator, and this container has neither (the same B4
-// constraint recorded against P2-07-5). 38 is measured: 19 collections, 13 forms and 6 static
-// pages, with 10 fragments beside them. The widget tests that do drive behaviour live beside this file; the census is
+// constraint recorded against P2-07-5). 36 is measured: 20 collections, 10 forms and 6 static
+// pages, with 10 fragments beside them.
+//
+// THOSE FIGURES READ "38 ... 19 collections, 13 forms and 6 static pages" UNTIL 2026-12-13 AND THE
+// ASSERTION BELOW SAID 35, which is the duplicated-figure hazard in one file: the three deleted
+// gateway editors were forms, so the prose kept counting them while the ratchet did not, and a
+// reader checking the comment against the code would have found the code wrong. Only the asserted
+// number is enforced, so the prose went stale silently -- it is re-measured here from the map. The widget tests that do drive behaviour live beside this file; the census is
 // what stops a screen being added with no states at all.
 //
 // The shared widgets already exist — `EmptyState` and `ErrorState` in
@@ -105,6 +111,13 @@ const Map<String, ScreenKind> kScreenKinds = {
   'setting_screen/payment_setting_screen/payment_setting_screen.dart': ScreenKind.collection,
   'statistics_screen/statistics_screen.dart': ScreenKind.collection,
   'wallet/wallet_screen.dart': ScreenKind.collection,
+  // `INV-002`'s reserved-stock ledger (2026-12-13). A collection: two lists of records, and with
+  // nothing in either it IS the blank page this census is about -- which is exactly what the
+  // PREMISE case caught. The screen had wired loading and error through the shared widgets and
+  // answered the empty case with a one-line note of its own, so a screen reader was never told the
+  // list had been replaced. It now renders `EmptyState` when the whole ledger is empty and keeps
+  // the note only for a section with content below it.
+  'stock_screen/stock_hold_screen.dart': ScreenKind.collection,
 
   'coupon_screen/coupon_detail_screen.dart': ScreenKind.collection,
 
@@ -294,7 +307,9 @@ void main() {
       // `fragment`" is the only cheap way to make this premise pass without deciding anything.
       //
       // Measured when this was written: 38 surfaces, all 38 with a `Scaffold(`, and 10
-      // fragments, none with one.
+      // fragments, none with one. 36 surfaces as of 2026-12-13 -- see the file header; the
+      // `Scaffold(` property is what the loop below re-measures on every run, so it needs no
+      // number here.
       final List<String> miscast = <String>[];
 
       kScreenKinds.forEach((String path, ScreenKind kind) {
@@ -337,7 +352,8 @@ void main() {
 
       expect(
         countOf(ScreenKind.collection) + countOf(ScreenKind.form) + countOf(ScreenKind.staticPage),
-        35,
+        // 35 -> 36 on 2026-12-13: `INV-002`'s reserved-stock ledger, classified above.
+        36,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

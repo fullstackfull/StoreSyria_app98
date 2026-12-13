@@ -78,6 +78,8 @@
     "searchProductUrl": "/searchProductsByName",
     "shippingListUrl": "/shippinglist",
     "staticsDataUrl": "/staticsdata",
+    "stockHoldReleaseUrl": "/stock-holds/{hold}/release",
+    "stockHoldsUrl": "/stock-holds",
     "taxListUrl": "/taxlist",
     "testMailUrl": "/testmail",
     "toggleCurrencyStatusUrl": "/toggle-currency-status",

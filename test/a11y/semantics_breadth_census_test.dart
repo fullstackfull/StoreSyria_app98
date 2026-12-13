@@ -125,6 +125,18 @@ bool _carriesSemantics(String rel) {
 /// 62 of 87 as of 2026-12-06, up from 23. Add to this list when a file gains semantics; the
 /// test below fails in both directions, so neither a loss nor a gain can go unrecorded.
 const List<String> coveredUiFiles = <String>[
+    // `INV-002`. The reserved-stock screen. COVERED: both section headings are
+    // `Semantics(header: true)` and the app bar's reserve control is an `IconButton` with a
+    // tooltip and the same string as its accessible name. The figures each carry a WORD as well
+    // as a colour -- an over-promised line is named, not merely tinted red (WCAG 1.4.1).
+    'lib/view/screen/stock_screen/stock_hold_screen.dart',
+    // `INV-002` MOVED THIS FILE OUT OF THE RESIDUE LIST, and the note below about its twelve
+    // icons still holds: what remains there is a judgement about which of its images are content.
+    // It now carries one marker of its own -- `Semantics(button: true, label: 'reserved_stock')`
+    // on the row that opens the reserved-stock screen -- because that row is an `InkWell` over an
+    // information row rather than a button, and without a name it reaches TalkBack as an unlabelled
+    // tappable.
+    'lib/view/screen/product_screen/product_detail_screen.dart',
     // `G4`, 2026-12-06. The shared wrapper that answered this census's own open question
     // about `add_rating_screen.dart` -- see the residue header below.
     'lib/view/new_widgets/accessible_rating_bar.dart',
@@ -197,6 +209,11 @@ const List<String> coveredUiFiles = <String>[
     // the `G4` finding this app was measured at zero of -- and the chosen-logo tick carries a
     // `Semantics` label because its meaning is in the label and not in its colour.
     'lib/view/widget/taxonomy_create_dialog.dart',
+    // `INV-002`. The reserved-stock form. COVERED: the holder-type dropdown is wrapped in a
+    // `Semantics` label -- a `DropdownButtonFormField` announces its VALUE and not what the value
+    // is for -- and every field carries `semanticLabel`, because this form asks for four things
+    // the service refuses a reservation without.
+    'lib/view/widget/stock_hold_place_dialog.dart',
     'lib/view/widget/theme_switch_overlay.dart',
 ];
 
@@ -262,7 +279,6 @@ const List<String> uncoveredUiFiles = <String>[
     'lib/view/screen/order_screen/order_screen.dart',
     'lib/view/screen/plans/my_plan_screen.dart',
     'lib/view/screen/product_screen/add_rating_screen.dart',
-    'lib/view/screen/product_screen/product_detail_screen.dart',
     'lib/view/screen/setting_screen/app_settings.dart',
     'lib/view/screen/setting_screen/email_setting_screen.dart',
     'lib/view/screen/setting_screen/language_screen.dart',

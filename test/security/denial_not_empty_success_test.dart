@@ -285,8 +285,42 @@ void main() {
       // Only the FCM token POST remains, and it reports through its own return
       // value rather than to a screen.
       //
-      // This list may only FALL. A new log-only handler on a store_id-bearing
-      // endpoint has to come through this expectation, which is the point.
+      // TWO AS OF 2026-12-13, AND THE LIST GREW FOR THE FIRST TIME — which is
+      // what this expectation exists for, so the growth is stated and
+      // measured rather than absorbed. `INV-002`'s stock-hold controller
+      // reports through the RETURN VALUE, the same mechanism as the FCM entry:
+      // `_settle` seeds the `StockHoldOutcome` it returns with a DISPLAYABLE
+      // fallback before it folds, `onFailure` upgrades the words, and both
+      // callers display whatever comes back — the screen toasts a failed
+      // release, and a refused placement is handed to the dialog, which keeps
+      // the typed values and prints the sentence beside the field.
+      //
+      // TWO FACTS, BOTH MEASURED, AND THE FIRST ONE CORRECTED THE CLAIM THIS
+      // ENTRY WAS FIRST WRITTEN WITH. (1) **This endpoint cannot answer 403.**
+      // Every refusal in `Api\StockHoldApiController` is `ApiResponser::error()`
+      // with no status argument — HTTP 200 carrying `status: 0`, which its own
+      // class docblock states ("A 200 CARRYING `status: 0`, NEVER A 401") — so
+      // an authorization denial lands on `_settle`'s SUCCESS branch via
+      // `apiRefused`, not here. The 403 blast radius this list is scoped by
+      // does not reach the flagged closure. (2) **It is reached by a transport
+      // error or a non-2xx, and the merchant is still told.** Asserted, not
+      // argued, by two cases in `test/ui/stock_hold_screen_test.dart`: *a
+      // refused release reaches the merchant in the server's own words* (the
+      // 200 + `status: 0` path, verbatim sentence) and *a release that fails in
+      // transport still reaches the merchant* (a 500, error toast, client
+      // fallback). Reverting the screen's failure toast turns BOTH red;
+      // reverting the handler's own sentence turns NEITHER red, which is how
+      // the first draft of this note — that the sentence came from here — was
+      // found to be wrong.
+      //
+      // SO THE LIST MAY ONLY FALL *WITHOUT A JUSTIFICATION OF THAT KIND*, and
+      // the reason here names the way to retire both entries properly:
+      // return-value reporting is a third genuine mechanism that
+      // `reportsToTheMerchant` does not model. It was deliberately NOT modelled
+      // by this lane — widening a security census's safe set to admit one's own
+      // new file is how a guard decays, and the recogniser ("assigns a
+      // non-literal to a local the enclosing method returns") needs the
+      // enclosing method, which this scanner does not collect.
       //
       // CLASSIFIED BY `reportsToTheMerchant`, NOT BY A SPELLING. See that
       // function: this assertion used to ask whether the body contained the
@@ -309,6 +343,7 @@ void main() {
       expect(
         logOnly,
         const <String>[
+          'lib/core/controller/stock_controller/stock_hold_controller.dart',
           'lib/core/services/fcm_token_service.dart',
         ],
         reason: 'A failure handler reports only to the log. If its endpoint '

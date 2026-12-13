@@ -3,11 +3,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:store_go_app/core/controller/product_controller/add_product_controller.dart';
 import 'package:store_go_app/core/controller/product_controller/product_controller.dart';
+import 'package:store_go_app/core/permissions/merchant_permissions.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/constant.dart';
 import 'package:store_go_app/utils/prefer.dart';
 import 'package:store_go_app/view/screen/product_screen/add_new_product_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/product_widget.dart';
+import 'package:store_go_app/view/screen/stock_screen/stock_hold_screen.dart';
 import 'package:store_go_app/view/widget/app_dialog.dart';
 import 'package:store_go_app/view/widget/common_space_divider_widget.dart';
 import 'package:store_go_app/view/widget/error_empty_state.dart';
@@ -590,6 +592,61 @@ class _ProductsScreenState extends State<ProductsScreen> with AutomaticKeepAlive
                       ),
                     );
                   }),
+
+                  /// `INV-002` -- THE STORE-WIDE RESERVED-STOCK SCREEN, reached from the catalogue.
+                  ///
+                  /// WHY HERE. The server published three admin doors for reserved stock and no
+                  /// copy of this app called any of them, so what a merchant had promised was
+                  /// visible only in a desktop browser. `simpleAppBar` has no actions slot and the
+                  /// drawer's entries each need an image asset, so this sits beside the filter
+                  /// control -- the same spelling, deliberately: `Semantics` + an opaque
+                  /// `GestureDetector` over a `kMinInteractiveDimension` box with a 44dp circle
+                  /// inside it, which is the shape `androidTapTargetGuideline` already accepts on
+                  /// this screen and the one the filter control was corrected INTO.
+                  ///
+                  /// GATED ON THE READ NAME. `Manage Products` is what `StockHoldApiController`
+                  /// asks to list holds; the write doors ask `Edit Products`, which the screen
+                  /// itself checks. `mayOffer` lets it through when this app holds no permission
+                  /// list at all, leaving the server as the decision.
+                  if (MerchantPermissions.current
+                      .mayOffer(Permissions.manageProducts)) ...[
+                    horizontalSpace(10.w),
+                    Semantics(
+                      button: true,
+                      label: 'reserved_stock'.tr,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => Get.to(() => const StockHoldScreen()),
+                        child: SizedBox(
+                          height: kMinInteractiveDimension,
+                          width: kMinInteractiveDimension,
+                          child: Center(
+                            child: Container(
+                              height: 44.h,
+                              width: 44.h,
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? DarkThemeColor.cCardBackground
+                                    : AppColor.cWhite,
+                                borderRadius: BorderRadius.circular(22.r),
+                                border: Border.all(
+                                  color: isDark
+                                      ? DarkThemeColor.cBorder
+                                      : AppColor.cBorder.withValues(alpha: .5),
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.lock_outline,
+                                color: isDark
+                                    ? Colors.grey.shade400
+                                    : AppColor.cFont,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
 

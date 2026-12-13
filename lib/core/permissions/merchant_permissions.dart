@@ -162,6 +162,16 @@ class Permissions {
   static const String manageOrder = 'Manage Order';
   static const String showOrder = 'Show Order';
   static const String manageProducts = 'Manage Products';
+
+  /// THE WRITE HALF OF THE PRODUCT PAIR, AND IT IS NOT `manageProducts`.
+  ///
+  /// `StockHoldApiController` gates its READ on `Manage Products` and both its WRITES on
+  /// `Edit Products`, so a staff member can legitimately see what is reserved and be refused when
+  /// they try to reserve or release. The reserved-stock screen offers its controls on this name and
+  /// prints the web screen's own sentence -- *"You can see what is reserved, but not change it."* --
+  /// when it is absent. Spelled exactly as `Utility::addNewData()` seeds it: a name this app
+  /// invented would match no row any role can hold.
+  static const String editProducts = 'Edit Products';
   static const String manageCoupon = 'Manage Coupon';
   static const String manageCustomer = 'Manage Customer';
   static const String manageDashboard = 'Manage Dashboard';

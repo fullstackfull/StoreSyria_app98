@@ -1244,4 +1244,49 @@ const Map<String, String> en = {
   "please_wait": "Please wait",
   "review_visibility_updated": "The review's visibility was updated.",
   "review_visibility_failed": "The review's visibility could not be changed.",
+
+  // RESERVED STOCK (`INV-002`). THE VOCABULARY IS THE WEB SCREEN'S, taken from
+  // `resources/views/stock_hold/index.blade.php` verbatim, so a merchant who uses both clients
+  // reads one set of words. The SENTENCES this feature shows -- the holder-type label on an
+  // existing reservation, the over-committed explanation, both release outcomes and all ten
+  // refusals -- are NOT here: the server composes them in the merchant's own language from one
+  // vocabulary, and a client-side copy is how one refusal acquires two wordings.
+  "reserved_stock": "Reserved stock",
+  "what_is_reserved_now": "What is reserved right now",
+  "every_live_reservation": "Every live reservation in your store, soonest to end first",
+  "nothing_is_reserved": "Nothing is reserved",
+  "free_to_reserve": "Free to reserve",
+  "reserved_units": "Reserved",
+  "units": "Units",
+  "until": "Until",
+  "reference": "Reference",
+  "what_they_are_held_for": "What they are held for",
+  "how_many_units": "How many units",
+  "keep_it_until": "Keep it until",
+  "note_optional": "Note (optional)",
+  "reserve_units": "Reserve",
+  "reserve_units_for_something": "Reserve units for something",
+  // THE WEB'S OWN BUTTON SAYS "Release", AND THAT KEY CANNOT BE REUSED HERE. `__('Release')` is
+  // shared with the platform release-notes table, where "الإصدار" -- a software VERSION -- is the
+  // right Arabic and on a stock button is nonsense. The web view now says `Release the units`
+  // with its own Arabic; this is the same phrase.
+  "release_reservation": "Release the units",
+  "release_reservation_confirm": "Release @units units of @product?",
+  "reservations_not_available": "Reservations are not available on this installation",
+  "reserved_stock_read_only": "You can see what is reserved, but not change it.",
+  "over_committed": "Over-promised",
+  "over_committed_units": "@count more units are promised than you now have.",
+  "figures_disagree": "This figure disagrees with its other reading. Check it in the web panel.",
+  "stock_lines_truncated": "Only the first products are shown. Open the web panel for the rest.",
+  "held_for_order_fulfilment": "An order waiting to be fulfilled",
+  "held_for_merchant_commitment": "A promise I have made to a customer",
+  "held_for_other": "Another commitment",
+  "stock_hold_reference_hint": "An order number, or the customer's name",
+  "stock_hold_reference_is_identity": "Reserving again for the same reference replaces that reservation instead of adding to it.",
+  "stock_hold_quantity_required": "Say how many units.",
+  "stock_hold_reference_required": "Say what the units are being held for.",
+  "stock_hold_expiry_required": "Say when the reservation ends.",
+  "stock_holds_failed": "Reserved stock could not be loaded.",
+  "stock_hold_release_failed": "The reservation could not be released.",
+  "stock_hold_place_failed": "The units could not be reserved.",
 };

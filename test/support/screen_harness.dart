@@ -326,8 +326,20 @@ class ApiStub {
   /// Answer any request whose path contains [pathFragment] with [body].
   ///
   /// Rules match in the order they were added, so a narrower rule goes first.
-  ApiStub on(String pathFragment, Object body, {int status = 200}) {
-    _rules.add(_StubRule(pathFragment, body, status));
+  ///
+  /// [method] narrows a rule to ONE HTTP VERB, and it exists because two doors can share a URI.
+  /// `api/admin/stock-holds` is a GET that lists reservations and a POST that places one — the
+  /// server's own route comment records that they do not collide, because the replacement rule is
+  /// per method+URI — so a stub keyed on the path alone answers the write with the list and a test
+  /// asserting the write's refusal passes in both directions. Null (the default) matches any verb,
+  /// so every existing rule in every existing file behaves exactly as before.
+  ApiStub on(
+    String pathFragment,
+    Object body, {
+    int status = 200,
+    String? method,
+  }) {
+    _rules.add(_StubRule(pathFragment, body, status, method?.toUpperCase()));
 
     return this;
   }
@@ -359,6 +371,10 @@ class ApiStub {
         onRequest?.call(request.url.path, request.body);
 
         for (final rule in _rules) {
+          if (rule.method != null && rule.method != request.method.toUpperCase()) {
+            continue;
+          }
+
           if (request.url.path.contains(rule.pathFragment) ||
               request.url.toString().contains(rule.pathFragment)) {
             return http.Response(
@@ -378,11 +394,14 @@ class ApiStub {
 }
 
 class _StubRule {
-  const _StubRule(this.pathFragment, this.body, this.status);
+  const _StubRule(this.pathFragment, this.body, this.status, [this.method]);
 
   final String pathFragment;
   final Object body;
   final int status;
+
+  /// An upper-case HTTP verb, or null for any.
+  final String? method;
 }
 
 // =================================================================================================

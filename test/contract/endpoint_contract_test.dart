@@ -121,6 +121,8 @@ void main() {
     'productLabelListUrl': '/productlabellist',
     'addProductBrandUrl': '/addproductbrand',
     'addProductLabelUrl': '/addproductlable',
+    'stockHoldReleaseUrl': '/stock-holds/{hold}/release',
+    'stockHoldsUrl': '/stock-holds',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -253,6 +255,8 @@ void main() {
     'productLabelListUrl': API.productLabelListUrl,
     'addProductBrandUrl': API.addProductBrandUrl,
     'addProductLabelUrl': API.addProductLabelUrl,
+    'stockHoldReleaseUrl': API.stockHoldReleaseUrl,
+    'stockHoldsUrl': API.stockHoldsUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -833,9 +837,32 @@ void main() {
       // than status. What IS owed by THIS change is the same regeneration
       // again, for these two fields, and it is carried in repo A in the
       // commit that pairs with this one rather than left to the integrator.
-      expect(expectedEndpoints.length, 96);
+      // 96 -> 98 on 2026-12-13, fragments unchanged at 18. THE DELTA:
+      //   stockHoldsUrl         /stock-holds                  GET + POST
+      //   stockHoldReleaseUrl   /stock-holds/{hold}/release    POST
+      //
+      // `INV-002`. The server declared three reserved-stock doors inside the
+      // admin group with the note that "no installed copy of the app calls it
+      // yet", so what a merchant had PROMISED out of their stock was visible
+      // only in a desktop browser. These two constants are all three doors:
+      // the list and the place call share `/stock-holds` and differ by verb,
+      // which the server's own route comment records as not colliding because
+      // the later-declaration-replaces rule is per method+URI.
+      //
+      // THE RELEASE CONSTANT CARRIES THE SERVER'S `{hold}` PLACEHOLDER, and
+      // that is the point rather than documentation: `ContractChecker` matches
+      // a route-parameter segment against anything, so this resolves EXACTLY
+      // against the registered `api/admin/stock-holds/{hold}/release` and a
+      // rename on the server reddens the gate. A path assembled inline from a
+      // bare id would have been invisible to it. It is this app's only
+      // parameterised endpoint constant.
+      //
+      // Repo A's flutter-endpoints.json regeneration and both pins in
+      // FlutterEndpointManifestTest are carried in the commit that pairs with
+      // this one, not left to the integrator.
+      expect(expectedEndpoints.length, 98);
       expect(expectedFragments.length, 18);
-      expect((published['endpoints'] as Map).length, 96);
+      expect((published['endpoints'] as Map).length, 98);
       expect((published['fragments'] as Map).length, 18);
     });
   });

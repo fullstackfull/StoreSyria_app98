@@ -56,6 +56,42 @@ class API {
   static String addProductBrandUrl = '/addproductbrand';
   static String addProductLabelUrl = '/addproductlable';
 
+  // RESERVED STOCK (`INV-002`) — the three doors the server published and no copy of this app
+  // called. Its own route comment says so: *"no installed copy of the app calls it yet, so it
+  // cannot regress one."* The merchant's browser has had the whole screen since `INV-002`
+  // (`routes/web.php`'s `stock-hold` block + `StockHoldController`); a merchant holding only a
+  // phone could see neither what was reserved nor free it.
+  //
+  // `store_id`, `lang`, `product_id` AND `limit` ARE ALL READ FROM THE **QUERY STRING**, INCLUDING
+  // ON THE TWO POSTS. `StockHoldApiController::store()` reads `$request->query('store_id')`, so a
+  // `store_id` in a POSTED BODY selects nothing here — the server's route comment states that in
+  // those words — and the handler then falls back to the principal's `current_store` or refuses
+  // with *"No store is selected."* Most of this app's writes put `store_id` in the body, so this
+  // family deliberately does not: see `StockHoldRepository`.
+  //
+  // GATED ON `Manage Products` TO READ AND `Edit Products` TO WRITE, which are two different names:
+  // a staff member may be able to see what is reserved and not to change it. The web screen prints
+  // *"You can see what is reserved, but not change it."* for exactly that case and this app prints
+  // the same sentence, so the two clients do not describe one permission differently.
+  //
+  // **NEVER A 401 ON ANY OF THE THREE.** Every refusal is `ApiResponser::error()`'s HTTP 200 with
+  // `status: 0` — the server's comments name the reason as this app's own behaviour, since it
+  // force-clears the session on a 401 and a driver's token touching a stock door would otherwise
+  // log a merchant out of everything.
+  static String stockHoldsUrl = '/stock-holds';
+
+  // THE RELEASE PATH IS WRITTEN WITH THE SERVER'S OWN `{hold}` PLACEHOLDER, and that spelling is
+  // load-bearing rather than decorative: `ContractChecker` matches a route parameter segment
+  // against anything, so this constant resolves EXACTLY against the registered
+  // `api/admin/stock-holds/{hold}/release` and a rename on the server breaks the contract gate.
+  // A path assembled inline from a bare id would have been invisible to that gate — it is the only
+  // parameterised endpoint constant this app has, so the convention is stated here rather than
+  // assumed.
+  //
+  // POST AND NOT DELETE, which is the server's recorded choice: every sibling write in that group
+  // is a POST, and a state-changing GET is refused outright by its own inventory test.
+  static String stockHoldReleaseUrl = '/stock-holds/{hold}/release';
+
   static String orderListUrl = '/orderlist';
   static String couponListUrl = '/couponlist';
   static String shippingListUrl = '/shippinglist';
