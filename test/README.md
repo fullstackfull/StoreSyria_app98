@@ -4,7 +4,10 @@
 
 **1367 tests pass** on Flutter 3.47.7 / Dart 3.13.5 (`flutter test`, measured
 2026-11-01 in the Phase 02 container). They are run as a gate, not written and
-left.
+left. **That figure is a dated measurement and the suite has grown a long way
+past it since; the live number is whatever the `analyze-and-test` job prints, and
+no count is restated here, because a second copy of a figure is only safe if
+something checks it.**
 
 This page used to open with *"These tests have NOT been executed — there is no
 Dart or Flutter SDK in the environment where they were written"* and describe
@@ -42,15 +45,34 @@ because the list is what went stale last time.
 These are real limitations of this environment, not of the tests. None of them
 is hidden under a green run.
 
-- **No physical device and no emulator.** `flutter test` runs on the Dart VM
-  with a headless test harness. Nothing here proves behaviour on an Android or
-  iOS device: not a release APK's logcat output, not Crashlytics breadcrumbs,
-  not real keyboard or locale switching, not performance.
-- **No golden/screenshot verification.** There are no `matchesGoldenFile`
-  baselines, so no test compares a *rendered image*. The contrast suites that
-  can render do (`a11y/stale_notice_contrast_test.dart` pumps the widget in both
-  themes and reads the resolved colours off the rendered `Container`); the one
-  that cannot says so in its own docblock.
+- **No physical device and no emulator — HERE.** `flutter test` runs on the Dart
+  VM with a headless test harness. Nothing *in this suite* proves behaviour on an
+  Android or iOS device: not a release APK's logcat output, not Crashlytics
+  breadcrumbs, not real keyboard or locale switching, not performance.
+  **Qualified 2026-12-13:** since 2026-12-03 CI carries an ADVISORY
+  `Device screenshots (Android emulator, advisory)` job that boots an AVD, runs
+  an APK built from `tool/device_screenshots/main.dart` and uploads sixteen
+  device-drawn screenshots (four merchant screens x four combinations) as an
+  artifact. They are evidence for a person to look at — nothing compares them and
+  none is a baseline — and the job is advisory, so a green run has not voted on
+  them. The limitation above therefore still describes `flutter test`; it no
+  longer describes the repository.
+- **No golden/screenshot COMPARISON yet — and the reason has changed.** This read
+  "there are no `matchesGoldenFile` baselines, so no test compares a *rendered
+  image*", which is still true of the comparison and no longer true of the cause.
+  Measured 2026-12-13: `matchesGoldenFile` appears in **12 files across 26
+  sites**, and `kGoldenSurfaces` in `golden/golden_infrastructure_test.dart`
+  names **20 surfaces in five waves**, four combinations each — 80 cases, one per
+  expected baseline. None compares anything today because `.gitignore` ignores
+  `test/golden/goldens/*.png` and no REVIEWED baseline has been committed: each
+  case skips with `goldenSkipReason`, which is how the blocking gate stays green
+  without `--exclude-tags` narrowing it, and each starts comparing pixels the
+  moment its own file lands. Committing one unreviewed would freeze whatever the
+  code drew — the first capture came back with a card's icons as empty squares,
+  because `flutter test` loads no MaterialIcons unless something asks. The
+  contrast suites that can render do (`a11y/stale_notice_contrast_test.dart`
+  pumps the widget in both themes and reads the resolved colours off the rendered
+  `Container`); the one that cannot says so in its own docblock.
 - **Overlay-based toasts cannot be pumped.** `Get.overlayContext` resolves to a
   `_Theater` with no `Overlay` ancestor under `flutter_test`, so
   `a11y/toast_type_contrast_test.dart` pins the per-theme palette map, the
