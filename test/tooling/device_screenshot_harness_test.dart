@@ -520,5 +520,35 @@ void main() {
           reason: 'the warnings bar is deliberately zero rather than non-fatal');
       expect(code, isNot(contains('--exclude-tags')));
     });
+
+    test('the proposal that asked for this job no longer records it as missing', () {
+      // THIS JOB WAS BUILT ON 2026-12-03 AND THE OWNER-FACING DOCUMENT THAT PROPOSED IT WENT ON
+      // LISTING «ولا وظيفة محاكي في CI» AS A MEASURED GAP FOR TEN DAYS, while its §5 asked the
+      // owner to approve a route that needs no approval and was already taken. Nothing could
+      // notice: every case above reads `ci.yml`, and the proposal is read by a person. The ledger
+      // row in the Laravel repository went stale the same way and dispatched this job a second
+      // time, which is what a lane then nearly rebuilt.
+      //
+      // The tie is deliberately one-directional -- the job existing is what obliges the document
+      // to say so -- and it is keyed on two strings the JOB itself carries, so a rename fails here
+      // and in 'is ADVISORY, and says so in its own name' together. The document's 2026-11-05
+      // measurement stays verbatim; what is asserted is that the correction beside it is there.
+      final File proposal =
+          File('$root/docs/PHASE-2.5-FLUTTER-RENDERING-EVIDENCE-BLOCKER-AR.md');
+
+      expect(proposal.existsSync(), isTrue,
+          reason: 'premise: the proposal this job answers is at ${proposal.path}');
+
+      final String text = proposal.readAsStringSync();
+
+      expect(text, contains('Device screenshots (Android emulator, advisory)'),
+          reason: 'the document that asked for an emulator job does not name the emulator job '
+              'that exists. A reader of its §1 would still be told there is none, and a lane '
+              'reading its §5 would take route 2 a second time');
+      expect(text, contains('tool/device_screenshots/main.dart'),
+          reason: 'the document must say HOW this job drives the app, because it proposed '
+              '`integration_test/` and that directory is deliberately still absent: the job '
+              'builds an APK of the harness entrypoint instead');
+    });
   });
 }
