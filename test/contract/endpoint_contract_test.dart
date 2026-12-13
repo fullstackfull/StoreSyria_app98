@@ -119,6 +119,8 @@ void main() {
     'paymentTypesUrl': '/getActivePaymentMethods',
     'productBrandListUrl': '/productbrandlist',
     'productLabelListUrl': '/productlabellist',
+    'addProductBrandUrl': '/addproductbrand',
+    'addProductLabelUrl': '/addproductlable',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -249,6 +251,8 @@ void main() {
     'paymentTypesUrl': API.paymentTypesUrl,
     'productBrandListUrl': API.productBrandListUrl,
     'productLabelListUrl': API.productLabelListUrl,
+    'addProductBrandUrl': API.addProductBrandUrl,
+    'addProductLabelUrl': API.addProductLabelUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -805,9 +809,33 @@ void main() {
       // exactly what it exists for (a silent addition cannot pass). Repo A's
       // tests/Support/ApiContract/manifests/flutter-endpoints.json regeneration
       // is OWED and carried by the integrator.
-      expect(expectedEndpoints.length, 94);
+      //
+      // 94 -> 96 on 2026-12-13, fragments unchanged at 18. THE DELTA:
+      //   addProductBrandUrl  /addproductbrand   POST multipart, api/admin
+      //   addProductLabelUrl  /addproductlable   POST,           api/admin
+      //
+      // `P02-K8`. The nine brand/label routes this counter's own note above
+      // calls out are still nine, and this closes the two of them a merchant
+      // actually needs from the product form: a store with no brands used to
+      // show an empty picker and send the merchant to the web admin mid-task.
+      // Rename, delete and the status/popular toggles stay unreachable ON
+      // PURPOSE -- the product form is not a taxonomy manager, and the note
+      // above should not be read as owing them.
+      //
+      // THE LABEL SPELLING IS THE SERVER'S: `addproductlable`, with the typo,
+      // is the declared route. Correcting it here would 404.
+      //
+      // AND THE REGENERATION THE NOTE ABOVE RECORDED AS OWED IS NO LONGER
+      // OWED FOR THE LIST PAIR: repo A's flutter-endpoints.json was
+      // regenerated on 2026-12-13 (94 -> 95 fields, hash moved, both pins in
+      // FlutterEndpointManifestTest moved in the same commit), so that
+      // paragraph's "cannot be regenerated from here" is now history rather
+      // than status. What IS owed by THIS change is the same regeneration
+      // again, for these two fields, and it is carried in repo A in the
+      // commit that pairs with this one rather than left to the integrator.
+      expect(expectedEndpoints.length, 96);
       expect(expectedFragments.length, 18);
-      expect((published['endpoints'] as Map).length, 94);
+      expect((published['endpoints'] as Map).length, 96);
       expect((published['fragments'] as Map).length, 18);
     });
   });

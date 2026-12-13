@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:store_go_app/core/controller/product_controller/add_product_controller.dart';
@@ -350,6 +352,266 @@ void main() {
       expect(form.api.sawRequestFor('productlist'), isTrue,
           reason: 'the success path does not re-fetch the list at all, so its absence above '
               'proves nothing');
+    });
+  });
+
+  // =========================================================================
+  //  `P02-K8` -- CREATING A BRAND OR A LABEL FROM THE FORM
+  // =========================================================================
+  //
+  // The server has nine brand/label routes inside the admin group; this app could reach the two
+  // list ones, so a store with no brands showed an empty picker and the merchant had to leave for
+  // the web admin mid-task. These cases drive the two create doors through the REAL repository, for
+  // the reason the group above states: the whole of this is a contract, and a fake repository
+  // could only prove a method was called.
+  //
+  // THE STUB'S RULES MATCH BY PATH FRAGMENT IN THE ORDER THEY WERE ADDED, and `addproductbrand`
+  // CONTAINS `addproduct`. So each case below registers the create rule FIRST; a case built on
+  // `openForm()` would have had its brand POST answered by the product-write rule and would have
+  // read as a success for the wrong reason.
+
+  /// A controller with both pickers loaded and the named create door answering [createBody].
+  ///
+  /// The list rules are registered twice over: once before the create rule for the initial load,
+  /// and the create rule itself ahead of nothing else that could shadow it.
+  Future<({AddProductController controller, ApiStub api, List<String> bodies})>
+      openFormWithCreateDoor({
+    required String door,
+    required Object createBody,
+    int createStatus = 200,
+    List<Object?> brandsAfter = const <Object?>[],
+    List<Object?> labelsAfter = const <Object?>[],
+  }) async {
+    final ApiStub api = ApiStub();
+    final List<String> bodies = <String>[];
+
+    api
+        .on(door, createBody, status: createStatus)
+        .on('productbrandlist', <String, Object?>{'status': 1, 'data': brandsAfter})
+        .on('productlabellist', <String, Object?>{'status': 1, 'data': labelsAfter});
+
+    api.onRequest = (path, body) {
+      if (path.contains(door)) bodies.add(body);
+    };
+
+    if (!Get.isRegistered<StoreChangeService>()) {
+      Get.put(StoreChangeService(), permanent: true);
+    }
+    Get.put(ProductController());
+    final AddProductController controller = Get.put(AddProductController());
+
+    await runWithApi(api, controller.getProductTaxonomy);
+
+    return (controller: controller, api: api, bodies: bodies);
+  }
+
+  group('the brand create door', () {
+    test('posts the signed-in store, the name, and the two columns with no server default',
+        () async {
+      final form = await openFormWithCreateDoor(
+        door: 'addproductbrand',
+        createBody: const <String, Object?>{
+          'status': 1,
+          'message': 'Product Brand successfully created.',
+          'data': <String, Object?>{},
+        },
+        brandsAfter: const <Object?>[
+          <String, Object?>{'id': 9, 'name': 'Aleppo Works', 'status': 1},
+        ],
+      );
+
+      final String? refusal = await runWithApi(
+        form.api,
+        () => form.controller
+            .createBrand(name: 'Aleppo Works', logoPath: '/tmp/does-not-exist.png'),
+      );
+
+      expect(refusal, isNull, reason: 'a success must not be reported as a refusal');
+      expect(form.bodies, hasLength(1), reason: 'the create never reached the stub');
+
+      final Map<String, String> fields = multipartFields(form.bodies.single);
+
+      expect(fields['store_id'], '7',
+          reason: 'the door resolves its tenant from store_id and vouches it against the caller');
+      expect(fields['name'], 'Aleppo Works');
+      // THE TWO THAT LOOK LIKE DECORATION AND ARE NOT. `AddProductBrand` writes `$request->status`
+      // and `$request->is_popular` straight onto the row with no default, so a request that omits
+      // them stores NULL -- and the storefront shows a brand only when its status is 1. A brand
+      // created without these would be invisible everywhere the merchant expects it, with nothing
+      // on screen to say why.
+      expect(fields['status'], '1',
+          reason: 'a brand created with a NULL status is invisible on the storefront');
+      expect(fields['is_popular'], '0');
+    });
+
+    test('leaves the created brand SELECTED, by re-reading the list rather than inventing an id',
+        () async {
+      // Neither handler returns the row it created -- both answer a message and nothing else -- so
+      // appending a locally-built term would invent an id, and posting an invented `brand_id` with
+      // the product is the silent discard `N-C2` exists to end.
+      final form = await openFormWithCreateDoor(
+        door: 'addproductbrand',
+        createBody: const <String, Object?>{'status': 1, 'message': 'created'},
+        brandsAfter: const <Object?>[
+          <String, Object?>{'id': 9, 'name': 'Aleppo Works', 'status': 1},
+        ],
+      );
+
+      await runWithApi(
+        form.api,
+        () => form.controller.createBrand(name: 'Aleppo Works', logoPath: '/tmp/x.png'),
+      );
+
+      expect(form.controller.brandList.map((t) => t.id), <int>[9],
+          reason: 'the list was not re-read, so the picker still shows the old set');
+      expect(form.controller.brandSelection.value.termId, 9,
+          reason: 'the merchant created a brand and the form did not select it, so saving the '
+              'product would attach nothing');
+    });
+
+    test('a quota refusal is returned as the server wrote it, and nothing is selected', () async {
+      // `ApiResponser::error()` is HTTP 200 with `{status: 0}`, and the handler's array lands under
+      // `data` -- so the sentence is at `data.message` and the TOP-LEVEL message is the
+      // framework's own 'fail'. Repo A moved this sentence to `data.message` in the paired commit;
+      // before that it was under `result` and this client showed the word "fail".
+      final form = await openFormWithCreateDoor(
+        door: 'addproductbrand',
+        createBody: const <String, Object?>{
+          'status': 0,
+          'message': 'fail',
+          'data': <String, Object?>{
+            'message': 'Plan storage limit is over so please upgrade the plan.',
+            'result': 'Plan storage limit is over so please upgrade the plan.',
+          },
+        },
+      );
+
+      // COUNTED, NOT PROBED. `openFormWithCreateDoor` loads both pickers itself, so
+      // `sawRequestFor('productbrandlist')` is already true before the create and would pass this
+      // assertion in both directions -- measured, as a red run.
+      final int listReadsBefore =
+          form.api.calls.where((c) => c.contains('productbrandlist')).length;
+
+      final String? refusal = await runWithApi(
+        form.api,
+        () => form.controller.createBrand(name: 'Aleppo Works', logoPath: '/tmp/x.png'),
+      );
+
+      expect(refusal, 'Plan storage limit is over so please upgrade the plan.',
+          reason: 'the merchant is shown a generic sentence for the one refusal they can act on');
+      expect(form.controller.brandSelection.value.termId, isNull,
+          reason: 'a refused create left a selection behind');
+      expect(form.api.calls.where((c) => c.contains('productbrandlist')).length, listReadsBefore,
+          reason: 'the list was re-read after a refusal, which costs a round trip for nothing');
+    });
+
+    test('a permission refusal keeps the server\'s own words', () async {
+      // `Create Product Brand` is NOT `Manage Product Brand`: a merchant who can SEE the picker can
+      // be refused here, and that refusal is permanent.
+      final form = await openFormWithCreateDoor(
+        door: 'addproductbrand',
+        createBody: const <String, Object?>{
+          'status': 'error',
+          'message': 'You do not have permission to perform this action.',
+        },
+        createStatus: 403,
+      );
+
+      final String? refusal = await runWithApi(
+        form.api,
+        () => form.controller.createBrand(name: 'Aleppo Works', logoPath: '/tmp/x.png'),
+      );
+
+      expect(refusal, 'You do not have permission to perform this action.');
+      expect(refusal, isNot(contains('try again')),
+          reason: 'a permission refusal told the merchant to retry something that never succeeds');
+    });
+  });
+
+  group('the label create door', () {
+    test('posts only what that table has, and leaves the label selected', () async {
+      final form = await openFormWithCreateDoor(
+        door: 'addproductlable',
+        createBody: const <String, Object?>{
+          'status': 1,
+          'message': 'Product Label successfully created.',
+        },
+        labelsAfter: const <Object?>[
+          <String, Object?>{'id': 12, 'name': 'Ramadan', 'status': 1},
+        ],
+      );
+
+      final String? refusal = await runWithApi(
+        form.api,
+        () => form.controller.createLabel(name: 'Ramadan'),
+      );
+
+      expect(refusal, isNull);
+      expect(form.bodies, hasLength(1));
+
+      // A PLAIN POST, not multipart: `product_labels` carries no logo column. The body is JSON --
+      // `NetworkHttps.postRequest` encodes it, which a first draft of this case assumed was form
+      // encoding and read as a failure. Laravel reads either, so the door is unaffected; the test
+      // has to know which.
+      final Map<String, dynamic> body =
+          jsonDecode(form.bodies.single) as Map<String, dynamic>;
+
+      expect(body['store_id'], '7');
+      expect(body['name'], 'Ramadan');
+      expect(body['status'], '1',
+          reason: 'the handler writes \$request->status with no default, so an omitted status '
+              'stores NULL and the label never shows');
+      expect(body.containsKey('is_popular'), isFalse,
+          reason: 'product_labels has no is_popular column -- sending one is a key the door '
+              'ignores and a reader has to explain');
+
+      expect(form.controller.labelSelection.value.termId, 12);
+      expect(form.controller.brandSelection.value.termId, isNull,
+          reason: 'creating a label moved the brand picker, so the two are not independent');
+    });
+
+    test('a name the re-read list does not contain selects NOTHING rather than guessing', () async {
+      // THE FAIL-CLOSED HALF, and the one place this design can be wrong. The match is by NAME
+      // because the door returns no id; when nothing matches -- a store that already holds this
+      // name, a `slugs()` rename, a list the merchant may not read -- the term is simply not
+      // selected. Selecting the WRONG term would attach the wrong label to the product.
+      final form = await openFormWithCreateDoor(
+        door: 'addproductlable',
+        createBody: const <String, Object?>{'status': 1, 'message': 'created'},
+        labelsAfter: const <Object?>[
+          <String, Object?>{'id': 3, 'name': 'Something Else', 'status': 1},
+        ],
+      );
+
+      final String? refusal = await runWithApi(
+        form.api,
+        () => form.controller.createLabel(name: 'Ramadan'),
+      );
+
+      expect(refusal, isNull, reason: 'the create DID succeed; only the selection is unresolved');
+      expect(form.controller.labelList.map((t) => t.id), <int>[3],
+          reason: 'premise: the list was re-read and holds a row this name does not match');
+      expect(form.controller.labelSelection.value.termId, isNull,
+          reason: 'a term the server never confirmed was selected anyway');
+    });
+
+    test('the in-flight flag is raised and lowered, so the dialog can disable its submit',
+        () async {
+      final form = await openFormWithCreateDoor(
+        door: 'addproductlable',
+        createBody: const <String, Object?>{'status': 1, 'message': 'created'},
+      );
+
+      expect(form.controller.creatingTaxonomyTerm.value, isFalse, reason: 'premise');
+
+      await runWithApi(
+        form.api,
+        () => form.controller.createLabel(name: 'Ramadan'),
+      );
+
+      expect(form.controller.creatingTaxonomyTerm.value, isFalse,
+          reason: 'the flag was left raised, so the dialog stays disabled for ever -- it is '
+              'lowered in a `finally`, which is what makes this hold on the refusal path too');
     });
   });
 }

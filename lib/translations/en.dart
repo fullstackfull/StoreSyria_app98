@@ -227,6 +227,29 @@ const Map<String, String> en = {
   'taxonomy_term_inactive': 'inactive',
   'brand_list_unavailable': 'Brands are not available for this account',
   'label_list_unavailable': 'Labels are not available for this account',
+  // `P02-K8` -- creating a brand or a label from the product form, because the server had the
+  // doors and this app could reach only the two list ones.
+  //
+  // `add_brand` / `add_label` ARE THE ICON BUTTON'S NAME, not a heading: an icon-only control with
+  // no tooltip and no `Semantics` label reaches a screen reader as "button" and nothing else.
+  'add_brand': 'Add a brand',
+  'add_label': 'Add a label',
+  'create_brand': 'New brand',
+  'create_label': 'New label',
+  'brand_name': 'Brand name',
+  'label_name': 'Label name',
+  'enter_brand_name': 'Enter a brand name',
+  'enter_label_name': 'Enter a label name',
+  'create_term': 'Create',
+  'taxonomy_term_name_required': 'Enter a name',
+  // The brand door's `logo` field is `required` server-side, so this is the door's rule and not
+  // this form's preference.
+  'choose_logo': 'Choose a logo',
+  'logo_required': 'Choose a logo image first',
+  'logo_selected': 'Logo chosen',
+  // Only reached when the server refused without saying why -- a transport fault, not a refusal.
+  // A permission or quota refusal carries the server's own sentence and this is never shown.
+  'taxonomy_term_not_created': 'It could not be created. Please try again.',
   "search": "Search",
   "new_order": "New Order",
   "filter_by_date": "Filter by date",

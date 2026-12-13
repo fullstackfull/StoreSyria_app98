@@ -15,6 +15,7 @@ import 'package:store_go_app/utils/validator.dart';
 import 'package:store_go_app/utils/text_style.dart';
 import 'package:store_go_app/view/widget/common_appbar_widget.dart';
 import 'package:store_go_app/view/widget/common_drop_down_widget.dart';
+import 'package:store_go_app/view/widget/taxonomy_create_dialog.dart';
 import 'package:store_go_app/view/widget/common_space_divider_widget.dart';
 import 'package:store_go_app/core/controller/product_controller/add_product_controller.dart';
 
@@ -406,6 +407,20 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
           textColor: textColor,
           onPicked: (term) => addProductController.brandSelection.value =
               ProductTaxonomySelection.fromPicked(term),
+          createLabel: 'add_brand'.tr,
+          onCreate: () => showTaxonomyCreateDialog(
+            context: context,
+            title: 'create_brand'.tr,
+            nameLabel: 'brand_name'.tr,
+            nameHint: 'enter_brand_name'.tr,
+            requiresLogo: true,
+            onSubmit: ({required name, logoPath}) =>
+                addProductController.createBrand(
+              name: name,
+              logoPath: logoPath ?? '',
+            ),
+            pickLogo: addProductController.pickImage,
+          ),
         ),
         verticalSpace(16.h),
         _taxonomyPicker(
@@ -420,6 +435,19 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
           textColor: textColor,
           onPicked: (term) => addProductController.labelSelection.value =
               ProductTaxonomySelection.fromPicked(term),
+          createLabel: 'add_label'.tr,
+          onCreate: () => showTaxonomyCreateDialog(
+            context: context,
+            title: 'create_label'.tr,
+            nameLabel: 'label_name'.tr,
+            nameHint: 'enter_label_name'.tr,
+            // `product_labels` carries no logo column -- checked against the table, which is also
+            // why this call site is shorter than the brand's.
+            requiresLogo: false,
+            onSubmit: ({required name, logoPath}) =>
+                addProductController.createLabel(name: name),
+            pickLogo: addProductController.pickImage,
+          ),
         ),
       ],
     );
@@ -452,6 +480,8 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
     required String refusal,
     required Color textColor,
     required ValueChanged<ProductTaxonomyTerm?> onPicked,
+    required String createLabel,
+    required VoidCallback onCreate,
   }) {
     if (refusal.trim().isNotEmpty) {
       return Column(
@@ -486,24 +516,42 @@ class _AddNewProductScreenState extends State<AddNewProductScreen> {
       ...terms,
     ];
 
-    return commonDropdownButtonWidget<ProductTaxonomyTerm>(
-      // The widget renders this as the field's visible label AND as its `Semantics` label, which is
-      // why no sibling `_label()` is used here: the two would be the same words twice, and the
-      // sibling form is the one that reaches a screen reader with no name at all.
-      labelText: label,
-      hint: hint,
-      value: ProductTaxonomySelection.displayTerm(
-        selection: selection,
-        storedId: storedId,
-        terms: terms,
-      ),
-      list: items,
-      itemLabel: (term) {
-        if (term.id <= 0) return noneLabel;
+    // `P02-K8` -- THE CREATE AFFORDANCE SITS BESIDE THE PICKER AND NOT INSIDE IT. A "+ New brand"
+    // ROW in the dropdown would be a fourth state of a control that already carries three (a
+    // choice, "no brand", and the hint for "nothing to say"), and choosing it would read to
+    // `onChanged` as picking a term. A trailing button is a different control for a different act.
+    //
+    // IT IS ONLY RENDERED WHEN THE LIST IS READABLE: the refusal branch above returns before this,
+    // so a merchant refused `Manage Product Brand` is not offered a create they would also be
+    // refused. That is a guess about the second permission and a safe one -- the dialog renders
+    // the server's own refusal if it is wrong, and offering a button that always fails is worse.
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: commonDropdownButtonWidget<ProductTaxonomyTerm>(
+            // The widget renders this as the field's visible label AND as its `Semantics` label,
+            // which is why no sibling `_label()` is used here: the two would be the same words
+            // twice, and the sibling form is the one that reaches a screen reader with no name at
+            // all.
+            labelText: label,
+            hint: hint,
+            value: ProductTaxonomySelection.displayTerm(
+              selection: selection,
+              storedId: storedId,
+              terms: terms,
+            ),
+            list: items,
+            itemLabel: (term) {
+              if (term.id <= 0) return noneLabel;
 
-        return term.isActive ? term.name : '${term.name} ($inactiveMark)';
-      },
-      onChanged: onPicked,
+              return term.isActive ? term.name : '${term.name} ($inactiveMark)';
+            },
+            onChanged: onPicked,
+          ),
+        ),
+        taxonomyCreateButton(semanticLabel: createLabel, onPressed: onCreate),
+      ],
     );
   }
 

@@ -10,6 +10,8 @@
     "addCouponUrl": "/addcoupon",
     "addCustomerUrl": "/AddCustomer",
     "addDeliveryBoyUrl": "/deliveryboyStore",
+    "addProductBrandUrl": "/addproductbrand",
+    "addProductLabelUrl": "/addproductlable",
     "addProductUrl": "/addproduct",
     "addReviewUrl": "/addreview",
     "addShippingUrl": "/addshipping",

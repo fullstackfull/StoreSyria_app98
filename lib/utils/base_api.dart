@@ -35,6 +35,27 @@ class API {
   static String productBrandListUrl = '/productbrandlist';
   static String productLabelListUrl = '/productlabellist';
 
+  // CREATING a brand or a label from the product form (`P02-K8`).
+  //
+  // The server declared nine brand/label routes inside the admin group and this app could reach
+  // only the two list ones, so a merchant whose store had no brands met a picker with nothing in
+  // it and had to leave for the web to fix that. These are the two that close it; rename, delete
+  // and the popular/status toggles stay web-only on purpose -- this is the product form, not a
+  // taxonomy manager.
+  //
+  // THE LABEL SPELLING IS THE SERVER'S AND IS NOT A TYPO HERE: the route really is
+  // `addproductlable`. A corrected spelling would 404.
+  //
+  // GATED ON `Create Product Brand` / `Create Product Label`, WHICH ARE NOT THE LIST NAMES. A
+  // merchant who can see the picker may still be refused here, so the dialog renders the server's
+  // own sentence rather than a retry.
+  //
+  // THE BRAND DOOR IS MULTIPART: `logo` is `required` and is charged against the owner's plan
+  // storage quota, so its refusal is a sentence the merchant can act on. The label door takes
+  // only a name.
+  static String addProductBrandUrl = '/addproductbrand';
+  static String addProductLabelUrl = '/addproductlable';
+
   static String orderListUrl = '/orderlist';
   static String couponListUrl = '/couponlist';
   static String shippingListUrl = '/shippinglist';

@@ -191,6 +191,12 @@ const List<String> coveredUiFiles = <String>[
     'lib/view/widget/error_empty_state.dart',
     'lib/view/widget/icon_and_image.dart',
     'lib/view/widget/loading_widget.dart',
+    // `P02-K8`. The brand/label create dialog and the picker's icon-only trigger. COVERED rather
+    // than residue: the trigger is `Semantics(button: true, label: ...)` over an `IconButton` with
+    // the same string as its tooltip -- an icon with no name reaches TalkBack as "button", which is
+    // the `G4` finding this app was measured at zero of -- and the chosen-logo tick carries a
+    // `Semantics` label because its meaning is in the label and not in its colour.
+    'lib/view/widget/taxonomy_create_dialog.dart',
     'lib/view/widget/theme_switch_overlay.dart',
 ];
 

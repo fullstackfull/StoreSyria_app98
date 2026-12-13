@@ -255,6 +255,121 @@ class AddProductController extends GetxController {
     );
   }
 
+  /// True while a create request is in flight, so the dialog can disable its own submit.
+  ///
+  /// ONE FLAG FOR BOTH DOORS, because only one dialog is open at a time -- the dialog owns the
+  /// modal barrier. Two flags would let a reader think the two can overlap.
+  final RxBool creatingTaxonomyTerm = false.obs;
+
+  /// Create a brand and leave it selected (`P02-K8`).
+  ///
+  /// Returns the server's own sentence when it refused, and `null` when it did not. The CALLER
+  /// decides what to do with it: the dialog keeps itself open and shows the sentence, because a
+  /// `Create Product Brand` refusal is permanent and closing the dialog would lose what the
+  /// merchant typed for nothing.
+  Future<String?> createBrand({
+    required String name,
+    required String logoPath,
+  }) {
+    return _createTaxonomyTerm(
+      send: () => productRepository.addProductBrand(name: name, logoPath: logoPath),
+      reload: () => _loadTaxonomy(
+        fetch: productRepository.getProductBrandList,
+        into: brandList,
+        refusal: brandListRefusal,
+        fallback: 'brand_list_unavailable'.tr,
+      ),
+      into: brandList,
+      select: (term) => brandSelection.value = ProductTaxonomySelection.fromPicked(term),
+      name: name,
+      fallback: 'taxonomy_term_not_created'.tr,
+    );
+  }
+
+  /// Create a label and leave it selected. Every decision in [createBrand] applies unchanged.
+  Future<String?> createLabel({required String name}) {
+    return _createTaxonomyTerm(
+      send: () => productRepository.addProductLabel(name: name),
+      reload: () => _loadTaxonomy(
+        fetch: productRepository.getProductLabelList,
+        into: labelList,
+        refusal: labelListRefusal,
+        fallback: 'label_list_unavailable'.tr,
+      ),
+      into: labelList,
+      select: (term) => labelSelection.value = ProductTaxonomySelection.fromPicked(term),
+      name: name,
+      fallback: 'taxonomy_term_not_created'.tr,
+    );
+  }
+
+  /// ONE BODY FOR BOTH CREATE DOORS, for the reason [_loadTaxonomy] has one: they answer the same
+  /// envelope under the same rules and differ only in what they post.
+  ///
+  /// WHY THIS RE-READS THE LIST INSTEAD OF APPENDING A ROW. Neither handler returns the row it
+  /// created -- both answer `{message: "... successfully created."}` and nothing else, so this
+  /// client does not know the new id. Appending a locally-built term would invent one, and posting
+  /// an invented `brand_id` with the product is exactly the silent discard `N-C2` was written to
+  /// end. Re-reading costs one GET on a dialog the merchant has just submitted and gives the real
+  /// id, the real `status` and the server's own ordering.
+  ///
+  /// AND THE MATCH IS BY NAME, WHICH IS THE ONE PLACE THIS CAN BE WRONG. `slugs()` may make the
+  /// stored name unique, and a store may already hold a brand with this name. So the LAST matching
+  /// row is taken -- `orderBy('name')` makes equal names adjacent and the newest of them sorts no
+  /// earlier -- and when nothing matches, the term is simply not selected: the list is still
+  /// refreshed and the merchant can pick it. Selecting the WRONG term would attach the wrong brand
+  /// to the product, so "no selection" is the fail-closed direction and is deliberate.
+  Future<String?> _createTaxonomyTerm({
+    required Future<Result<Map<String, dynamic>>> Function() send,
+    required Future<void> Function() reload,
+    required RxList<ProductTaxonomyTerm> into,
+    required void Function(ProductTaxonomyTerm) select,
+    required String name,
+    required String fallback,
+  }) async {
+    creatingTaxonomyTerm.value = true;
+
+    try {
+      final Result<Map<String, dynamic>> response = await send();
+
+      String? refusal;
+
+      response.fold(
+        onSuccess: (data) {
+          // A REFUSAL ARRIVES HERE, for the reason `_loadTaxonomy` records: `ApiResponser::error()`
+          // is HTTP 200 with `{status: 0}`, so the transport succeeded and the operation did not.
+          // `apiMessage` reads `data.message` first, which is where the storage-quota sentence and
+          // the permission refusal both land.
+          if (apiRefused(data)) {
+            refusal = apiMessage(data, fallback: fallback);
+          }
+        },
+        onFailure: (reason, message, validationErrors) {
+          refusal = failureMessage(reason, message, fallback);
+        },
+      );
+
+      if (refusal != null) return refusal;
+
+      await reload();
+
+      // Walked backwards rather than with `lastWhereOrNull`, which `package:collection` provides
+      // and this file does not import: GetX re-exports `firstWhereOrNull` and not its twin, so the
+      // tidier spelling compiles here only by accident of another import.
+      final String wanted = name.trim();
+      for (int i = into.length - 1; i >= 0; i--) {
+        if (into[i].name.trim() == wanted) {
+          select(into[i]);
+          break;
+        }
+      }
+
+      return null;
+    } finally {
+      creatingTaxonomyTerm.value = false;
+    }
+  }
+
   Future<void> getCreateProductData({required bool isUpdate}) async {
     final response = await productRepository.getCreateProductData();
 
