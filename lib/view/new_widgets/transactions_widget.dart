@@ -34,7 +34,7 @@ const Color warning = Color(0xFFF59E0B);
 //
 // BOTH SIDES OF EACH PAIR MOVE, including the two that already passed (`success` on the dark
 // card, `warning` on the dark pill). Credit and debit are ONE signal a merchant tells apart at a
-// glance, and so are completed and pending; leaving half of a pair on the saturated hue and half
+// glance, and so are the pill's states; leaving half of a pair on the saturated hue and half
 // on the design system would make the distinction carry two colour systems at once. Every figure
 // improves: 7.82 / 9.12 / 8.67 / 7.94 for the amounts, 7.02 / 8.92 / 6.83 / 6.80 for the pills.
 //
@@ -48,6 +48,40 @@ const Color _dangerFgLight = Color(0xFF8C1D17); // --ss-red-800
 const Color _dangerFgDark = Color(0xFFF3A9A4);
 const Color _warningFgLight = Color(0xFF5D3F04); // --ss-amber-900
 const Color _warningFgDark = Color(0xFFF0C674);
+
+// GAP-271's COLOUR HALF. THE PILL SAID "PENDING" ABOUT A CANCELLED TRANSACTION.
+//
+// `_statusBadge` branched on `status == 'completed'` and painted EVERYTHING ELSE `warning`, so two
+// of `store_wallet_transactions.status`'s three values shared one colour -- a cancelled transaction
+// wore the amber this product uses for "waiting" -- and so did any value the enum does not name.
+// The word differed; nothing else did, and no contrast assertion can see that, because a colour
+// shared by two states is exactly as legible as a colour used by one.
+//
+// GAP-271 parks this with "the GAP-269 palette decision", AND THAT DECISION HAS BEEN TAKEN -- in
+// the way that removes the owner question rather than answering it. GAP-269's repair derives each
+// badge border from the badge's OWN two colours and introduces no hue at all. The same answer
+// applies here, because this app has already decided what a cancelled thing looks like:
+// `order_status_badge.dart` paints `delivered_status` 2 (Cancelled) red in both themes, and THIS
+// CARD paints a debit in `danger`. So `cancelled` takes the colour the card already has for a
+// negative, and no tenth hue is added.
+//
+// THE NEUTRAL ARM IS NOT DECORATION EITHER. `getOrderConfig`'s default arm is grey and
+// `order_status_label_test.dart` asserts it STAYS grey, because a value the app cannot name must
+// not be dressed as one it can. [_statusLabel] already gives such a value a safe word; its colour
+// used to give it `pending`. `--ss-neutral-bg` / `--ss-neutral-fg` is the design system's own
+// answer, transcribed per theme like the six foregrounds above.
+//
+//     status        light label   dark label   measured on its own composited chip
+//     completed     #165E34       #7FD6A0      7.02:1 / 6.83:1   (unchanged)
+//     pending       #5D3F04       #F0C674      8.92:1 / 6.80:1   (unchanged)
+//     cancelled     #8C1D17       #F3A9A4      7.98:1 / 6.76:1   (was the pending row)
+//     (unmapped)    #43474D       #C3C6CC      8.26:1 / 7.41:1   (was the pending row)
+//
+// `tests/a11y/transaction_card_contrast_test.dart` drives all four in all four combinations and
+// asserts BOTH halves -- the ratio and the distinctness -- so neither can regress into the other.
+const Color _neutralTint = Color(0xFF6B6F76); // --ss-grey-500
+const Color _neutralFgLight = Color(0xFF43474D); // --ss-neutral-fg (--ss-grey-700)
+const Color _neutralFgDark = Color(0xFFC3C6CC); // dark --ss-neutral-fg
 
 
 Widget transactionCard({
@@ -249,13 +283,28 @@ Widget transactionCard({
 }
 
 Widget _statusBadge({required String status, required bool isDark}) {
-  final bool isCompleted = status == 'completed';
-
   // The TINT keeps the saturated hue; only the LABEL moves. See the note beside the constants.
-  final Color tint = isCompleted ? success : warning;
-  final Color label = isCompleted
-      ? (isDark ? _successFgDark : _successFgLight)
-      : (isDark ? _warningFgDark : _warningFgLight);
+  //
+  // A SWITCH OVER THE HOST ENUM, not a boolean on `completed`. The three arms are
+  // `store_wallet_transactions.status`'s own values and the default is the neutral the order badge
+  // already uses for a value it cannot name -- see the GAP-271 note beside `_neutralTint`.
+  final Color tint;
+  final Color label;
+
+  switch (status) {
+    case 'completed':
+      tint = success;
+      label = isDark ? _successFgDark : _successFgLight;
+    case 'pending':
+      tint = warning;
+      label = isDark ? _warningFgDark : _warningFgLight;
+    case 'cancelled':
+      tint = danger;
+      label = isDark ? _dangerFgDark : _dangerFgLight;
+    default:
+      tint = _neutralTint;
+      label = isDark ? _neutralFgDark : _neutralFgLight;
+  }
 
   return Container(
     padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
@@ -267,8 +316,8 @@ Widget _statusBadge({required String status, required bool isDark}) {
       // GAP-271. This was `isCompleted ? 'completed'.tr : status`, so the host enum's other two
       // values -- `pending` and `cancelled`, both of which already had copy in both maps --
       // printed the raw lowercase server string beside a translated `مكتمل` on the same list.
-      // The colour still branches on `isCompleted` above: re-tinting the pill is GAP-271's other
-      // half and is carried with GAP-269 as one palette decision, deliberately not taken here.
+      // The COLOUR branched the same way and is now a switch over the same enum; see the note
+      // beside `_neutralTint`.
       _statusLabel(status),
       style: TextStyle(
         fontSize: 10.sp,

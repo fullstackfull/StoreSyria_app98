@@ -71,10 +71,17 @@
 //  WHAT THIS FILE DELIBERATELY DOES NOT DO
 // ------------------------------------------------------------------------------------------------
 //
-// GAP-271's colour half and GAP-272 are carried with GAP-269 as ONE palette decision for the
-// owner, so nothing here repaints anything. The status pill keeps `warning` for both `pending`
-// and `cancelled`, and the amount colours are untouched. The measurements are reported in the
-// workstream report, not converted into a repair.
+// Nothing here repaints anything: this file is the TEXT half of GAP-270 and GAP-271, and every
+// assertion below is about which string arrives in which language.
+//
+// IT ALSO USED TO SAY "the status pill keeps `warning` for both `pending` and `cancelled`, and the
+// amount colours are untouched", WHICH IS NO LONGER TRUE OF EITHER HALF, and a sentence in a test
+// file that is false about the widget it drives is the exact failure this file's sibling docblock
+// recorded in `_statusLabel` ("a comment agreeing with its sibling's comment is not the same as
+// code agreeing with its sibling's code"). GAP-272's amounts moved to the design system's per-theme
+// foregrounds, and GAP-271's colour half is now a switch over the host enum with a neutral default.
+// The colours are measured and asserted in `test/a11y/transaction_card_contrast_test.dart`; this
+// file still asserts no colour at all, which is the part that was worth keeping.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

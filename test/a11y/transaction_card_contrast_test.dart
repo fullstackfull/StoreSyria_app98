@@ -53,10 +53,21 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:store_go_app/core/model/wallet_model.dart';
+import 'package:store_go_app/translations/translation_service.dart';
 import 'package:store_go_app/view/new_widgets/transactions_widget.dart';
 
 import '../support/golden_harness.dart';
 import '../support/sample_cards.dart';
+
+/// `store_wallet_transactions.status`, verbatim from the migration's `enum(...)`.
+const List<String> _hostStatuses = <String>['pending', 'completed', 'cancelled'];
+
+/// A value the column cannot hold today, which is exactly why it has to be drawn for.
+///
+/// `_statusLabel` already has a fallback for the TEXT of such a value; the colour had none, so an
+/// unrecognised status was painted in the state the card uses for `pending`.
+const String _unknownStatus = 'reversal_pending_review';
 
 const _cardLight = Color(0xFFFFFFFF);
 const _cardDark = Color(0xFF18263F);
@@ -107,6 +118,58 @@ Future<void> _pumpCard(WidgetTester tester, {required bool dark, required bool d
   ));
   await tester.pumpAndSettle();
 }
+
+/// A debit row carrying [status] and nothing else of interest.
+///
+/// A DEBIT deliberately, so the card's own `danger` accent is on screen in the same frame as the
+/// pill: the assertion that the cancelled pill reuses that colour rather than inventing a tenth
+/// hue reads both of them off one render.
+WalletTransaction _txWithStatus(String status) =>
+    WalletTransaction.fromJson(<String, dynamic>{
+      'id': 9,
+      'type': 'manual_withdrawal',
+      'direction': 'debit',
+      'amount': '75.50',
+      'currency_code': 'SYP',
+      'balance_before': '150.00',
+      'balance_after': '74.50',
+      'description': 'وصف العملية',
+      'status': status,
+      'created_at': '2026-11-07 16:45:00',
+    });
+
+Future<void> _pumpStatus(
+  WidgetTester tester, {
+  required GoldenCombination combination,
+  required String status,
+}) async {
+  pinGoldenSurface(tester);
+
+  await tester.pumpWidget(goldenHost(
+    dark: combination.dark,
+    direction: combination.direction,
+    child: Builder(
+      builder: (context) => transactionCard(
+        tx: _txWithStatus(status),
+        currency: 'SYP',
+        isDark: combination.dark,
+      ),
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+/// Whether [c] carries no MEANINGFUL hue — the property `order_status_label_test.dart` asserts of
+/// the order badge's own default arm ("a grey status stays grey in dark mode").
+///
+/// SATURATION, NOT CHANNEL EQUALITY, and the difference is load-bearing. The order badge's default
+/// arm is a pure grey (`#3B3B3B`), so comparing channels within 0.02 works there. The design
+/// system's grey ramp is deliberately COOL — `--ss-grey-500` `#6B6F76` spans 0.043 between its red
+/// and blue channels — so a channel test rejects the very token that means "neutral". Measured:
+/// `#6B6F76` 0.049, `#43474D` 0.069, `#C3C6CC` 0.081, against `#F59E0B` 0.921, `#EF4444` 0.842,
+/// `#16A34A` 0.762 and the lowest of the six foregrounds, `#7FD6A0`, at 0.515. The threshold sits
+/// between 0.081 and 0.515, which is where there is nothing to be wrong about.
+bool _isNeutral(Color c) => HSLColor.fromColor(c).saturation < 0.15;
 
 /// The card's own outermost decorated `Container`.
 BoxDecoration _cardDecoration(WidgetTester tester) {
@@ -253,6 +316,173 @@ void main() {
               'this as fine');
     });
   }
+
+  // ===============================================================================================
+  //  GAP-271, THE COLOUR HALF — THE PILL SAID "PENDING" ABOUT A CANCELLED TRANSACTION
+  // ===============================================================================================
+  //
+  // The translation half of GAP-271 shipped and the pill's LABEL contrast was repaired with it, so
+  // what is left is the one thing the row defers: `_statusBadge` branched on `status ==
+  // 'completed'` and painted EVERYTHING ELSE `warning`. Two of the column's three values therefore
+  // shared one colour — a cancelled transaction wore the amber this product uses for "waiting" —
+  // and so did any value the enum does not name. The word differed; nothing else did.
+  //
+  // GAP-271 parks this with "the GAP-269 palette decision". THAT DECISION HAS BEEN TAKEN, and taken
+  // in a way that removes the owner question rather than answering it: GAP-269's repair derives
+  // each border from the badge's OWN two colours and introduces no hue at all, and
+  // `order_status_label_test.dart` pins that derivation. The same answer applies here, because this
+  // app has ALREADY decided what a cancelled thing looks like — `order_status_badge.dart` paints
+  // `delivered_status` 2 (Cancelled) red in both themes, and the transaction card itself paints a
+  // debit in `danger`. So the repair reuses two colours already on this card and adds no tenth hue:
+  //
+  //     status        light label   dark label   where it already exists
+  //     completed     #165E34       #7FD6A0      unchanged
+  //     pending       #5D3F04       #F0C674      unchanged
+  //     cancelled     #8C1D17       #F3A9A4      the card's own `Debit` / `-` amount
+  //     (unmapped)    #43474D       #C3C6CC      --ss-neutral-fg, per theme
+  //
+  // THE NEUTRAL ARM IS NOT DECORATION. `order_status_badge.dart`'s default arm is grey and
+  // `order_status_label_test.dart` asserts it STAYS grey, because a value the app cannot name must
+  // not claim to be a state it recognises. `_statusLabel` already gives such a value a safe TEXT
+  // fallback; its colour said `pending`.
+  //
+  // MEASURED, all four combinations, after the change (label on its own composited chip):
+  //
+  //     status        light      dark
+  //     completed     7.02:1     6.83:1
+  //     pending       8.92:1     6.80:1
+  //     cancelled     7.98:1     6.76:1
+  //     (unmapped)    8.26:1     7.41:1
+  //
+  // BEFORE, `cancelled` and `(unmapped)` were the `pending` row: 8.92:1 and 6.80:1. The defect this
+  // closes is NOT a contrast one — it is that three different states were painted as one, which no
+  // contrast assertion can see. Both are asserted below so neither can regress into the other.
+  //
+  // WHAT THE SERVER REALLY WRITES, censused rather than assumed (Laravel repo, 2026-12-14): eleven
+  // `StoreWalletTransaction::create(...)` sites, of which two set `'status' => 'completed'` and
+  // nine take the column default, which is also `completed`. So no first-party writer produces
+  // `pending` or `cancelled` TODAY — and the state is real all the same: four metric builders
+  // filter on `store_wallet_transactions.status <> 'cancelled'` (`NetFinancialReceipts.php:212`,
+  // `CompletedRefunds.php:52`, `CustomerLedgerMoney.php:206`, `:374`), so the product reads a state
+  // its client could not draw. The reviewed baseline carries `pending` as well
+  // (`sampleWithdrawalTransaction()`).
+
+  for (final GoldenCombination combination in kFourCombinations) {
+    final Color card = combination.dark ? _cardDark : _cardLight;
+
+    for (final String status in <String>[..._hostStatuses, _unknownStatus]) {
+      testWidgets(
+        'GAP-271: the "$status" pill clears 4.5:1 on its own chip — ${combination.name}',
+        (WidgetTester tester) async {
+          await _pumpStatus(tester, combination: combination, status: status);
+
+          final pill = _pill(tester);
+          final chip = _flatten(pill.fill, card);
+          final ratio = _contrast(pill.label, chip);
+
+          expect(ratio, greaterThanOrEqualTo(4.5),
+              reason: 'the "$status" pill label ${_hex(pill.label)} measures '
+                  '${ratio.toStringAsFixed(2)}:1 against its own composited chip ${_hex(chip)} in '
+                  '${combination.name}. 10 sp w600 is small text. Darken (light) or lighten (dark) '
+                  'the LABEL and keep the tint, which is what makes a ledger scannable');
+        },
+      );
+    }
+
+    testWidgets(
+      'GAP-271: pending, completed and cancelled are three pills, not two — ${combination.name}',
+      (WidgetTester tester) async {
+        // THE ASSERTION THE CONTRAST CASES CANNOT MAKE. Every one of them passed while `cancelled`
+        // and `pending` were the same amber, because a colour shared by two states is as legible as
+        // a colour used by one.
+        final Map<String, ({Color fill, Color label})> pills =
+            <String, ({Color fill, Color label})>{};
+
+        for (final String status in _hostStatuses) {
+          await _pumpStatus(tester, combination: combination, status: status);
+          pills[status] = _pill(tester);
+        }
+
+        final Set<Color> labels = pills.values.map((p) => p.label).toSet();
+        final Set<Color> fills = pills.values.map((p) => p.fill).toSet();
+
+        expect(labels, hasLength(_hostStatuses.length),
+            reason: 'two of the three host enum statuses are painted in the same label colour, so '
+                'the merchant can only tell them apart by reading the word: '
+                '${pills.map((k, v) => MapEntry(k, _hex(v.label)))}');
+        expect(fills, hasLength(_hostStatuses.length),
+            reason: 'two of the three host enum statuses share a chip tint: '
+                '${pills.map((k, v) => MapEntry(k, _hex(v.fill)))}');
+      },
+    );
+
+    testWidgets(
+      'GAP-271: a cancelled transaction reuses the colour the card already has for a '
+      'negative — ${combination.name}',
+      (WidgetTester tester) async {
+        // NO TENTH HUE. GAP-269's repair introduced none and this must not either: the card already
+        // paints `Debit` and the `-` amount in the design system's per-theme danger foreground, and
+        // that is the colour a cancelled row takes. Asserted against the rendered `Debit` label
+        // rather than against a literal, so the two cannot drift apart.
+        await _pumpStatus(tester, combination: combination, status: 'cancelled');
+
+        final pill = _pill(tester);
+
+        // Read from the app's own map rather than hardcoding the word, so improving the Arabic copy
+        // for `debit` does not fail a colour assertion. `ar['debit']` is `خصم`, and an English
+        // literal here would simply find nothing in two of the four combinations.
+        final String debitWord = TranslationService()
+            .keys[combination.direction == TextDirection.rtl ? 'ar' : 'en']!['debit']!;
+        final Color debit = tester.widget<Text>(find.text(debitWord)).style!.color!;
+
+        expect(pill.label, debit,
+            reason: 'the cancelled pill is ${_hex(pill.label)} while this card paints a negative '
+                'in ${_hex(debit)}. One meaning, one colour');
+      },
+    );
+
+    testWidgets(
+      'GAP-271: a status the enum does not name is neutral, not a warning — ${combination.name}',
+      (WidgetTester tester) async {
+        /// THE SAME RULE THE ORDER BADGE ALREADY FOLLOWS. `getOrderConfig`'s default arm is grey
+        /// and `order_status_label_test.dart::a grey status stays grey in dark mode` keeps it grey,
+        /// because a value the app cannot name must not be dressed as one it can. `_statusLabel`
+        /// gives it a safe word; the colour used to give it `pending`.
+        await _pumpStatus(tester, combination: combination, status: _unknownStatus);
+        final unknown = _pill(tester);
+
+        await _pumpStatus(tester, combination: combination, status: 'pending');
+        final pending = _pill(tester);
+
+        expect(unknown.label, isNot(pending.label),
+            reason: 'an unrecognised status "$_unknownStatus" is painted in the same colour as '
+                '`pending`, so the card asserts a state it does not know');
+        expect(_isNeutral(unknown.label), isTrue,
+            reason: 'the unrecognised status label ${_hex(unknown.label)} carries a hue, and a hue '
+                'in this card means something');
+        expect(_isNeutral(unknown.fill), isTrue,
+            reason: 'the unrecognised status chip ${_hex(unknown.fill)} carries a hue');
+      },
+    );
+  }
+
+  test('premise: the three statuses are mapped and the fourth really is not', () {
+    // Without this, the "unmapped" case above could be measuring a status the app DOES know — in
+    // which case it would be asserting neutrality of a state that has a meaning, and the neutral
+    // arm would look tested while the fallback it exists for was never reached.
+    final Map<String, String> en = TranslationService().keys['en']!;
+    final Map<String, String> ar = TranslationService().keys['ar']!;
+
+    for (final String status in _hostStatuses) {
+      expect(en.containsKey(status), isTrue, reason: '$status lost its English copy');
+      expect(ar.containsKey(status), isTrue, reason: '$status lost its Arabic copy');
+    }
+
+    expect(en.containsKey(_unknownStatus), isFalse,
+        reason: '"$_unknownStatus" is now a real key, so it is no longer the unmapped case');
+    expect(ar.containsKey(_unknownStatus), isFalse,
+        reason: '"$_unknownStatus" is now a real key, so it is no longer the unmapped case');
+  });
 
   test('premise: the two pages this card ships on are what this file says they are', () {
     // Without this the assertions above could be measuring colours nobody paints. These are the
