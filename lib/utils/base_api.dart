@@ -1,4 +1,3 @@
-
 class API {
   static String baseUrl = "https://storesyria.com/api/admin";
   //static String baseUrl = "https://designer-railway-lyrically.ngrok-free.dev/api/admin";
@@ -117,6 +116,35 @@ class API {
   // paginated for that reason. The server declares no `GET warehouses/{id}`, so
   // `stock` cannot be read as an id.
   static String warehouseStockUrl = '/warehouses/stock';
+
+  // `INV-001` / `INV-003` — THE TWO WRITE DOORS, AND THE COMMENT ABOVE SAID THE
+  // APP WOULD ONLY EVER READ.
+  //
+  // It called these "the two READ doors" and the server's own route file said
+  // the writes were *"not here by decision rather than by omission"*, on the
+  // ground that a stock-move door's guarantees rest on a row lock that compiles
+  // to nothing on SQLite. True, and it does not follow: the doors call the same
+  // two mutators the web panel has called since `INV-001`, whose concurrency is
+  // measured on MariaDB by two harnesses that already existed. Both were re-run
+  // before these lines were written.
+  //
+  // `{product}` IS A PATH PLACEHOLDER, in the `stockHoldReleaseUrl` style, and
+  // the URIs are the web twin's own — `POST warehouses/stock/{product}` SETS a
+  // figure and `POST warehouses/transfer/{product}` MOVES a quantity — so one
+  // operation has one name on both surfaces.
+  //
+  // THE SET AND THE MOVE ARE TWO DOORS AND NOT ONE WITH A MODE. A merchant
+  // correcting a count knows the figure; a merchant loading a lorry knows how
+  // many left and should not have to work out what each side's new figure is.
+  // Expressing a move as two SETs is also two statements with no transaction
+  // between them, so a failure in the middle leaves the units in neither place.
+  //
+  // **NEITHER CHANGES HOW MANY UNITS EXIST.** Both preserve the product's own
+  // stock figure by construction; a stocktake and an adjustment would not, which
+  // is why those are not here and are not this app's to add.
+  static String warehouseAllocateUrl = '/warehouses/stock/{product}';
+
+  static String warehouseTransferUrl = '/warehouses/transfer/{product}';
 
   static String orderListUrl = '/orderlist';
   static String couponListUrl = '/couponlist';
@@ -461,5 +489,4 @@ class API {
   // storeIdUrl / pageUrl fragments above, so `endpoint_call_site_census_test` can trace the whole
   // path back to `API.` fields and no path text is invented in a repository.
   static String andOrdersUrl = '&orders[]=';
-
 }

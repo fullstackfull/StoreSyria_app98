@@ -6,6 +6,7 @@ import 'package:store_go_app/core/model/warehouse_model.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/text_style.dart';
 import 'package:store_go_app/view/widget/error_empty_state.dart';
+import 'package:store_go_app/view/widget/warehouse_write_sheet.dart';
 import '../../new_widgets/shimmer.dart';
 
 /// `INV-001` / `INV-002` — WHERE THE UNITS ARE, ON A PHONE.
@@ -62,8 +63,9 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor:
-          isDark ? DarkThemeColor.cBackGround : AppColor.cBackGround,
+      backgroundColor: isDark
+          ? DarkThemeColor.cBackGround
+          : AppColor.cBackGround,
       appBar: _appBar(isDark),
       body: SafeArea(
         child: Obx(() {
@@ -91,8 +93,9 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
 
           return RefreshIndicator(
             color: AppColor.themeNavyBlueColor,
-            backgroundColor:
-                isDark ? DarkThemeColor.cCardBackground : Colors.white,
+            backgroundColor: isDark
+                ? DarkThemeColor.cCardBackground
+                : Colors.white,
             onRefresh: controller.load,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(
@@ -129,7 +132,9 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
       Text(
         'warehouses_are_walked_in_order'.tr,
         style: pRegular12.copyWith(
-          color: isDark ? DarkThemeColor.cSecondaryText : AppColor.cDarkGreyFont,
+          color: isDark
+              ? DarkThemeColor.cSecondaryText
+              : AppColor.cDarkGreyFont,
         ),
       ),
       SizedBox(height: 10.h),
@@ -160,8 +165,9 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
           isDark,
         ),
         SizedBox(height: 10.h),
-        ...stock.products
-            .map((WarehouseProductStock p) => _productCard(p, isDark)),
+        ...stock.products.map(
+          (WarehouseProductStock p) => _productCard(p, isDark),
+        ),
         if (stock.hasMore) ...<Widget>[
           SizedBox(height: 12.h),
           _loadMoreButton(isDark),
@@ -172,8 +178,9 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
 
   PreferredSizeWidget _appBar(bool isDark) {
     return AppBar(
-      backgroundColor:
-          isDark ? DarkThemeColor.cBackGround : AppColor.cBackGround,
+      backgroundColor: isDark
+          ? DarkThemeColor.cBackGround
+          : AppColor.cBackGround,
       elevation: 0,
       scrolledUnderElevation: 0,
       title: Semantics(
@@ -354,8 +361,53 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
               ),
             )
           else
-            ...product.breakdown
-                .map((WarehouseAllocation a) => _allocationRow(a, isDark)),
+            ...product.breakdown.map(
+              (WarehouseAllocation a) => _allocationRow(a, isDark),
+            ),
+          /*
+           * `INV-001` / `INV-003` — THE TWO WRITE ACTIONS, ON THE ROW THEY ACT
+           * ON.
+           *
+           * BOTH ARE OFFERED ON EVERY PRODUCT ROW AND NOT BEHIND A MENU,
+           * because the merchant is standing in the warehouse: a count to
+           * correct and a pallet to move are the two things they came here to
+           * do, and a surface they can read but not act on is the "hidden or
+           * unreachable screen" the completion standard names.
+           *
+           * THE MOVE IS OFFERED EVEN WHEN NOTHING IS RECORDED YET, because the
+           * DEFAULT warehouse holds the whole stock as its derived remainder
+           * until something is allocated — so moving out of it is exactly how a
+           * merchant records their first pallet, and hiding the action on an
+           * empty breakdown would hide the only way to fill one.
+           */
+          SizedBox(height: 10.h),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _writeAction(
+                  label: 'set_stock_here'.tr,
+                  icon: Icons.edit_outlined,
+                  isDark: isDark,
+                  onTap: () => _openWriteSheet(
+                    product: product,
+                    mode: WarehouseWriteMode.set,
+                  ),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: _writeAction(
+                  label: 'move_stock'.tr,
+                  icon: Icons.swap_horiz,
+                  isDark: isDark,
+                  onTap: () => _openWriteSheet(
+                    product: product,
+                    mode: WarehouseWriteMode.move,
+                  ),
+                ),
+              ),
+            ],
+          ),
           if (product.variantProduct) ...<Widget>[
             SizedBox(height: 8.h),
             /* A VARIANT SELLS FROM ITS OWN STOCK, and this screen says so
@@ -402,8 +454,9 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
               ),
             ],
           ),
-          ...variant.breakdown
-              .map((WarehouseAllocation a) => _allocationRow(a, isDark)),
+          ...variant.breakdown.map(
+            (WarehouseAllocation a) => _allocationRow(a, isDark),
+          ),
         ],
       ),
     );
@@ -428,7 +481,7 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
         container: true,
         label: deficit
             ? '${allocation.name}: ${allocation.quantity} '
-                '(${'sellable_now'.tr}: ${allocation.available})'
+                  '(${'sellable_now'.tr}: ${allocation.available})'
             : '${allocation.name}: ${allocation.quantity}',
         child: ExcludeSemantics(
           child: Row(
@@ -474,6 +527,98 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
         ),
       ),
     );
+  }
+
+  /// One write action. `kMinInteractiveDimension` AND NOT a `ScreenUtil`
+  /// height: `44.h` resolves to exactly 44.0 on one surface and under the
+  /// guideline on another, which this app's own suite has caught once already
+  /// on a new control.
+  Widget _writeAction({
+    required String label,
+    required IconData icon,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    return Obx(
+      () => OutlinedButton.icon(
+        onPressed: controller.isSaving.value ? null : onTap,
+        icon: Icon(
+          icon,
+          size: 16.r,
+          color: isDark ? DarkThemeColor.cText : AppColor.cText,
+        ),
+        label: Text(
+          label,
+          style: pRegular12.copyWith(
+            color: isDark ? DarkThemeColor.cText : AppColor.cText,
+          ),
+        ),
+        style: OutlinedButton.styleFrom(
+          minimumSize: Size(44.w, kMinInteractiveDimension),
+          padding: EdgeInsets.symmetric(horizontal: 8.w),
+        ),
+      ),
+    );
+  }
+
+  /// Open the SET or MOVE sheet for one product and report what came back.
+  ///
+  /// **THE WAREHOUSE LIST COMES FROM THE BREAKDOWN PAGE AND NOT FROM THE LIST
+  /// DOOR**, deliberately: the two doors are fetched separately, and the page
+  /// the merchant is reading is the one whose figures the sheet opens at. The
+  /// default's id comes from the list, which is the door that declares it.
+  Future<void> _openWriteSheet({
+    required WarehouseProductStock product,
+    required WarehouseWriteMode mode,
+  }) async {
+    final List<Warehouse> warehouses =
+        controller.stock.value.warehouses.isNotEmpty
+        ? controller.stock.value.warehouses
+        : controller.list.value.warehouses;
+
+    final bool? saved = await showWarehouseWriteSheet(
+      context: context,
+      mode: mode,
+      product: product,
+      warehouses: warehouses,
+      defaultWarehouseId: controller.list.value.defaultWarehouseId,
+      /* THE REASON IS READ BACK OUT OF THE CONTROLLER AFTER THE SAVE. The
+         boolean alone cannot tell a merchant which of six refusals happened,
+         and a sheet that printed one generic sentence for all six is the shape
+         `denial_not_empty_success_test` exists to catch. */
+      failureReason: () => controller.writeMessage.value,
+      onSave:
+          ({
+            required int warehouseId,
+            required int toWarehouseId,
+            required int quantity,
+            required int variantId,
+          }) => mode == WarehouseWriteMode.move
+          ? controller.transfer(
+              productId: product.id,
+              fromWarehouseId: warehouseId,
+              toWarehouseId: toWarehouseId,
+              quantity: quantity,
+              variantId: variantId,
+            )
+          : controller.allocate(
+              productId: product.id,
+              warehouseId: warehouseId,
+              quantity: quantity,
+              variantId: variantId,
+            ),
+    );
+
+    if (saved != true || !mounted) return;
+
+    /* THE SERVER'S OWN CONFIRMATION, which the controller kept. Printing ours
+       over theirs would mean a merchant reading one of two sentences depending
+       on which half of the stack shipped last. */
+    final String said = controller.writeSuccess.value;
+
+    if (said.isEmpty) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said)));
   }
 
   Widget _badge(String text, bool isDark) {
@@ -539,12 +684,12 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
   }
 
   BoxDecoration _cardDecoration(bool isDark) => BoxDecoration(
-        color: isDark ? DarkThemeColor.cCardBackground : Colors.white,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: isDark
-              ? DarkThemeColor.cBorder
-              : AppColor.cBorder.withValues(alpha: .5),
-        ),
-      );
+    color: isDark ? DarkThemeColor.cCardBackground : Colors.white,
+    borderRadius: BorderRadius.circular(12.r),
+    border: Border.all(
+      color: isDark
+          ? DarkThemeColor.cBorder
+          : AppColor.cBorder.withValues(alpha: .5),
+    ),
+  );
 }

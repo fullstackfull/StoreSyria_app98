@@ -106,7 +106,9 @@
     "viewProductUrl": "/viewproduct",
     "viewUsedCouponUrl": "/view-used-coupon",
     "walletUrl": "/wallet/transactions",
+    "warehouseAllocateUrl": "/warehouses/stock/{product}",
     "warehouseStockUrl": "/warehouses/stock",
+    "warehouseTransferUrl": "/warehouses/transfer/{product}",
     "warehousesUrl": "/warehouses"
   },
   "fragments": {

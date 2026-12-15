@@ -240,6 +240,17 @@ const List<String> coveredUiFiles = <String>[
     // `semanticLabel` on top of one would say it twice.
     'lib/view/widget/membership_tier_editor_sheet.dart',
     'lib/view/widget/theme_switch_overlay.dart',
+    // `INV-001` / `INV-003`. The warehouse write sheet -- SET an allocation, or MOVE stock between
+    // two warehouses. COVERED, and it is the clearest case in this list for why a dropdown needs a
+    // marker even when it has a visible label: on a MOVE there are TWO warehouse pickers, both
+    // `DropdownButtonFormField`, and a `DropdownButtonFormField` announces its SELECTED ITEM rather
+    // than its `labelText` -- so unlabelled they read as two identical warehouse names with nothing
+    // saying which is the source. `stock_hold_place_dialog.dart` above records the same measurement
+    // for the same widget. Also `Semantics(header: true)` on the sheet's own heading, because a
+    // modal sheet replaces the screen without replacing its app bar, and `liveRegion: true` on the
+    // refusal notice, which is the only thing a blind merchant would otherwise have telling them a
+    // save was refused rather than accepted -- the server's own sentence arrives there.
+    'lib/view/widget/warehouse_write_sheet.dart',
 ];
 
 

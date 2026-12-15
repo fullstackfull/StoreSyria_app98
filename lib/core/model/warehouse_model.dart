@@ -93,14 +93,14 @@ class Warehouse {
   final String? address;
 
   factory Warehouse.fromJson(Map<String, dynamic> json) => Warehouse(
-        id: _int(json['id']),
-        name: _text(json['name']),
-        code: _textOrNull(json['code']),
-        isDefault: _bool(json['is_default']),
-        isActive: _bool(json['is_active']),
-        priority: _int(json['priority']),
-        address: _textOrNull(json['address']),
-      );
+    id: _int(json['id']),
+    name: _text(json['name']),
+    code: _textOrNull(json['code']),
+    isDefault: _bool(json['is_default']),
+    isActive: _bool(json['is_active']),
+    priority: _int(json['priority']),
+    address: _textOrNull(json['address']),
+  );
 }
 
 /// How many of one product sit in one warehouse — a row of
@@ -158,14 +158,23 @@ class WarehouseVariantStock {
   final int stock;
   final List<WarehouseAllocation> breakdown;
 
+  /// The same variant with new figures, for repainting after a write.
+  WarehouseVariantStock withBreakdown(List<WarehouseAllocation> rows) =>
+      WarehouseVariantStock(
+        id: id,
+        label: label,
+        stock: stock,
+        breakdown: rows,
+      );
+
   factory WarehouseVariantStock.fromJson(Map<String, dynamic> json) =>
       WarehouseVariantStock(
         id: _int(json['id']),
         label: _text(json['label']),
         stock: _int(json['stock']),
-        breakdown: _rows(json['breakdown'])
-            .map(WarehouseAllocation.fromJson)
-            .toList(),
+        breakdown: _rows(
+          json['breakdown'],
+        ).map(WarehouseAllocation.fromJson).toList(),
       );
 }
 
@@ -214,6 +223,53 @@ class WarehouseProductStock {
     return sum == total;
   }
 
+  /// THE SAME PRODUCT WITH THE FIGURES A WRITE JUST RETURNED.
+  ///
+  /// **A PATCH AND NOT A REBUILD, because the write envelope is not a product
+  /// row.** It carries `total` and `breakdown` for the dimension that was
+  /// written and nothing else — no name, no SKU, no variant list — so a screen
+  /// that rebuilt the row from it would blank the three fields the merchant is
+  /// reading. The figures come from the server either way; only the identity
+  /// fields are kept.
+  WarehouseProductStock patched({
+    required int variantId,
+    required int? newTotal,
+    required List<WarehouseAllocation> rows,
+  }) {
+    if (variantId <= 0) {
+      return WarehouseProductStock(
+        id: id,
+        name: name,
+        sku: sku,
+        variantProduct: variantProduct,
+        total: newTotal,
+        breakdown: rows,
+        variants: variants,
+      );
+    }
+
+    /* A VARIANT WRITE TOUCHES A DIFFERENT DIMENSION FROM THE PRODUCT'S, so the
+       product's own breakdown is left exactly as it was: a variant line sells
+       from `product_variants.stock` and is sourced from a `variant_id`-keyed
+       row, which is `P04-P4-02` gap (c)'s whole subject. Overwriting the
+       product's figures with a variant's is the defect that gap recorded, in
+       the other direction. */
+    return WarehouseProductStock(
+      id: id,
+      name: name,
+      sku: sku,
+      variantProduct: variantProduct,
+      total: total,
+      breakdown: breakdown,
+      variants: variants
+          .map(
+            (WarehouseVariantStock v) =>
+                v.id == variantId ? v.withBreakdown(rows) : v,
+          )
+          .toList(),
+    );
+  }
+
   factory WarehouseProductStock.fromJson(Map<String, dynamic> json) =>
       WarehouseProductStock(
         id: _int(json['id']),
@@ -221,12 +277,12 @@ class WarehouseProductStock {
         sku: _textOrNull(json['sku']),
         variantProduct: _bool(json['variant_product']),
         total: _intOrNull(json['total']),
-        breakdown: _rows(json['breakdown'])
-            .map(WarehouseAllocation.fromJson)
-            .toList(),
-        variants: _rows(json['variants'])
-            .map(WarehouseVariantStock.fromJson)
-            .toList(),
+        breakdown: _rows(
+          json['breakdown'],
+        ).map(WarehouseAllocation.fromJson).toList(),
+        variants: _rows(
+          json['variants'],
+        ).map(WarehouseVariantStock.fromJson).toList(),
       );
 }
 
@@ -267,7 +323,9 @@ class WarehouseList {
 
     return WarehouseList(
       storeId: _int(data['store_id']),
-      installed: data.containsKey('installed') ? _bool(data['installed']) : true,
+      installed: data.containsKey('installed')
+          ? _bool(data['installed'])
+          : true,
       warehouses: _rows(data['warehouses']).map(Warehouse.fromJson).toList(),
       defaultWarehouseId: _intOrNull(data['default_warehouse_id']),
     );
@@ -313,6 +371,42 @@ class WarehouseStockPage {
 
   bool get hasMore => page < lastPage;
 
+  /// THE SAME PAGE WITH ONE PRODUCT'S FIGURES REPLACED BY A WRITE'S ANSWER.
+  ///
+  /// **NO REFETCH, AND THAT IS THE POINT OF THE SERVER SENDING THE STATE BACK.**
+  /// The web twin redirects to a screen that re-renders; a phone has nowhere to
+  /// be sent, so the write door answers with the post-write figures and this
+  /// swaps them in. Asking for the page again would spend a request and could
+  /// answer a page that has since moved under the merchant's thumb.
+  ///
+  /// A product the page does not hold is left alone rather than appended: the
+  /// merchant cannot have written a figure against a row they were not shown,
+  /// and inventing a row with no name would print a blank line.
+  WarehouseStockPage withWrite(WarehouseWriteResult result) =>
+      WarehouseStockPage(
+        storeId: storeId,
+        installed: installed,
+        /* THE WAREHOUSE LIST IS TAKEN FROM THE WRITE where it sent one: a
+           merchant can deactivate a warehouse in another session, and the write
+           envelope is the fresher of the two. */
+        warehouses: result.warehouses.isEmpty ? warehouses : result.warehouses,
+        products: products
+            .map(
+              (WarehouseProductStock p) => p.id == result.productId
+                  ? p.patched(
+                      variantId: result.variantId,
+                      newTotal: result.total,
+                      rows: result.breakdown,
+                    )
+                  : p,
+            )
+            .toList(),
+        page: page,
+        perPage: perPage,
+        total: total,
+        lastPage: lastPage,
+      );
+
   factory WarehouseStockPage.fromJson(Map<String, dynamic> json) {
     final Map<String, dynamic> data = json['data'] is Map
         ? (json['data'] as Map).map((key, value) => MapEntry('$key', value))
@@ -323,10 +417,13 @@ class WarehouseStockPage {
 
     return WarehouseStockPage(
       storeId: _int(data['store_id']),
-      installed: data.containsKey('installed') ? _bool(data['installed']) : true,
+      installed: data.containsKey('installed')
+          ? _bool(data['installed'])
+          : true,
       warehouses: _rows(data['warehouses']).map(Warehouse.fromJson).toList(),
-      products:
-          _rows(data['products']).map(WarehouseProductStock.fromJson).toList(),
+      products: _rows(
+        data['products'],
+      ).map(WarehouseProductStock.fromJson).toList(),
       page: page < 1 ? 1 : page,
       perPage: _int(data['per_page']),
       total: _int(data['total']),
@@ -339,13 +436,95 @@ class WarehouseStockPage {
   /// requests should read as its new name rather than the name the first page
   /// happened to carry.
   WarehouseStockPage followedBy(WarehouseStockPage next) => WarehouseStockPage(
-        storeId: next.storeId,
-        installed: next.installed,
-        warehouses: next.warehouses,
-        products: <WarehouseProductStock>[...products, ...next.products],
-        page: next.page,
-        perPage: next.perPage,
-        total: next.total,
-        lastPage: next.lastPage,
-      );
+    storeId: next.storeId,
+    installed: next.installed,
+    warehouses: next.warehouses,
+    products: <WarehouseProductStock>[...products, ...next.products],
+    page: next.page,
+    perPage: next.perPage,
+    total: next.total,
+    lastPage: next.lastPage,
+  );
+}
+
+/// The answer to either warehouse WRITE door.
+///
+/// `POST warehouses/stock/{product}` (SET) and `POST warehouses/transfer/{product}`
+/// (MOVE) answer ONE shape, deliberately: the app has one repaint path, and a
+/// client that had to branch on which door it called would be reading the
+/// envelope's shape instead of its fields.
+///
+/// **`total` IS NULLABLE AND THE NULL IS A REAL ANSWER.** The service gives it
+/// for a product it has no figure for; `0` would be a count where there is none.
+class WarehouseWriteResult {
+  const WarehouseWriteResult({
+    required this.storeId,
+    required this.installed,
+    required this.productId,
+    required this.variantId,
+    required this.total,
+    required this.breakdown,
+    required this.warehouses,
+    required this.defaultWarehouseId,
+  });
+
+  final int storeId;
+  final bool installed;
+  final int productId;
+
+  /// `0` means the product itself, which is every simple product.
+  final int variantId;
+
+  final int? total;
+  final List<WarehouseAllocation> breakdown;
+  final List<Warehouse> warehouses;
+  final int? defaultWarehouseId;
+
+  static const WarehouseWriteResult empty = WarehouseWriteResult(
+    storeId: 0,
+    installed: true,
+    productId: 0,
+    variantId: 0,
+    total: null,
+    breakdown: <WarehouseAllocation>[],
+    warehouses: <Warehouse>[],
+    defaultWarehouseId: null,
+  );
+
+  /// Whether the figures the write answered add up. COMPARED, NEVER COMPUTED —
+  /// the same rule [WarehouseProductStock.reconciles] follows and for its
+  /// reason: the default warehouse's figure is the DERIVED remainder, so an app
+  /// that summed the explicit rows itself would disagree with the server about
+  /// a number the server owns.
+  bool get reconciles {
+    if (total == null || breakdown.isEmpty) return true;
+
+    int sum = 0;
+    for (final WarehouseAllocation row in breakdown) {
+      sum += row.quantity;
+    }
+
+    return sum == total;
+  }
+
+  factory WarehouseWriteResult.fromJson(Map<String, dynamic> json) {
+    final Map<String, dynamic> data = json['data'] is Map
+        ? (json['data'] as Map).map((key, value) => MapEntry('$key', value))
+        : json;
+
+    return WarehouseWriteResult(
+      storeId: _int(data['store_id']),
+      installed: data.containsKey('installed')
+          ? _bool(data['installed'])
+          : true,
+      productId: _int(data['product_id']),
+      variantId: _int(data['variant_id']),
+      total: _intOrNull(data['total']),
+      breakdown: _rows(
+        data['breakdown'],
+      ).map(WarehouseAllocation.fromJson).toList(),
+      warehouses: _rows(data['warehouses']).map(Warehouse.fromJson).toList(),
+      defaultWarehouseId: _intOrNull(data['default_warehouse_id']),
+    );
+  }
 }

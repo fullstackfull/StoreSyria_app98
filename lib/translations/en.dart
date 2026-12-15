@@ -1393,4 +1393,39 @@ const Map<String, String> en = {
   "show_more_products": "Show more products",
   "warehouses_failed": "Your warehouses could not be loaded.",
   "warehouse_stock_failed": "The warehouse figures could not be loaded.",
+  // `INV-001` / `INV-003` — THE WRITE DOORS' VOCABULARY.
+  //
+  // `default_holds_the_remainder` IS THE SENTENCE THE MERCHANT MEETS INSTEAD OF
+  // A REFUSAL, and saying it on the screen is this app's job rather than the
+  // server's: the default warehouse's figure is DERIVED, so the API refuses a
+  // figure set against it, and a picker that offered it would teach a merchant
+  // to read a refusal as a fault. It also says what they CAN do, because moving
+  // stock OUT of the default is allowed and is usually what they meant.
+  //
+  // `zero_clears_this_shelf` EXISTS BECAUSE `0` IS A REAL OPERATION HERE and
+  // looks exactly like an empty field. The server accepts it and deletes the
+  // row; a client that dropped it would leave a shelf claiming units.
+  //
+  // `how_many_units` IS NOT REDECLARED -- it is already in this file, with this
+  // same wording, and a second copy of a string is a second thing to translate.
+  "set_stock_here": "Set stock",
+  "move_stock": "Move stock",
+  "set_stock_at_a_warehouse": "Set stock at a warehouse",
+  "move_stock_between_warehouses": "Move stock between warehouses",
+  "which_warehouse": "Which warehouse",
+  "move_from": "Move from",
+  "move_to": "Move to",
+  "which_variant": "Which variant",
+  "the_product_itself": "The product itself",
+  "default_holds_the_remainder":
+      "The default warehouse holds whatever is left over, so its figure cannot be set by hand. You can still move stock out of it.",
+  "zero_clears_this_shelf": "Enter 0 to record nothing at this warehouse.",
+  "warehouse_allocate_done": "Saved where those units are.",
+  "warehouse_transfer_done": "Moved those units.",
+  "warehouse_allocate_failed": "That figure could not be saved.",
+  "warehouse_transfer_failed": "Those units could not be moved.",
+  "enter_a_whole_number": "Enter a whole number.",
+  "pick_two_different_warehouses": "Pick two different warehouses.",
+  "no_warehouse_to_set":
+      "You have only a default warehouse, so there is no figure to set by hand yet.",
 };

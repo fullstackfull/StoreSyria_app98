@@ -4,7 +4,8 @@ import 'package:store_go_app/core/model/warehouse_model.dart';
 import 'package:store_go_app/network/result.dart';
 import 'package:store_go_app/utils/app_log.dart';
 
-/// `INV-001` / `INV-002` — the warehouse screen's state.
+/// `INV-001` / `INV-002` / `INV-003` — the warehouse screen's state, reads and
+/// writes.
 ///
 /// TWO CALLS AND NOT ONE, because the server declares two doors for a measured
 /// reason: the list is one cheap row set and the breakdown asks the service for
@@ -30,7 +31,7 @@ import 'package:store_go_app/utils/app_log.dart';
 /// otherwise catch this controller writing a reason nothing reads.
 class WarehouseController extends GetxController {
   WarehouseController({WarehouseRepository? repository, this.productId})
-      : _repository = repository ?? WarehouseRepository();
+    : _repository = repository ?? WarehouseRepository();
 
   final WarehouseRepository _repository;
 
@@ -50,6 +51,28 @@ class WarehouseController extends GetxController {
   /// Whether the warehouse dimension exists on this installation at all. False
   /// is a legitimate answer on a healthy production server.
   final RxBool installed = true.obs;
+
+  /// A write is in flight. SEPARATE FROM [isLoading] because the two mean
+  /// different things to the screen: a load replaces the list, a write must
+  /// leave it on screen and only disable the button that started it.
+  final RxBool isSaving = false.obs;
+
+  /// **THE REASON A WRITE WAS REFUSED, IN THE SERVER'S OWN WORDS.**
+  ///
+  /// Kept apart from [errorMessage] so a refused SAVE cannot be mistaken for a
+  /// failed LOAD — the list on screen is still good, and blanking it would tell
+  /// the merchant the opposite. This project has paid for the alternative
+  /// already: the segment tier door's first Flutter half wrote the server's
+  /// sentence into a field no view read, so five different refusals — the
+  /// permission, a foreign row, a bad type, the invariant and a dropped
+  /// connection — all printed one generic *"could not save"*. The census that
+  /// catches that shape is `denial_not_empty_success_test`, whose own docblock
+  /// forbids widening its safe set to admit a new file.
+  final RxString writeMessage = ''.obs;
+
+  /// What the last write actually did, in the server's words, for the screen to
+  /// confirm. Empty when nothing has been written this session.
+  final RxString writeSuccess = ''.obs;
 
   bool get hasAnything =>
       list.value.warehouses.isNotEmpty || stock.value.products.isNotEmpty;
@@ -117,8 +140,11 @@ class WarehouseController extends GetxController {
           AppLog.d('warehouse list fetch failed: $message');
 
           if (!hasAnything) {
-            errorMessage.value =
-                failureMessage(reason, message, 'warehouses_failed'.tr);
+            errorMessage.value = failureMessage(
+              reason,
+              message,
+              'warehouses_failed'.tr,
+            );
           }
         },
       );
@@ -158,8 +184,11 @@ class WarehouseController extends GetxController {
           AppLog.d('warehouse stock fetch failed: $message');
 
           if (!hasAnything) {
-            errorMessage.value =
-                failureMessage(reason, message, 'warehouse_stock_failed'.tr);
+            errorMessage.value = failureMessage(
+              reason,
+              message,
+              'warehouse_stock_failed'.tr,
+            );
           }
         },
       );
@@ -172,6 +201,128 @@ class WarehouseController extends GetxController {
     }
   }
 
+  /// SET how many of one product sit in one warehouse.
+  ///
+  /// **A `quantity` OF `0` IS SENT AS `0` AND IS A REAL OPERATION.** It clears
+  /// the allocation; the server answers `status: 1` and the row disappears from
+  /// the breakdown. A client that treated it as "nothing to send" would leave a
+  /// shelf claiming units it does not hold.
+  ///
+  /// Answers whether the write was ACCEPTED, so a sheet can close on true and
+  /// stay open with [writeMessage] showing on false.
+  Future<bool> allocate({
+    required int productId,
+    required int warehouseId,
+    required int quantity,
+    int variantId = 0,
+  }) => _write(
+    () => _repository.allocate(
+      productId: productId,
+      warehouseId: warehouseId,
+      quantity: quantity,
+      variantId: variantId,
+    ),
+    fallback: 'warehouse_allocate_failed'.tr,
+    confirmation: 'warehouse_allocate_done'.tr,
+  );
+
+  /// MOVE units from one of this store's warehouses to another.
+  ///
+  /// THE DEFAULT WAREHOUSE IS A LEGITIMATE SOURCE AND DESTINATION, unlike
+  /// [allocate] — its figure is the derived remainder, which a move changes on
+  /// its own and a stored figure would corrupt. The screen must therefore not
+  /// filter the default out of a move's pickers.
+  Future<bool> transfer({
+    required int productId,
+    required int fromWarehouseId,
+    required int toWarehouseId,
+    required int quantity,
+    int variantId = 0,
+  }) => _write(
+    () => _repository.transfer(
+      productId: productId,
+      fromWarehouseId: fromWarehouseId,
+      toWarehouseId: toWarehouseId,
+      quantity: quantity,
+      variantId: variantId,
+    ),
+    fallback: 'warehouse_transfer_failed'.tr,
+    confirmation: 'warehouse_transfer_done'.tr,
+  );
+
+  /// THE ONE WRITE PATH BOTH DOORS TAKE.
+  ///
+  /// Two methods calling one body rather than two bodies, for the reason the
+  /// server's own controller gives for sharing its gate: two places to handle a
+  /// refusal is two places for the handling to drift, and the HANDLING is what
+  /// the `status: 0`-on-HTTP-200 envelope makes easy to get wrong.
+  ///
+  /// **THE PAGE IS REPAINTED FROM THE WRITE'S OWN ANSWER AND NOT BY REFETCHING.**
+  /// The server sends the post-write figures precisely so the app need not ask
+  /// again; asking would spend a request and could answer a page that has since
+  /// moved.
+  Future<bool> _write(
+    Future<Result<Map<String, dynamic>>> Function() call, {
+    required String fallback,
+    required String confirmation,
+  }) async {
+    if (isSaving.value) return false;
+
+    isSaving.value = true;
+    writeMessage.value = '';
+    writeSuccess.value = '';
+
+    bool accepted = false;
+
+    try {
+      final response = await call();
+
+      response.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            /* THE SERVER'S SENTENCE, NOT A GENERIC ONE. Each refusal has its
+               own — the default warehouse is derived, the shelf would exceed
+               the total, that depot does not hold that many — and they send a
+               merchant to different places. */
+            writeMessage.value = apiMessage(data, fallback: fallback);
+
+            if (data['data'] is Map &&
+                (data['data'] as Map).containsKey('installed')) {
+              installed.value = (data['data'] as Map)['installed'] == true;
+            }
+
+            return;
+          }
+
+          final WarehouseWriteResult result = WarehouseWriteResult.fromJson(
+            data,
+          );
+
+          stock.value = stock.value.withWrite(result);
+          installed.value = result.installed;
+
+          /* THE SERVER'S OWN CONFIRMATION WHERE IT GAVE ONE. `ApiResponser`
+             puts a sentence on a success too, and printing ours over theirs
+             would mean a merchant reading one of two different confirmations
+             depending on which half of the stack was updated last. */
+          writeSuccess.value = apiMessage(data, fallback: confirmation);
+          accepted = true;
+        },
+        onFailure: (reason, message, errors) {
+          AppLog.d('warehouse write failed: $message');
+          writeMessage.value = failureMessage(reason, message, fallback);
+        },
+      );
+    } catch (e) {
+      AppLog.d('warehouse write threw: $e');
+      writeMessage.value = 'connection_failed'.tr;
+    }
+
+    isSaving.value = false;
+
+    return accepted;
+  }
+
   /// A `status: 0` body. THE REASON IS KEPT even when rows are already on
   /// screen: a merchant who pulls to refresh and is refused must be told why,
   /// and the rows they can see are the ones from before the refusal rather than
@@ -182,9 +333,9 @@ class WarehouseController extends GetxController {
     /* THE PAYLOAD'S OWN FLAG IS READ EVEN ON A REFUSAL, because "not installed"
        travels as one: the screen then explains the installation instead of
        offering a retry that cannot succeed. */
-    if (data['data'] is Map &&
-        (data['data'] as Map).containsKey('installed')) {
-      installed.value = '${(data['data'] as Map)['installed']}' == 'true' ||
+    if (data['data'] is Map && (data['data'] as Map).containsKey('installed')) {
+      installed.value =
+          '${(data['data'] as Map)['installed']}' == 'true' ||
           (data['data'] as Map)['installed'] == true;
     }
   }

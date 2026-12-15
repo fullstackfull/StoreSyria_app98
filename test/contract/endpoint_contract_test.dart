@@ -125,6 +125,8 @@ void main() {
     'stockHoldsUrl': '/stock-holds',
     'warehousesUrl': '/warehouses',
     'warehouseStockUrl': '/warehouses/stock',
+    'warehouseAllocateUrl': '/warehouses/stock/{product}',
+    'warehouseTransferUrl': '/warehouses/transfer/{product}',
     'customerSegmentTierUrl': '/customer-segments/{segment}/tier',
     'customerSegmentsUrl': '/customer-segments',
     'orderPickListUrl': '/orders/pick-list',
@@ -265,6 +267,8 @@ void main() {
     'stockHoldsUrl': API.stockHoldsUrl,
     'warehousesUrl': API.warehousesUrl,
     'warehouseStockUrl': API.warehouseStockUrl,
+    'warehouseAllocateUrl': API.warehouseAllocateUrl,
+    'warehouseTransferUrl': API.warehouseTransferUrl,
     'customerSegmentTierUrl': API.customerSegmentTierUrl,
     'customerSegmentsUrl': API.customerSegmentsUrl,
     'orderPickListUrl': API.orderPickListUrl,
@@ -929,21 +933,39 @@ void main() {
       // never which warehouse held it. The six `warehouse` matches that were in
       // `lib/` before this change were all order and pick-list files.
       //
-      // ONLY THE READS. `warehouses.allocate` and `.transfer` are not contracted
-      // here because repo A did not publish them: they rest on `lockForUpdate()`,
-      // which compiles to nothing on the SQLite its suites run against, so the
-      // concurrency guarantee a stock-MOVE door would rest on cannot be measured
-      // there. A constant for a route the server does not serve would redden
-      // `check-contract.php`, which is the gate working, not a reason to add one.
+      // **THIS PARAGRAPH SAID "ONLY THE READS" AND WAS SUPERSEDED THE SAME DAY**,
+      // on this reasoning: *"`warehouses.allocate` and `.transfer` are not
+      // contracted here because repo A did not publish them: they rest on
+      // `lockForUpdate()`, which compiles to nothing on the SQLite its suites run
+      // against, so the concurrency guarantee a stock-MOVE door would rest on
+      // cannot be measured there."* Every clause is true and the conclusion was
+      // not: the doors call mutators the web panel has used since `INV-001`, whose
+      // locks ARE measured on MariaDB by two harnesses that already existed in
+      // repo A. The last sentence of that paragraph still stands and is why this
+      // file moved in the same breath as the server: a constant for a route the
+      // server does not serve reddens `check-contract.php`.
+      //
+      // 103 -> 105 on 2026-12-15 [INV-001 / INV-003, the write half]:
+      //   warehouseAllocateUrl   /warehouses/stock/{product}      POST
+      //   warehouseTransferUrl   /warehouses/transfer/{product}   POST
+      //
+      // THE SERVER SIDE MOVES WITH THIS ONE TOO: flutter-endpoints.json 104 -> 106
+      // and server-api-routes.json 226 -> 228, so the pair again says a new SURFACE
+      // rather than a new caller of an old one.
+      //
+      // BOTH ARE PARAMETERISED, so the count of parameterised constants goes 2 -> 4.
+      // `{product}` is a PATH segment, which `ContractChecker` does see -- unlike
+      // `?page=` and `?product_id=`, which is why the two READ doors did not move
+      // that count and these two do.
       //
       // NEITHER IS PARAMETERISED, so the count of parameterised constants stays at
       // two. `/warehouses/stock` takes `?page=` and `?product_id=` as QUERY values
       // and `ContractChecker` never sees a query string, which is why the
       // pagination contract lives in repo A's Inv001WarehouseApiContractTest and
       // the composition is asserted further down this file instead.
-      expect(expectedEndpoints.length, 103);
+      expect(expectedEndpoints.length, 105);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 103);
+      expect((published['endpoints'] as Map).length, 105);
       expect((published['fragments'] as Map).length, 19);
     });
   });

@@ -1311,4 +1311,26 @@ const Map<String, String> ar = {
   "show_more_products": "عرض المزيد من المنتجات",
   "warehouses_failed": "تعذّر تحميل مستودعاتك.",
   "warehouse_stock_failed": "تعذّر تحميل أرقام المستودعات.",
+  // `INV-001` / `INV-003` — مفردات أبواب الكتابة. الترجمة مكتوبة ولم يراجعها
+  // ناطق أصلي بعد، كما هو حال بقية مفاتيح المستودعات في هذا الملف.
+  "set_stock_here": "تحديد المخزون",
+  "move_stock": "نقل المخزون",
+  "set_stock_at_a_warehouse": "تحديد المخزون في مستودع",
+  "move_stock_between_warehouses": "نقل المخزون بين المستودعات",
+  "which_warehouse": "أي مستودع",
+  "move_from": "النقل من",
+  "move_to": "النقل إلى",
+  "which_variant": "أي خيار",
+  "the_product_itself": "المنتج نفسه",
+  "default_holds_the_remainder":
+      "المستودع الافتراضي يحتفظ بما تبقّى، لذلك لا يمكن تحديد رقمه يدويًا. ويمكنك مع ذلك نقل المخزون منه.",
+  "zero_clears_this_shelf": "أدخل 0 لعدم تسجيل أي وحدات في هذا المستودع.",
+  "warehouse_allocate_done": "تم حفظ موضع هذه الوحدات.",
+  "warehouse_transfer_done": "تم نقل هذه الوحدات.",
+  "warehouse_allocate_failed": "تعذّر حفظ هذا الرقم.",
+  "warehouse_transfer_failed": "تعذّر نقل هذه الوحدات.",
+  "enter_a_whole_number": "أدخل رقمًا صحيحًا.",
+  "pick_two_different_warehouses": "اختر مستودعين مختلفين.",
+  "no_warehouse_to_set":
+      "لديك مستودع افتراضي فقط، لذلك لا يوجد رقم يمكن تحديده يدويًا بعد.",
 };
