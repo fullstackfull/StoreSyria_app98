@@ -1361,4 +1361,36 @@ const Map<String, String> en = {
   "for_orders": "For orders",
   "may_not_be_on_the_shelf": "Some units may not be on the shelf",
   "pick_list_failed": "The pick list could not be loaded.",
+  // `INV-001` / `INV-002` — THE WAREHOUSE SCREEN. Read only: it answers *where
+  // is it*, the question the building the merchant is standing in asks. The
+  // allocation and transfer writes stay on the web panel with `INV-003`'s own
+  // refusal set.
+  "warehouses": "Warehouses",
+  "your_warehouses": "Your warehouses",
+  // SAID OUT LOUD because the order is not decorative: the sourcing engine walks
+  // the list in exactly this order, so the first active warehouse holding units
+  // is the one a sale is taken from.
+  "warehouses_are_walked_in_order": "Stock is taken from these in order, top first.",
+  // THE WEB SCREEN'S OWN SENTENCE, so the browser and the app do not describe one
+  // state in two ways.
+  "no_warehouses_yet": "You have no warehouses yet, so all of your stock is simply in stock.",
+  "warehouses_not_installed":
+      "Warehouses are not available on this installation yet. Ask your administrator to enable them.",
+  "where_the_units_are": "Where the units are",
+  "default_warehouse": "Default",
+  "warehouse_inactive": "Not in use",
+  "nothing_recorded_here": "Nothing is recorded against a warehouse yet.",
+  // A VARIANT SELLS FROM ITS OWN STOCK and the screen says so, rather than
+  // leaving a merchant to read the product's figures as the variant's.
+  "variants_hold_their_own_stock": "Each variant holds its own stock.",
+  // THE PARTS DO NOT ADD UP TO THE WHOLE, which is a real state and not a bug in
+  // the screen: the total is authoritative and the warehouse figures are
+  // bookkeeping, so they can drift until a merchant saves them again.
+  "warehouse_figures_disagree":
+      "These warehouse figures do not add up to the total yet. The total is the one stock sells from.",
+  // RECORDED AND SELLABLE DIFFER ONLY WHERE A WAREHOUSE IS OVER-COMMITTED.
+  "sellable_now": "sellable",
+  "show_more_products": "Show more products",
+  "warehouses_failed": "Your warehouses could not be loaded.",
+  "warehouse_stock_failed": "The warehouse figures could not be loaded.",
 };

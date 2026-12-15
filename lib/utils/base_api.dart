@@ -92,6 +92,32 @@ class API {
   // is a POST, and a state-changing GET is refused outright by its own inventory test.
   static String stockHoldReleaseUrl = '/stock-holds/{hold}/release';
 
+  // `INV-001` / `INV-002` — WHERE THE UNITS ARE. The web panel has shipped
+  // `warehouses`, `warehouses/stock`, allocation and transfer since `INV-001`;
+  // `api/admin` had NO warehouse door at all, so this app could show what was
+  // reserved and what was being picked but not which warehouse holds what. These
+  // are the two READ doors, mirroring the two web SCREENS one for one.
+  //
+  // GATED ON `Manage Products`, the same seeded name the web twin asks for and
+  // the same one `stock-holds` reads with — no new permission is introduced, and
+  // a name absent from `Utility::addNewData()` would be a row nobody holds, so
+  // the feature would ship refused for everybody.
+  //
+  // **THE DIMENSION MAY NOT BE INSTALLED.** Its migration is
+  // development-and-test only until an owner runs it, so both doors can answer
+  // `status: 0` with the installation's own sentence on a perfectly healthy
+  // server. That is a STATE and not a permission refusal, and the screen says so
+  // rather than rendering an empty list — an empty list would tell a merchant
+  // they have no warehouses.
+  static String warehousesUrl = '/warehouses';
+
+  // SEPARATE FROM THE LIST AND NOT A QUERY FLAG ON IT, because the two answer
+  // different questions and cost different amounts: the list is one cheap row
+  // set, the breakdown asks the service for one breakdown per product and is
+  // paginated for that reason. The server declares no `GET warehouses/{id}`, so
+  // `stock` cannot be read as an id.
+  static String warehouseStockUrl = '/warehouses/stock';
+
   static String orderListUrl = '/orderlist';
   static String couponListUrl = '/couponlist';
   static String shippingListUrl = '/shippinglist';

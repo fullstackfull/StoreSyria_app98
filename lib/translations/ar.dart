@@ -1293,4 +1293,22 @@ const Map<String, String> ar = {
   "for_orders": "لطلبات",
   "may_not_be_on_the_shelf": "قد لا تكون كل الوحدات على الرف",
   "pick_list_failed": "تعذّر تحميل قائمة التجهيز.",
+  // `INV-001` / `INV-002` — شاشة المستودعات، قراءة فقط.
+  "warehouses": "المستودعات",
+  "your_warehouses": "مستودعاتك",
+  "warehouses_are_walked_in_order": "يُسحب المخزون من هذه المستودعات بالترتيب، من الأعلى أولاً.",
+  "no_warehouses_yet": "لا توجد لديك مستودعات بعد، لذا فإن كل مخزونك متاح كما هو.",
+  "warehouses_not_installed":
+      "المستودعات غير متاحة في هذا التثبيت بعد. اطلب من المسؤول تفعيلها.",
+  "where_the_units_are": "أين توجد الوحدات",
+  "default_warehouse": "الافتراضي",
+  "warehouse_inactive": "غير مستخدم",
+  "nothing_recorded_here": "لم يُسجَّل شيء في أي مستودع بعد.",
+  "variants_hold_their_own_stock": "كل خيار يحتفظ بمخزونه الخاص.",
+  "warehouse_figures_disagree":
+      "أرقام المستودعات هذه لا تساوي الإجمالي بعد. الإجمالي هو ما يُباع منه المخزون.",
+  "sellable_now": "قابل للبيع",
+  "show_more_products": "عرض المزيد من المنتجات",
+  "warehouses_failed": "تعذّر تحميل مستودعاتك.",
+  "warehouse_stock_failed": "تعذّر تحميل أرقام المستودعات.",
 };

@@ -123,6 +123,8 @@ void main() {
     'addProductLabelUrl': '/addproductlable',
     'stockHoldReleaseUrl': '/stock-holds/{hold}/release',
     'stockHoldsUrl': '/stock-holds',
+    'warehousesUrl': '/warehouses',
+    'warehouseStockUrl': '/warehouses/stock',
     'customerSegmentTierUrl': '/customer-segments/{segment}/tier',
     'customerSegmentsUrl': '/customer-segments',
     'orderPickListUrl': '/orders/pick-list',
@@ -261,6 +263,8 @@ void main() {
     'addProductLabelUrl': API.addProductLabelUrl,
     'stockHoldReleaseUrl': API.stockHoldReleaseUrl,
     'stockHoldsUrl': API.stockHoldsUrl,
+    'warehousesUrl': API.warehousesUrl,
+    'warehouseStockUrl': API.warehouseStockUrl,
     'customerSegmentTierUrl': API.customerSegmentTierUrl,
     'customerSegmentsUrl': API.customerSegmentsUrl,
     'orderPickListUrl': API.orderPickListUrl,
@@ -907,9 +911,39 @@ void main() {
       // Repo A's flutter-endpoints.json regeneration and the pins in
       // FlutterEndpointManifestTest are carried in the commit that pairs with
       // this one, not left to the integrator.
-      expect(expectedEndpoints.length, 101);
+      //
+      // 101 -> 103 on 2026-12-15 [INV-001 / INV-002, repo A's P04-P4-02 gap (b)]:
+      //   warehousesUrl       /warehouses         GET
+      //   warehouseStockUrl   /warehouses/stock   GET
+      //
+      // THE SERVER SIDE MOVES WITH THIS ONE: repo A declared both routes in the
+      // paired commit, so flutter-endpoints.json goes 102 -> 104 and
+      // server-api-routes.json 224 -> 226. Every delta before the segment/pick-list
+      // one was a client reaching a door that already existed; this is the second
+      // where the route did not exist, and the pair of counts is what says which
+      // kind of change a delta was.
+      //
+      // WHY THIS APP NEEDED THEM. The merchant web panel has shipped warehouse
+      // screens since Phase 04; `api/admin` had NO warehouse route at all, so a
+      // merchant holding only this app could read a product's total stock and
+      // never which warehouse held it. The six `warehouse` matches that were in
+      // `lib/` before this change were all order and pick-list files.
+      //
+      // ONLY THE READS. `warehouses.allocate` and `.transfer` are not contracted
+      // here because repo A did not publish them: they rest on `lockForUpdate()`,
+      // which compiles to nothing on the SQLite its suites run against, so the
+      // concurrency guarantee a stock-MOVE door would rest on cannot be measured
+      // there. A constant for a route the server does not serve would redden
+      // `check-contract.php`, which is the gate working, not a reason to add one.
+      //
+      // NEITHER IS PARAMETERISED, so the count of parameterised constants stays at
+      // two. `/warehouses/stock` takes `?page=` and `?product_id=` as QUERY values
+      // and `ContractChecker` never sees a query string, which is why the
+      // pagination contract lives in repo A's Inv001WarehouseApiContractTest and
+      // the composition is asserted further down this file instead.
+      expect(expectedEndpoints.length, 103);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 101);
+      expect((published['endpoints'] as Map).length, 103);
       expect((published['fragments'] as Map).length, 19);
     });
   });

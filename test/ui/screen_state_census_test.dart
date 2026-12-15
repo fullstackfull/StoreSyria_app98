@@ -118,6 +118,13 @@ const Map<String, ScreenKind> kScreenKinds = {
   // list had been replaced. It now renders `EmptyState` when the whole ledger is empty and keeps
   // the note only for a section with content below it.
   'stock_screen/stock_hold_screen.dart': ScreenKind.collection,
+  // `INV-001` / `INV-002` — the warehouse screen, read only. A collection: it
+  // lists warehouses and then a paginated breakdown, and it owns all three
+  // states. The third is worth naming because it has a FOURTH of its own: the
+  // dimension may not be installed on this server at all, which is neither an
+  // error nor an empty list, and the screen says so in the installation's own
+  // sentence rather than offering a retry that cannot succeed.
+  'stock_screen/warehouse_screen.dart': ScreenKind.collection,
 
   // `MKT-005`/`GAP-191`'s membership tiers (2026-12-13). A collection: the store's customer
   // segments, each with what its tier shows a shopper. With no segments it IS the blank page this
@@ -373,7 +380,9 @@ void main() {
         // 36 -> 38 on 2026-12-13: `MKT-005`/`GAP-191`'s membership tiers and `ORD-008`'s warehouse
         // wave, both collections, both classified above. Two parity items that needed a NEW SERVER
         // ROUTE, which is why they arrive after the rest of the Flutter work rather than with it.
-        38,
+        // 38 -> 39 on 2026-12-15: `INV-001`/`INV-002`'s warehouse screen, the third parity item of
+        // the same shape -- a shipped web surface with no `api/admin` door and no screen here.
+        39,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

@@ -10,6 +10,7 @@ import 'package:store_go_app/utils/prefer.dart';
 import 'package:store_go_app/view/screen/product_screen/add_new_product_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/product_widget.dart';
 import 'package:store_go_app/view/screen/stock_screen/stock_hold_screen.dart';
+import 'package:store_go_app/view/screen/stock_screen/warehouse_screen.dart';
 import 'package:store_go_app/view/widget/app_dialog.dart';
 import 'package:store_go_app/view/widget/common_space_divider_widget.dart';
 import 'package:store_go_app/view/widget/error_empty_state.dart';
@@ -637,6 +638,54 @@ class _ProductsScreenState extends State<ProductsScreen> with AutomaticKeepAlive
                               ),
                               child: Icon(
                                 Icons.lock_outline,
+                                color: isDark
+                                    ? Colors.grey.shade400
+                                    : AppColor.cFont,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // `INV-001` / `INV-002` — WHERE THE UNITS ARE, beside what is
+                    // RESERVED. The two answer different questions and the web panel has
+                    // always had both: `stock-holds` says how many units are promised,
+                    // `warehouses` says which building they are in. Same read permission,
+                    // same `Semantics` + opaque `GestureDetector` over a
+                    // `kMinInteractiveDimension` box with a 44dp circle inside it, which is
+                    // the shape `androidTapTargetGuideline` already accepts on this screen.
+                    //
+                    // STORE-WIDE AND NOT PER PRODUCT, because the breakdown screen is
+                    // paginated over the catalogue: a merchant walking a warehouse wants the
+                    // shelf, not one SKU. The per-product form of the same screen exists and
+                    // takes `productId`.
+                    horizontalSpace(10.w),
+                    Semantics(
+                      button: true,
+                      label: 'warehouses'.tr,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => Get.to(() => const WarehouseScreen()),
+                        child: SizedBox(
+                          height: kMinInteractiveDimension,
+                          width: kMinInteractiveDimension,
+                          child: Center(
+                            child: Container(
+                              height: 44.h,
+                              width: 44.h,
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? DarkThemeColor.cCardBackground
+                                    : AppColor.cWhite,
+                                borderRadius: BorderRadius.circular(22.r),
+                                border: Border.all(
+                                  color: isDark
+                                      ? DarkThemeColor.cBorder
+                                      : AppColor.cBorder.withValues(alpha: .5),
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.warehouse_outlined,
                                 color: isDark
                                     ? Colors.grey.shade400
                                     : AppColor.cFont,

@@ -136,6 +136,15 @@ const List<String> coveredUiFiles = <String>[
     // told the list was replaced rather than hearing the surface go quiet.
     'lib/view/screen/marketing_screen/membership_tier_screen.dart',
     'lib/view/screen/order_screen/order_pick_list_screen.dart',
+    // `INV-001`/`INV-002` (2026-12-15). The warehouse screen. COVERED: the app-bar title and both
+    // section headings are `Semantics(header: true)`, the "show more" control is a labelled
+    // `Semantics(button: true)` over a 44dp box, and the not-installed notice is a `liveRegion` so a
+    // reader is TOLD the installation has no warehouses rather than hearing an empty list. Each
+    // allocation row carries ONE composed `Semantics(label:)` over an `ExcludeSemantics` subtree,
+    // which is the decision worth recording: a row is an icon, a name and two numbers, and read out
+    // piecemeal a screen reader says "12" with no idea which warehouse or whether it is the
+    // recorded or the sellable figure. The deficit also carries a WORD and not only red (WCAG 1.4.1).
+    'lib/view/screen/stock_screen/warehouse_screen.dart',
     // `INV-002` MOVED THIS FILE OUT OF THE RESIDUE LIST, and the note below about its twelve
     // icons still holds: what remains there is a judgement about which of its images are content.
     // It now carries one marker of its own -- `Semantics(button: true, label: 'reserved_stock')`

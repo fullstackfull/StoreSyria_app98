@@ -105,7 +105,9 @@
     "viewOrderUrl": "/vieworder",
     "viewProductUrl": "/viewproduct",
     "viewUsedCouponUrl": "/view-used-coupon",
-    "walletUrl": "/wallet/transactions"
+    "walletUrl": "/wallet/transactions",
+    "warehouseStockUrl": "/warehouses/stock",
+    "warehousesUrl": "/warehouses"
   },
   "fragments": {
     "andFromDateUrl": "&from_date=",
