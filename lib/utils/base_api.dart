@@ -140,11 +140,44 @@ class API {
   // between them, so a failure in the middle leaves the units in neither place.
   //
   // **NEITHER CHANGES HOW MANY UNITS EXIST.** Both preserve the product's own
-  // stock figure by construction; a stocktake and an adjustment would not, which
-  // is why those are not here and are not this app's to add.
+  // stock figure by construction.
+  //
+  // THE SENTENCE AFTER THAT READ *"a stocktake and an adjustment would not,
+  // which is why those are not here and are not this app's to add"* UNTIL
+  // 2026-12-15. It was true of the SCOPE and never of the engineering, and it is
+  // superseded rather than refuted: the owner authorised stocktake and adjustment
+  // on both surfaces that day, *"using the existing warehouse business rules,
+  // permissions and audit history"*. The three URIs are declared below.
   static String warehouseAllocateUrl = '/warehouses/stock/{product}';
 
   static String warehouseTransferUrl = '/warehouses/transfer/{product}';
+
+  // `INV-003` — THE STOCKTAKE AND THE ADJUSTMENT, 2026-12-15. «حركات مخزنية وجرد
+  // وتحويلات وتسويات» names four things; the movements are recorded on every
+  // order path and the transfer went up with the warehouse doors above, and these
+  // are the other two. The web panel has had the screen since 2026-12-06 while
+  // `api/admin` declared no stocktake route at all, so a merchant who counted a
+  // shelf could record it only from a desktop browser.
+  //
+  // **THESE DO CHANGE HOW MANY UNITS EXIST**, which is exactly what the two above
+  // do not, and is why they needed the owner's word rather than a lane's. They
+  // introduce no rule: the server calls `ProductStockService`'s own primitives,
+  // asks the web screen's own gate, and writes the same `stock_corrections`
+  // history the browser writes.
+  //
+  // THE WEB TWIN'S URIs, ONE FOR ONE (`routes/web.php`'s `stocktake` block), so a
+  // merchant and a support engineer read one operation with one name on both
+  // surfaces. `count` and `adjust` are separate URIs and not one door with a
+  // mode, because a log line should say which operation was performed.
+  //
+  // THE READ AND THE WRITES ASK DIFFERENT PERMISSION NAMES — `Manage Products`
+  // to look, `Edit Products` to move — which no URL can express, so the read
+  // answers `may_write` and the screen hides a form it would be refused.
+  static String stocktakeUrl = '/stocktake';
+
+  static String stocktakeCountUrl = '/stocktake/count';
+
+  static String stocktakeAdjustUrl = '/stocktake/adjust';
 
   static String orderListUrl = '/orderlist';
   static String couponListUrl = '/couponlist';

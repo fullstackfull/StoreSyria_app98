@@ -21,6 +21,7 @@ import '../../widget/app_dialog.dart';
 import 'package:store_go_app/core/permissions/merchant_permissions.dart';
 import 'package:store_go_app/core/stock/stock_state.dart';
 import 'package:store_go_app/view/screen/stock_screen/stock_hold_screen.dart';
+import 'package:store_go_app/view/screen/stock_screen/stocktake_screen.dart';
 import 'package:store_go_app/utils/constant.dart';
 import 'package:store_go_app/utils/prefer.dart';
 import 'package:store_go_app/view/widget/common_snak_bar_widget.dart';
@@ -477,6 +478,50 @@ class _ProductDetailScreenState
                       primaryTextColor: primaryTextColor,
                       secondaryTextColor: secondaryTextColor,
                       leadingIcon: Icons.lock_outline,
+                    ),
+                  ),
+                ),
+              ),
+
+              _thinDivider(borderColor),
+
+              /// `INV-003` -- COUNT THIS SHELF, beside the figure a count corrects.
+              ///
+              /// THE TWO ROWS ABOVE ANSWER *how many are recorded* and *how many are promised
+              /// out*. Neither can be CHANGED from anywhere in this app: until the admin API grew
+              /// `stocktake`, `stocktake/count` and `stocktake/adjust`, a merchant who counted a
+              /// shelf and found the figure wrong had to open a desktop browser to correct it --
+              /// and a stock figure nobody can correct from the device they are holding while
+              /// standing at the shelf is the figure that stays wrong.
+              ///
+              /// GATED ON `manageProducts`, WHICH IS THE *READ* HALF OF THE SERVER'S PAIR. The
+              /// write half is `Edit Products`, and this app does not test it here on purpose:
+              /// the server answers `may_write` for the principal it authenticated, and the screen
+              /// shows the figures with the forms withheld and SAYS so. Gating the ENTRY on the
+              /// write permission would hide the figures from a merchant entitled to read them,
+              /// and gating the FORMS on a local permission list would hide them from a platform
+              /// operator and from a tenant owner holding no Laratrust role -- both of whom the
+              /// server's own gate admits.
+              Semantics(
+                button: true,
+                label: 'count_the_shelf'.tr,
+                child: InkWell(
+                  onTap: () => Get.to(
+                    () => StocktakeScreen(
+                      productId: product.id,
+                      productName: product.name ?? '',
+                    ),
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: kMinInteractiveDimension,
+                    ),
+                    child: _infoRow(
+                      label: 'count_the_shelf'.tr,
+                      value: 'view'.tr,
+                      primaryTextColor: primaryTextColor,
+                      secondaryTextColor: secondaryTextColor,
+                      leadingIcon: Icons.checklist,
                     ),
                   ),
                 ),

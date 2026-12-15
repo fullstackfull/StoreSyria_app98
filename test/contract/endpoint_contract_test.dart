@@ -127,6 +127,9 @@ void main() {
     'warehouseStockUrl': '/warehouses/stock',
     'warehouseAllocateUrl': '/warehouses/stock/{product}',
     'warehouseTransferUrl': '/warehouses/transfer/{product}',
+    'stocktakeUrl': '/stocktake',
+    'stocktakeCountUrl': '/stocktake/count',
+    'stocktakeAdjustUrl': '/stocktake/adjust',
     'customerSegmentTierUrl': '/customer-segments/{segment}/tier',
     'customerSegmentsUrl': '/customer-segments',
     'orderPickListUrl': '/orders/pick-list',
@@ -269,6 +272,9 @@ void main() {
     'warehouseStockUrl': API.warehouseStockUrl,
     'warehouseAllocateUrl': API.warehouseAllocateUrl,
     'warehouseTransferUrl': API.warehouseTransferUrl,
+    'stocktakeUrl': API.stocktakeUrl,
+    'stocktakeCountUrl': API.stocktakeCountUrl,
+    'stocktakeAdjustUrl': API.stocktakeAdjustUrl,
     'customerSegmentTierUrl': API.customerSegmentTierUrl,
     'customerSegmentsUrl': API.customerSegmentsUrl,
     'orderPickListUrl': API.orderPickListUrl,
@@ -963,9 +969,39 @@ void main() {
       // and `ContractChecker` never sees a query string, which is why the
       // pagination contract lives in repo A's Inv001WarehouseApiContractTest and
       // the composition is asserted further down this file instead.
-      expect(expectedEndpoints.length, 105);
+      //
+      // 105 -> 108 on 2026-12-15 [INV-003, stocktake and adjustment]:
+      //   stocktakeUrl         /stocktake          GET
+      //   stocktakeCountUrl    /stocktake/count    POST
+      //   stocktakeAdjustUrl   /stocktake/adjust   POST
+      //
+      // THE SERVER SIDE MOVES WITH THIS ONE: flutter-endpoints.json 106 -> 109 and
+      // server-api-routes.json 228 -> 231, so the pair again says a NEW SURFACE
+      // rather than a new caller of an old one.
+      //
+      // AND THE SURFACE IS OLDER THAN THE DOORS. The merchant web panel has had
+      // `stocktake`, `stocktake/count` and `stocktake/adjust` since 2026-12-06 --
+      // `StocktakeController`, its three routes and its own Blade views -- while
+      // `api/admin` declared no stocktake route at all. A merchant holding only
+      // this app could read a stock figure and had no way to correct it from the
+      // device they were holding while standing at the shelf; the whole gap was
+      // the admin door and this app's screen, which is what `INV-003` names:
+      // «حركات مخزنية وجرد وتحويلات وتسويات».
+      //
+      // NONE OF THE THREE IS PARAMETERISED, so the count of parameterised
+      // constants stays at FOUR. The product and the variant travel in the POST
+      // BODY and the store in a QUERY value, and `ContractChecker` sees neither --
+      // which is why the body's own shape is pinned in repo A's
+      // Inv003StocktakeApiContractTest rather than here.
+      //
+      // `WarehouseApiController`'s docblock said a stocktake door was an OWNER
+      // DECISION and this change does not refute it: the owner took it, on
+      // 2026-12-15. The note there is marked superseded rather than deleted,
+      // because the reasoning was sound when it was written and a reader who
+      // finds the route needs to know which it was.
+      expect(expectedEndpoints.length, 108);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 105);
+      expect((published['endpoints'] as Map).length, 108);
       expect((published['fragments'] as Map).length, 19);
     });
   });

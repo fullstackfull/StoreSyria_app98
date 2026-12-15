@@ -695,6 +695,32 @@ class _ProductsScreenState extends State<ProductsScreen> with AutomaticKeepAlive
                         ),
                       ),
                     ),
+                    // `INV-003` — COUNT THE SHELF IS **NOT** A FOURTH CONTROL HERE, AND THAT IS
+                    // A MEASUREMENT RATHER THAN A PREFERENCE.
+                    //
+                    // It was written as one first. This Row is `Expanded(SearchRowWidget)` plus
+                    // `kMinInteractiveDimension` boxes and 10dp gaps inside `horizontal: 20.w`
+                    // padding, and `Expanded` cannot overflow -- it simply takes what is left --
+                    // so nothing fails and the row looks fine in a screenshot of a wide phone.
+                    // What it costs is the search field, measured on the mounted screen with four
+                    // controls:
+                    //
+                    //     375dp surface -> field 99.7dp
+                    //     360dp surface -> field 88.0dp   (the app's OWN ScreenUtil design width)
+                    //     320dp surface -> field 56.9dp
+                    //
+                    // 56.9dp is the search icon and nothing else, and 88dp is the figure on the
+                    // width this app is designed against. So the fourth control was removed and
+                    // the store-wide stocktake is reached from `WarehouseScreen`'s app bar, where
+                    // there is room for a NAMED action instead of a fourth unlabelled circle; the
+                    // PER-PRODUCT entry is on `product_detail_screen`, beside the figure a count
+                    // corrects, which is where a merchant standing at the shelf is looking.
+                    //
+                    // `test/ui/catalogue_control_row_width_test.dart` holds those three numbers and
+                    // fails if the field narrows again, so a fifth -- or this fourth -- cannot
+                    // arrive silently. The drawer was the other candidate and is genuinely closed:
+                    // `MyDrawerController.drawerItem` keys every entry to a `DefaultImages` PNG
+                    // and a named route, so an entry there needs an asset that does not exist.
                   ],
                 ],
               ),

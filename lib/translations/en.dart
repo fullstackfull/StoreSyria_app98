@@ -1428,4 +1428,56 @@ const Map<String, String> en = {
   "pick_two_different_warehouses": "Pick two different warehouses.",
   "no_warehouse_to_set":
       "You have only a default warehouse, so there is no figure to set by hand yet.",
+  // `INV-003` — THE STOCKTAKE VOCABULARY.
+  //
+  // THE FIVE `adjustment_*` LABELS ARE THE WEB PANEL'S OWN WORDS, COPIED RATHER THAN
+  // RE-WRITTEN. `resources/views/stocktake/partials/line.blade.php` prints exactly
+  // `Damaged`, `Lost or stolen`, `Found more than recorded`, `Put back on the shelf`
+  // and `Another reason`, and the Arabic beside them is the same file's `ar.json`
+  // entry verbatim. A merchant who counts a shelf in the browser and adjusts it on
+  // the phone must be choosing the same five reasons, because the TOKEN they send is
+  // the one `stock_corrections` records and a reader of that history reconciles the
+  // two surfaces by it. Inventing a sixth wording here would put two names on one
+  // audit row.
+  //
+  // `how_many_units`, `which_variant`, `the_product_itself`, `enter_a_whole_number`,
+  // `free_to_reserve`, `reserved_units`, `figures_disagree`, `cancel` and
+  // `show_more_products` ARE NOT REDECLARED -- they are already in this file from the
+  // warehouse doors, with the wording this screen wants.
+  "stocktake": "Stocktake",
+  "count_the_shelf": "Count the shelf",
+  "stocktake_subtitle":
+      "Record what you actually counted, or correct a figure and say why.",
+  "nothing_to_count": "There are no products to count yet.",
+  "stocktake_read_only":
+      "You can see these figures but not change them. Ask whoever manages your store for permission to edit products.",
+  "stocktake_history_not_recorded":
+      "Counts will be applied, but this store is not keeping a history of them yet.",
+  "sells_from_its_options":
+      "This product sells from its options, so count each option below.",
+  "recorded_now": "Recorded now",
+  "count_stock": "Count",
+  "adjust_stock": "Adjust",
+  "record_a_count": "Record a count",
+  "adjust_the_figure": "Adjust the figure",
+  "how_many_did_you_count": "How many did you count",
+  "save_the_count": "Save the count",
+  "add_or_remove": "Add or remove",
+  "add_units": "Add",
+  "remove_units": "Remove",
+  "why_the_figure_is_changing": "Why the figure is changing",
+  "choose_a_reason": "Choose a reason",
+  "no_reason_to_adjust": "Choose why the figure is changing.",
+  "zero_is_an_empty_shelf": "Enter 0 if the shelf is empty.",
+  "say_how_many_units_to_adjust": "Enter how many units to add or remove.",
+  "adjustment_damaged": "Damaged",
+  "adjustment_lost": "Lost or stolen",
+  "adjustment_found": "Found more than recorded",
+  "adjustment_returned": "Put back on the shelf",
+  "adjustment_other": "Another reason",
+  "stocktake_failed": "Those figures could not be loaded.",
+  "stocktake_count_failed": "That count could not be saved.",
+  "stocktake_count_done": "Saved that count.",
+  "stocktake_adjust_failed": "That figure could not be adjusted.",
+  "stocktake_adjust_done": "Adjusted that figure.",
 };

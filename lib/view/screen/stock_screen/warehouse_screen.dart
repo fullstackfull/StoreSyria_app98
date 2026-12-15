@@ -6,16 +6,27 @@ import 'package:store_go_app/core/model/warehouse_model.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/text_style.dart';
 import 'package:store_go_app/view/widget/error_empty_state.dart';
+import 'package:store_go_app/view/screen/stock_screen/stocktake_screen.dart';
 import 'package:store_go_app/view/widget/warehouse_write_sheet.dart';
 import '../../new_widgets/shimmer.dart';
 
 /// `INV-001` / `INV-002` — WHERE THE UNITS ARE, ON A PHONE.
 ///
 /// The web panel has had `warehouses` and `warehouses/stock` since `INV-001`.
-/// This is their twin, and it is deliberately READ ONLY: it answers *where is
-/// it*, which is the question the building a merchant is standing in asks. The
-/// allocation and transfer writes stay on the web panel, where `INV-003`'s own
-/// refusal set and the two MySQL concurrency harnesses live.
+/// This is their twin: it answers *where is it*, which is the question the
+/// building a merchant is standing in asks, and it SETS and MOVES figures too.
+///
+/// **THIS PARAGRAPH READ *"it is deliberately READ ONLY … the allocation and
+/// transfer writes stay on the web panel, where `INV-003`'s own refusal set and
+/// the two MySQL concurrency harnesses live"* UNTIL 2026-12-15**, and it was
+/// already false when a later commit the same day added [WarehouseWriteSheet],
+/// which this file imports and [_openWriteSheet] opens. It is kept because the
+/// correction is only legible beside it and because of what the stale half was:
+/// not an out-of-date fact but a RETRACTED ARGUMENT — the two harnesses it named
+/// as the reason to withhold the writes already existed and had been re-run on
+/// MariaDB 10.11.14 before the doors shipped, and a write door implements no
+/// concurrency of its own, calling the same mutators the browser has called
+/// since `INV-001`.
 ///
 /// THREE STATES BEFORE ANY ROW, and they are three different facts:
 ///
@@ -193,6 +204,42 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
           overflow: TextOverflow.ellipsis,
         ),
       ),
+      actions: <Widget>[
+        /// `INV-003` — THE STORE-WIDE STOCKTAKE, REACHED FROM THE OTHER STORE-WIDE STOCK SCREEN.
+        ///
+        /// **IT WAS WRITTEN AS A FOURTH CIRCLE IN THE CATALOGUE ROW FIRST AND MEASURED OUT OF IT.**
+        /// That row is `Expanded(search)` plus `kMinInteractiveDimension` controls, and `Expanded`
+        /// cannot overflow — it just takes what is left — so a fourth control fails nothing and
+        /// quietly eats the search field: measured on the mounted screen, 99.7dp at 375, **88.0dp
+        /// at the app's own 360 ScreenUtil design width**, and 56.9dp at 320, which is the search
+        /// icon and nothing else. `products_screen.dart` records the three figures beside the
+        /// decision and `test/ui/catalogue_control_row_width_test.dart` fails if they narrow again.
+        ///
+        /// **HERE IS WHERE IT BELONGS ANYWAY, and not only because there is room.** This screen and
+        /// the stocktake screen answer the two halves of one question about the same paginated
+        /// catalogue — *which building the units are in* and *how many are really there* — and a
+        /// merchant who has opened the stock area to look at figures is the merchant who wants to
+        /// correct one. The PER-PRODUCT entry is somewhere else on purpose: `product_detail_screen`,
+        /// beside the `product_stock` row a count corrects, which is what somebody standing at a
+        /// shelf with one product in their hand is actually looking at.
+        ///
+        /// **NAMED, NOT ICON-ONLY-AND-SILENT.** `Semantics(button: true, label: ...)` with a
+        /// `tooltip` of the same words: an `IconButton` in an app bar is the shape this app's own
+        /// `icon_button_names_test` census exists for, and the catalogue row's filter control
+        /// shipped with no accessible name at all until `P2.5-A11Y` measured it.
+        Semantics(
+          button: true,
+          label: 'count_the_shelf'.tr,
+          child: IconButton(
+            tooltip: 'count_the_shelf'.tr,
+            onPressed: () => Get.to(() => const StocktakeScreen()),
+            icon: Icon(
+              Icons.checklist,
+              color: isDark ? DarkThemeColor.cText : AppColor.cText,
+            ),
+          ),
+        ),
+      ],
     );
   }
 

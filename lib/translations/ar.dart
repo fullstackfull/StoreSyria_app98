@@ -1333,4 +1333,42 @@ const Map<String, String> ar = {
   "pick_two_different_warehouses": "اختر مستودعين مختلفين.",
   "no_warehouse_to_set":
       "لديك مستودع افتراضي فقط، لذلك لا يوجد رقم يمكن تحديده يدويًا بعد.",
+  // `INV-003` — مفردات الجرد. أسباب التسوية الخمسة منقولة حرفيًا من
+  // `resources/lang/ar.json` في لوحة الويب، لأن الرمز المرسل إلى الخادم هو نفسه
+  // الذي يُسجَّل في سجل التصحيحات، فلا يصحّ أن يحمل السبب الواحد اسمين. بقية
+  // الترجمة مكتوبة ولم يراجعها ناطق أصلي بعد، كما هو حال مفاتيح المستودعات.
+  "stocktake": "الجرد",
+  "count_the_shelf": "جرد الرفّ",
+  "stocktake_subtitle": "سجّل ما عددته فعلًا، أو صحّح الرقم مع ذكر السبب.",
+  "nothing_to_count": "لا توجد منتجات لجردها بعد.",
+  "stocktake_read_only":
+      "يمكنك الاطلاع على هذه الأرقام دون تغييرها. اطلب صلاحية تعديل المنتجات ممّن يدير متجرك.",
+  "stocktake_history_not_recorded":
+      "سيتم تطبيق عمليات الجرد، لكن هذا المتجر لا يحتفظ بسجل لها بعد.",
+  "sells_from_its_options": "يُباع هذا المنتج عبر خياراته، لذا اجرد كل خيار أدناه.",
+  "recorded_now": "المسجّل حاليًا",
+  "count_stock": "جرد",
+  "adjust_stock": "تسوية",
+  "record_a_count": "تسجيل عملية جرد",
+  "adjust_the_figure": "تسوية الرقم",
+  "how_many_did_you_count": "كم وحدة عددت",
+  "save_the_count": "حفظ الجرد",
+  "add_or_remove": "إضافة أو إزالة",
+  "add_units": "إضافة",
+  "remove_units": "إزالة",
+  "why_the_figure_is_changing": "سبب تغيّر الرقم",
+  "choose_a_reason": "اختر سببًا",
+  "no_reason_to_adjust": "اختر سبب تغيّر الرقم.",
+  "zero_is_an_empty_shelf": "أدخل 0 إذا كان الرفّ فارغًا.",
+  "say_how_many_units_to_adjust": "أدخل عدد القطع المطلوب إضافتها أو إزالتها.",
+  "adjustment_damaged": "تالف",
+  "adjustment_lost": "مفقود أو مسروق",
+  "adjustment_found": "وجدت أكثر من المسجّل",
+  "adjustment_returned": "أُعيد إلى الرفّ",
+  "adjustment_other": "سبب آخر",
+  "stocktake_failed": "تعذّر تحميل هذه الأرقام.",
+  "stocktake_count_failed": "تعذّر حفظ عملية الجرد.",
+  "stocktake_count_done": "تم حفظ عملية الجرد.",
+  "stocktake_adjust_failed": "تعذّر تسوية هذا الرقم.",
+  "stocktake_adjust_done": "تمت تسوية الرقم.",
 };

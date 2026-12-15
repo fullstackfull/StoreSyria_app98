@@ -130,6 +130,7 @@ const List<String> coveredUiFiles = <String>[
     // tooltip and the same string as its accessible name. The figures each carry a WORD as well
     // as a colour -- an over-promised line is named, not merely tinted red (WCAG 1.4.1).
     'lib/view/screen/stock_screen/stock_hold_screen.dart',
+    'lib/view/screen/stock_screen/stocktake_screen.dart',
     // `MKT-005`/`GAP-191` and `ORD-008` (2026-12-13). Both carry `Semantics(header: true)` on the
     // app-bar title and on every section heading, and both reach their loading, empty and error
     // states through the SHARED widgets -- `EmptyState` is a `liveRegion`, so a screen reader is
@@ -250,6 +251,7 @@ const List<String> coveredUiFiles = <String>[
     // modal sheet replaces the screen without replacing its app bar, and `liveRegion: true` on the
     // refusal notice, which is the only thing a blind merchant would otherwise have telling them a
     // save was refused rather than accepted -- the server's own sentence arrives there.
+    'lib/view/widget/stocktake_write_sheet.dart',
     'lib/view/widget/warehouse_write_sheet.dart',
 ];
 

@@ -125,6 +125,19 @@ const Map<String, ScreenKind> kScreenKinds = {
   // error nor an empty list, and the screen says so in the installation's own
   // sentence rather than offering a retry that cannot succeed.
   'stock_screen/warehouse_screen.dart': ScreenKind.collection,
+  // `INV-003` — the stocktake screen (2026-12-15), the first surface in this app that can CHANGE a
+  // stock figure. A collection: the catalogue, paginated, each line carrying what is recorded, what
+  // is free and what is held, with the two write forms reached from the rows.
+  //
+  // IT OWES ALL THREE STATES AND IT OWES A FOURTH AND A FIFTH, which is why it is worth naming here
+  // rather than filed beside its two siblings. The third is the empty catalogue. The fourth is
+  // `may_write: false` — a perfectly successful read by a principal holding `Manage Products` and
+  // not `Edit Products` — where the figures are shown and the forms withheld, and the screen SAYS
+  // which, because a merchant who cannot see why an action is missing concludes the app is broken.
+  // The fifth is `record_installed: false`: `stock_corrections` is absent on that installation, the
+  // counts still apply, and withholding the form over a missing audit table would be withholding a
+  // working feature. None of the three extra states is an error and none is an empty list.
+  'stock_screen/stocktake_screen.dart': ScreenKind.collection,
 
   // `MKT-005`/`GAP-191`'s membership tiers (2026-12-13). A collection: the store's customer
   // segments, each with what its tier shows a shopper. With no segments it IS the blank page this
@@ -382,7 +395,12 @@ void main() {
         // ROUTE, which is why they arrive after the rest of the Flutter work rather than with it.
         // 38 -> 39 on 2026-12-15: `INV-001`/`INV-002`'s warehouse screen, the third parity item of
         // the same shape -- a shipped web surface with no `api/admin` door and no screen here.
-        39,
+        // 39 -> 40 on 2026-12-15: `INV-003`'s stocktake screen, the FOURTH of that shape and the
+        // first that writes. The web panel has had `stocktake`, `stocktake/count` and
+        // `stocktake/adjust` since 2026-12-06 while `api/admin` declared no stocktake route at
+        // all, so a merchant could read a stock figure here and had to open a desktop browser to
+        // correct it.
+        40,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );
