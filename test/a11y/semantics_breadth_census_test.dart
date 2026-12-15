@@ -223,6 +223,13 @@ const List<String> coveredUiFiles = <String>[
     // The membership tier's detail sheet. `Semantics(header: true)` on its own heading and on the
     // benefit heading inside it; it is read-only, so there is no field to label.
     'lib/view/widget/membership_tier_sheet.dart',
+    // The membership tier's EDITOR sheet -- the write half of the pair above, which stays read-only
+    // for exactly this reason. COVERED: `Semantics(header: true)` on its heading, and the published
+    // toggle is a `SwitchListTile.adaptive` rather than a bare `Switch`, so the control carries its
+    // own label -- a bare `Switch` beside a `Text` announces "on" and not what is on. Its three text
+    // fields take a visible `labelText`, which IS the accessible name a `TextField` announces, so a
+    // `semanticLabel` on top of one would say it twice.
+    'lib/view/widget/membership_tier_editor_sheet.dart',
     'lib/view/widget/theme_switch_overlay.dart',
 ];
 

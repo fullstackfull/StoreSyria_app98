@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:store_go_app/core/model/membership_tier_model.dart';
+import 'package:store_go_app/view/widget/membership_tier_editor_sheet.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/text_style.dart';
 
@@ -21,14 +22,24 @@ import 'package:store_go_app/utils/text_style.dart';
 /// would disclose a segment definition, which the owner's ruling forbids. Two fields, two rows.
 ///
 /// -----------------------------------------------------------------------------------------------
-/// READ ONLY. NO CONTROL THAT WOULD PUBLISH, REWORD OR WITHDRAW A TIER
+/// THIS SHEET STILL HOLDS NO FIELD AND NO SWITCH. EDITING HAPPENS IN A SHEET OF ITS OWN
 /// -----------------------------------------------------------------------------------------------
 ///
-/// The web's write door is a POST whose handler records why a blank field may mean *"clear this"*
-/// there (that form is rendered with the current values in it). A sheet that posted a subset of the
-/// four columns would reproduce the very defect `updateTier()` exists to correct — a merchant
-/// re-saving one field and silently taking a storefront label down. A test asserts there is no
-/// submit control here, so the decision cannot be reversed by accident.
+/// This block read "READ ONLY. NO CONTROL THAT WOULD PUBLISH, REWORD OR WITHDRAW A TIER", because the
+/// web's write handler reads all four columns unconditionally — right THERE, where the form is
+/// rendered with the current values in it — so a sheet posting a subset would reproduce the very
+/// defect `updateTier()` exists to correct.
+///
+/// `CustomerSegmentTierApiController::update()` now exists and treats an ABSENT key as "leave this
+/// column alone", so the objection is answered rather than ignored. Editing is nonetheless a SECOND
+/// sheet ([showMembershipTierEditorSheet]) rather than controls added here: this one is four facts
+/// and a paragraph a merchant reads, and a sheet that is both a report and a form is a sheet where a
+/// stray tap on a switch changes a storefront. A test still asserts this sheet holds no `TextField`
+/// and no `Switch`.
+///
+/// [onSave] IS OPTIONAL, and when it is absent the edit action is not rendered at all — so a caller
+/// that cannot write (no permission, or a surface that should not offer it) gets the reading sheet
+/// unchanged rather than a button that fails.
 ///
 /// [error] carries the SERVER'S own refusal sentence when the detail read failed. The sheet still
 /// opens, carrying what the list already knew, because a merchant who tapped a row is owed an answer
@@ -37,6 +48,8 @@ Future<void> showMembershipTierSheet({
   required BuildContext context,
   required MembershipSegment segment,
   String? error,
+  Future<MembershipTierWriteResult?> Function(Map<String, dynamic>)? onSave,
+  String Function()? failureReason,
 }) {
   final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -134,21 +147,43 @@ Future<void> showMembershipTierSheet({
                   ),
                 ],
                 SizedBox(height: 16.h),
-                _sheetNotice(
-                  isDark: isDark,
-                  icon: Icons.open_in_browser_outlined,
-                  text: 'tier_change_in_browser'.tr,
-                ),
-                SizedBox(height: 8.h),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: TextButton(
-                    onPressed: () => Navigator.of(sheetContext).pop(),
-                    style: TextButton.styleFrom(
-                      minimumSize: Size(44.w, 44.h),
+                Row(
+                  children: <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      style: TextButton.styleFrom(
+                        minimumSize: Size(44.w, kMinInteractiveDimension),
+                      ),
+                      child: Text('close'.tr, style: pSemiBold14),
                     ),
-                    child: Text('close'.tr, style: pSemiBold14),
-                  ),
+                    const Spacer(),
+                    // THE EDIT ACTION IS NOT RENDERED WHEN THE CALLER CANNOT WRITE. A button that
+                    // always appeared and then failed would be worse than no button.
+                    if (onSave != null)
+                      ElevatedButton.icon(
+                        onPressed: () async {
+                          // THE READING SHEET CLOSES FIRST. Two stacked bottom sheets leave the
+                          // merchant looking at a form over a report of the state the form is about
+                          // to change, and dismissing the top one reveals figures that are now stale.
+                          Navigator.of(sheetContext).pop();
+
+                          await showMembershipTierEditorSheet(
+                            context: context,
+                            segment: segment,
+                            onSave: onSave,
+                            failureReason: failureReason,
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: Size(44.w, kMinInteractiveDimension),
+                        ),
+                        icon: Icon(Icons.edit_outlined, size: 18.r),
+                        label: Text(
+                          'membership_tier_edit'.tr,
+                          style: pSemiBold14.copyWith(color: Colors.white),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),

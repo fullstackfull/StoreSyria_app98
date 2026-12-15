@@ -27,10 +27,15 @@ import '../support/screen_harness.dart';
 ///     server's own sentence rather than a fault;
 ///   * the store really has no segments, the ordinary empty state.
 ///
-/// AND THE READ-ONLY DECISION IS PINNED RATHER THAN DOCUMENTED. The web's write door is a POST whose
-/// handler records why a blank field may mean *"clear this"* there; a sheet that posted a subset of
-/// the four columns would reproduce the defect `updateTier()` exists to correct — a merchant
-/// re-saving one field and silently taking a storefront label down.
+/// AND THE SHEET'S SHAPE IS PINNED RATHER THAN DOCUMENTED. This paragraph recorded a READ-ONLY
+/// decision: the web's write door is a POST whose handler reads all four columns unconditionally —
+/// right there, where the form is rendered with the current values in it — so a sheet posting a
+/// subset would reproduce the defect `updateTier()` exists to correct.
+///
+/// `CustomerSegmentTierApiController::update()` now treats an ABSENT key as *"leave this column
+/// alone"*, so the app writes tiers and the objection is answered rather than ignored. What this file
+/// still pins is that THIS sheet holds no field and no switch — editing is a sheet of its own
+/// (`membership_tier_editor_test.dart`), so a stray tap on a report cannot change a storefront.
 void main() {
   setUpAll(() async {
     await initScreenHarness();
@@ -348,11 +353,18 @@ void main() {
     expect(find.text('Public name'), findsOneWidget);
   });
 
-  testWidgets('the detail sheet offers nothing that would publish or withdraw a tier',
+  testWidgets('the reading sheet still holds no field and no switch, and offers the editor',
       (tester) async {
-    // THE READ-ONLY DECISION, PINNED. The web door is a POST whose handler records why a blank
-    // field may mean "clear this" there; a phone that posted a subset of the four columns would
+    // THIS CASE ASSERTED THE READ-ONLY DECISION AND NOW ASSERTS WHAT REPLACED IT. It required the
+    // notice "Publish, reword or withdraw a tier in the web panel." to be present, because the web's
+    // write handler reads all four columns unconditionally and a phone posting a subset would
     // reproduce the defect `updateTier()` exists to correct.
+    //
+    // `CustomerSegmentTierApiController::update()` now treats an ABSENT key as "leave this column
+    // alone", so the objection is answered. What has NOT changed is this sheet: editing happens in a
+    // sheet of its own, so a stray tap on a report cannot change a storefront. Both halves are
+    // asserted -- no control here, and a route to the editor -- which is strictly more than the
+    // version that only forbade controls.
     holding(<String>[Permissions.manageCustomer]);
 
     final ApiStub api = await pump(
@@ -371,12 +383,21 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     expect(find.byType(TextFormField), findsNothing);
     expect(find.byType(Switch), findsNothing);
+
+    // The stale instruction is gone rather than merely unasserted: a merchant told to open a browser
+    // for something the phone now does would be sent away from the feature.
     expect(find.text('tier_change_in_browser'), findsNothing);
     expect(
       find.text('Publish, reword or withdraw a tier in the web panel.'),
+      findsNothing,
+      reason: 'the sheet still sends the merchant to the web panel for something it can now do',
+    );
+
+    expect(
+      find.text('Edit tier'),
       findsOneWidget,
-      reason: 'the merchant is sent to the surface that can do it rather than offered a control '
-          'whose request shape nobody has reviewed',
+      reason: 'the reading sheet offers no way into the editor, so the write door is unreachable '
+          'from the app -- the "hidden screen" the completion standard names as not complete',
     );
   });
 

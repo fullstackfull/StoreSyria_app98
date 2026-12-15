@@ -120,6 +120,23 @@ class MembershipSegment {
     required this.tier,
   });
 
+  /// The same segment carrying a different tier, for a write that has just been accepted.
+  ///
+  /// EVERY OTHER FIELD IS COPIED RATHER THAN RE-READ. The write door answers the tier and the row's
+  /// id and name, deliberately and not by omission, so a screen that rebuilt the whole record from
+  /// that response would lose `customers_count`, `kind_label` and `rule_missing` — three fields the
+  /// list row prints. Copying keeps those and replaces only what the server actually re-stated.
+  MembershipSegment withTier(MembershipTier replacement) => MembershipSegment(
+        id: id,
+        name: name,
+        kind: kind,
+        kindLabel: kindLabel,
+        isDynamic: isDynamic,
+        ruleMissing: ruleMissing,
+        customersCount: customersCount,
+        tier: replacement,
+      );
+
   final int id;
 
   /// THE MERCHANT'S INTERNAL LABEL. It travels because this is the merchant's own door and the
@@ -185,6 +202,29 @@ class MembershipSegmentPage {
   final int lastPage;
   final bool hasMore;
 
+  /// This page with one row's tier replaced, leaving every other row and the pagination untouched.
+  ///
+  /// A SEGMENT ID THIS PAGE DOES NOT HOLD CHANGES NOTHING rather than appending a row: the merchant
+  /// may have paged away while the write was in flight, and inventing a row on the page they are
+  /// looking at would show them a segment that is not in this slice of the list.
+  MembershipSegmentPage withTier(int segmentId, MembershipTier replacement) {
+    if (segmentId <= 0) {
+      return this;
+    }
+
+    return MembershipSegmentPage(
+      segments: segments
+          .map((segment) =>
+              segment.id == segmentId ? segment.withTier(replacement) : segment)
+          .toList(growable: false),
+      total: total,
+      perPage: perPage,
+      currentPage: currentPage,
+      lastPage: lastPage,
+      hasMore: hasMore,
+    );
+  }
+
   static const MembershipSegmentPage empty = MembershipSegmentPage(
     segments: <MembershipSegment>[],
     total: 0,
@@ -243,6 +283,44 @@ class MembershipTierDetail {
     };
 
     return MembershipTierDetail(segment: MembershipSegment.fromJson(merged));
+  }
+}
+
+/// WHAT THE WRITE DOOR ANSWERS: the tier as it now stands, and a sentence saying which way it went.
+///
+/// THE TIER BLOCK IS PARSED BY `MembershipTier.fromJson` AND NOT BY A SECOND PARSER, because the
+/// write answers a key-identical block to the read -- asserted server-side by
+/// `Mkt005SegmentTierApiContractTest`, which checks the write's tier keys against the READ's own
+/// constant. One record, one parser; a second would be free to drift.
+///
+/// `message` IS CARRIED RATHER THAN COMPOSED HERE. "Saved" is true of every transition and tells a
+/// merchant nothing about whether a label is now live on their storefront, which is the one thing
+/// they opened the sheet to change. The server distinguishes four cases and this app prints its
+/// sentence, so the phone and the browser say the same words rather than nearly the same.
+class MembershipTierWriteResult {
+  const MembershipTierWriteResult({
+    required this.segmentId,
+    required this.message,
+    required this.tier,
+  });
+
+  final int segmentId;
+  final String message;
+  final MembershipTier tier;
+
+  factory MembershipTierWriteResult.fromJson(Map<String, dynamic> json) {
+    final Map<String, dynamic> body = _body(json);
+
+    final Object? segment = body['segment'];
+    final Object? tier = body['tier'];
+
+    return MembershipTierWriteResult(
+      segmentId: segment is Map<String, dynamic> ? _int(segment['id']) : 0,
+      message: _text(body['message']) ?? '',
+      tier: MembershipTier.fromJson(
+        tier is Map<String, dynamic> ? tier : <String, dynamic>{},
+      ),
+    );
   }
 }
 

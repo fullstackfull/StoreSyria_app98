@@ -72,6 +72,30 @@ class MembershipTierRepository {
     return NetworkHttps.getRequest(endPoint);
   }
 
+  /// WRITE ONE SEGMENT'S TIER. The counterpart of [tier], and the door this app did not have.
+  ///
+  /// [changes] IS PASSED THROUGH AS THE BODY AND IS NOT NORMALISED HERE, WHICH IS THE WHOLE CONTRACT.
+  /// The server treats a key it did not receive as "leave this column alone" and a key sent as
+  /// `null` as "clear it", so this method must not helpfully fill in the fields the caller omitted —
+  /// doing so would reinstate the defect that kept this door closed. A map is the honest shape for
+  /// that, because Dart's optional parameters cannot distinguish "not passed" from "passed null".
+  ///
+  /// The id goes in the PATH, for [tier]'s reason: `Request::__get` reads `all()` before route
+  /// parameters, so a body or query key of the same name would authorise one row while writing
+  /// another.
+  Future<Result<Map<String, dynamic>>> updateTier(
+    int segmentId,
+    Map<String, dynamic> changes,
+  ) {
+    final String id = segmentId.toString();
+
+    String endPoint =
+        '${API.customerSegmentTierUrl.replaceFirst('{segment}', id)}'
+        '${API.storeIdUrl}${Prefs.getStoreID()}&lang=${_lang()}';
+
+    return NetworkHttps.postRequest(endPoint, changes);
+  }
+
   /// The language this app is rendering in, as a bare two-letter code.
   ///
   /// The server validates it and falls back on its own when it does not recognise one, so a locale

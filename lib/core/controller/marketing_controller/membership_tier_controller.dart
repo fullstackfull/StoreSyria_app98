@@ -147,6 +147,91 @@ class MembershipTierController extends GetxController {
     return segment;
   }
 
+  /// WRITE ONE SEGMENT'S TIER, AND REPORT WHICH WAY THE LABEL WENT.
+  ///
+  /// [changes] IS SENT AS GIVEN. The server reads an absent key as "leave this column alone", so this
+  /// method must not fill in the fields the sheet did not touch — filling them in is precisely the
+  /// defect that kept this door closed, and it would reach a shopper as a tier label disappearing
+  /// from a storefront. The sheet therefore builds the map from the controls a merchant actually
+  /// changed, and nothing downstream widens it.
+  ///
+  /// Returns null when the write was refused or failed, with [saveError] holding the server's own
+  /// sentence — a refused save must leave the sheet open with the merchant's input still in it, not
+  /// throw a screen away.
+  Future<MembershipTierWriteResult?> saveTier(
+    int segmentId,
+    Map<String, dynamic> changes,
+  ) async {
+    if (segmentId <= 0) {
+      saveError.value = 'membership_tier_save_failed'.tr;
+      return null;
+    }
+
+    /* A WRITE WITH NOTHING IN IT IS NOT SENT. It would be accepted — every field would merge to its
+       stored value — but it spends a round trip to tell a merchant their unchanged tier is
+       unchanged, and it would make the success sentence appear for a sheet nobody edited. */
+    if (changes.isEmpty) {
+      return null;
+    }
+
+    savingId.value = segmentId;
+    saveError.value = '';
+
+    MembershipTierWriteResult? written;
+
+    try {
+      final response = await _repository.updateTier(segmentId, changes);
+
+      response.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            // A 200 carrying `status: 0`: `Manage Customer` withheld, a foreign segment id, a bad
+            // type, or the published-with-no-name invariant. Each arrives as the server's own
+            // sentence, which is the same vocabulary the web screen prints.
+            saveError.value =
+                apiMessage(data, fallback: 'membership_tier_save_failed'.tr);
+            return;
+          }
+
+          written = MembershipTierWriteResult.fromJson(data);
+        },
+        onFailure: (reason, message, errors) {
+          AppLog.d('membership tier write failed: $message');
+
+          saveError.value = failureMessage(
+            reason,
+            message,
+            'membership_tier_save_failed'.tr,
+          );
+        },
+      );
+    } catch (e) {
+      AppLog.d('membership tier write threw: $e');
+
+      saveError.value = 'connection_failed'.tr;
+    }
+
+    savingId.value = 0;
+
+    if (written != null) {
+      /* THE LIST BEHIND THE SHEET HOLDS A TIER SUMMARY PER ROW, so a successful write that did not
+         refresh it would leave the merchant looking at the old label the moment the sheet closed —
+         the "it saved but nothing changed" report. Patched in place from the response rather than
+         re-fetched: the server has just told us the new state, and a second round trip could also
+         fail and make a successful write look broken. */
+      page.value = page.value.withTier(written!.segmentId, written!.tier);
+    }
+
+    return written;
+  }
+
+  /// The segment a write is in flight for, or 0 — per segment, for [openingId]'s reason.
+  final RxInt savingId = 0.obs;
+
+  /// The write's own failure, kept apart from [errorMessage] and [detailError] so a refused save
+  /// neither blanks the list nor is mistaken for a failed read.
+  final RxString saveError = ''.obs;
+
   /// The detail read's own failure, kept apart from [errorMessage] so a refused tier does not blank
   /// the list.
   final RxString detailError = ''.obs;

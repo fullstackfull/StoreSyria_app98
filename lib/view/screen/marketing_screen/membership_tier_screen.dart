@@ -325,7 +325,18 @@ class _MembershipTierScreenState extends State<MembershipTierScreen> {
       return;
     }
 
-    showMembershipTierSheet(context: context, segment: detail);
+    /*
+     * THE EDIT ACTION IS OFFERED ONLY ON A SHEET BUILT FROM A SUCCESSFUL DETAIL READ. The refused
+     * branch above opens with what the LIST knew, which may be a stale tier -- and an editor opened
+     * on stale values would send a diff computed against them, writing back a figure the merchant
+     * never saw. A merchant whose read was refused is told why and asked to try again instead.
+     */
+    showMembershipTierSheet(
+      context: context,
+      segment: detail,
+      onSave: (changes) => controller.saveTier(detail.id, changes),
+      failureReason: () => controller.saveError.value,
+    );
   }
 
   Widget _sectionHeading(String text, bool isDark) {

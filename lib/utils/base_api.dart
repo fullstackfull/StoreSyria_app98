@@ -382,11 +382,26 @@ class API {
   // tenant owner, then the permission. The list and the detail share one handler class, so they
   // cannot come to disagree about who may look.
   //
-  // READ ONLY, BOTH OF THEM. The web's tier door is a POST and is deliberately not mirrored: its
-  // own handler records why a blank field may mean "clear this" THERE (that form is rendered with
-  // the current values in it), so a phone omitting a key would reproduce the very defect
-  // `updateTier()` exists to correct -- a merchant re-saving one field and silently taking a
-  // storefront label down.
+  // THE WRITE DOOR NOW EXISTS, AND THE OBJECTION THAT HELD IT BACK IS THE REASON IT IS SAFE.
+  //
+  // This block read "READ ONLY, BOTH OF THEM" and recorded that the web's POST was "deliberately not
+  // mirrored", because that handler reads all four columns unconditionally -- right THERE, where the
+  // form is rendered with the current values in it -- so a phone omitting a key would reproduce the
+  // very defect `updateTier()` exists to correct: a merchant re-saving one field and silently taking
+  // a storefront label down.
+  //
+  // `CustomerSegmentTierApiController::update()` is therefore NOT a copy of the web handler. It is a
+  // PARTIAL update keyed on KEY EXISTENCE (`has()`, not `filled()` -- `""` is how a benefit is
+  // CLEARED and `0` is a real rank), so a key this client does not send is not written. The
+  // published-with-no-name invariant is checked on the MERGED state rather than on the request,
+  // which makes that door stricter than the web's: under a partial update the flag and the name can
+  // arrive in separate requests, and `required_if` would pass a payload that stored a row
+  // `ProgrammeTier` refuses to show.
+  //
+  // THE POST SHARES THIS PATH WITH THE GET -- same URI, different verb, so there is one spelling of
+  // the path in this file and the two cannot drift apart. `store_id` goes in the QUERY on the write
+  // as well as the read, because `AdminApiStore::forPrincipal()` reads `query('store_id')` and a
+  // body value would select nothing.
   //
   // **NEVER A 401 ON EITHER PATH.** Every refusal is `ApiResponser::error()`'s HTTP 200 with
   // `status: 0`, because this app force-clears its session on a 401 and a driver's token touching
