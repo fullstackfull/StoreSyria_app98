@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:store_go_app/core/model/customer_model.dart';
 import 'package:store_go_app/core/model/customer_orders_model.dart';
 import 'package:store_go_app/core/model/order_bundle_line.dart';
+import 'package:store_go_app/core/model/order_customisation_line.dart';
 import 'package:store_go_app/core/model/my_plan_model.dart';
 import 'package:store_go_app/core/model/order_detail_model.dart';
 import 'package:store_go_app/core/model/notification_read_state.dart';
@@ -162,7 +163,17 @@ void main() {
         // `plan_expire_date` are DELIBERATELY NOT DECLARED: the first is a constant `true` in
         // the handler, and the second is the same `users.plan_expire_date` the status row
         // already prints -- two figures for one date is worse than one.
-        54,
+        // 54 -> 55 on 2026-12-16 [`PRICE-003`]. `customisation` on each `vieworder`
+        // product line -- ALREADY SENT since `PRD-003` and never declared, which makes it
+        // the first entry in this list published to close a hole rather than to cover a
+        // new feature: a server-side projection could have dropped the key with every
+        // test in both repositories green. `PRICE-003` is what made the consequence
+        // financial -- each entry now carries a `surcharge` the merchant's screen prints
+        // -- so the key is declared with the money on it. The surcharge is NOT a second
+        // entry here: it is a field INSIDE this key's value, and the case below parses it
+        // through `OrderCustomisationLine` rather than declaring it as a top-level
+        // response key it is not.
+        55,
         reason: 'the count is stated so a silent addition cannot pass. 7 -> 17 (P04-FL-03, ten '
             'cod_* keys), 7 -> 12 (P04-RET-02, five return_window_* keys) and 7 -> 14 (INV-008, '
             'seven shipment_* keys) were declared independently on three branches; 29 is all '
@@ -175,7 +186,7 @@ void main() {
             'pickers (N-C2); 43 -> 51 adds the seven `customer_shipment*` keys on vieworder '
             "(INV-008's shopper half) and `state_label` on indexAllPlan (D-30); 51 -> 54 "
             'adds the three `user_subscription` keys the subscription section reads '
-            '(SAAS-001).',
+            '(SAAS-001); 54 -> 55 adds `customisation` on a vieworder product line (PRICE-003, a key already sent since PRD-003 and never declared).',
       );
     });
 
@@ -228,6 +239,7 @@ void main() {
         'shipment_reconciliation',
         'shipment_reconciliation_label',
         'bundle',
+        'customisation',
         'customer_shipments',
         'customer_shipment_count',
         'customer_shipment_fulfilment',
@@ -860,6 +872,97 @@ void main() {
       expect(bare.bundle, isNull);
       expect(OrderBundleLine.documentOn(bare), isNull);
       expect(bare.toJson().containsKey('bundle'), isFalse,
+          reason: 'a round-trip of a pre-feature line must add no key, which is the rule the '
+              'server applies when it preserves this one');
+    });
+
+    /// `vieworder` — `customisation`, what the shopper asked the store to MAKE, and from
+    /// `PRICE-003` what it cost them (`PRD-003` / `PRD-004`).
+    ///
+    /// DECLARED FOR THE MONEY AND NOT FOR THE TEXT. The key itself has been on this wire since
+    /// `PRD-003` and was never published here, so a server-side projection could have dropped it
+    /// with every test in both repositories green — the exact hole this file exists to close, left
+    /// open on a key that was already shipped. `PRICE-003` then put a charge inside each entry, so
+    /// the consequence of dropping it stopped being a missing engraving instruction and became a
+    /// merchant reading a smaller number than the customer was billed.
+    ///
+    /// CONDITIONAL ON BOTH SIDES, like `bundle` above: the server sets the key only when the stored
+    /// line has one, and a round-trip of a pre-feature line must add nothing. The surcharge is
+    /// conditional AGAIN and one level deeper — an answer recorded before the column existed
+    /// carries no `surcharge` at all — so the reader is checked against such an entry, which must
+    /// read as uncharged and render NO amount rather than a zero.
+    ///
+    /// `priceOf` IS CALLED ONLY ON THE UNCHARGED ARM, deliberately: it returns `''` before any
+    /// translation lookup, and this file initialises no GetX translations. The charged arm is
+    /// asserted on `surcharge` and `isCharged`, which is what the server's value actually reaches.
+    /// `test/models/order_customisation_line_test.dart` drives the formatted output in both
+    /// locales, with translations installed.
+    test('vieworder: a line customisation survives Product.fromJson', () {
+      expect(declared()['vieworder'], contains('customisation'));
+
+      final List<dynamic> entries = <dynamic>[
+        <String, dynamic>{
+          'label': 'Engraving',
+          'type': 'text',
+          'value': 'For Dad',
+          'file_path': '',
+          'surcharge': '7.50',
+        },
+      ];
+
+      final line = Product.fromJson(<String, dynamic>{
+        'product_id': 41,
+        'name': 'Aleppo soap',
+        'qty': 2,
+        'customisation': entries,
+      });
+
+      expect(line.customisation, isNotNull);
+      expect(line.toJson()['customisation'], entries);
+
+      final List<CustomisationAnswer> read = OrderCustomisationLine.on(line);
+
+      expect(read, hasLength(1));
+      expect(read.single.label, 'Engraving');
+      expect(read.single.value, 'For Dad');
+      expect(read.single.surcharge, 7.5,
+          reason: 'the server publishes the amount as a 2-decimal STRING and this client parses '
+              'it; a reader that ignored the key would leave every priced personalisation at 0 '
+              'and the screen would look exactly right');
+      expect(read.single.isCharged, isTrue);
+
+      /* An answer recorded before the column existed: no `surcharge` key at all. */
+      final historical = Product.fromJson(<String, dynamic>{
+        'product_id': 41,
+        'name': 'Aleppo soap',
+        'qty': 2,
+        'customisation': <dynamic>[
+          <String, dynamic>{
+            'label': 'Engraving',
+            'type': 'text',
+            'value': 'For Mum',
+            'file_path': '',
+          },
+        ],
+      });
+
+      final CustomisationAnswer old = OrderCustomisationLine.on(historical).single;
+
+      expect(old.value, 'For Mum');
+      expect(old.isCharged, isFalse);
+      expect(OrderCustomisationLine.priceOf(old, 'SYP'), '',
+          reason: 'a historical answer must render with no amount beside it, not with a zero: '
+              'nothing backfills orders.product_json and a past bill is what was paid');
+
+      final bare = Product.fromJson(<String, dynamic>{
+        'product_id': 41,
+        'name': 'Aleppo soap',
+        'qty': 2,
+      });
+
+      expect(bare.customisation, isNull);
+      expect(OrderCustomisationLine.on(bare), isEmpty);
+      expect(bare.toJson().containsKey('customisation'), isFalse,
           reason: 'a round-trip of a pre-feature line must add no key, which is the rule the '
               'server applies when it preserves this one');
     });

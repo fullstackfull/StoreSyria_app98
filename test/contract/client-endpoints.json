@@ -170,6 +170,7 @@
       "shipment_reconciliation",
       "shipment_reconciliation_label",
       "bundle",
+      "customisation",
       "customer_shipments",
       "customer_shipment_count",
       "customer_shipment_fulfilment",
