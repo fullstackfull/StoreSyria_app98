@@ -211,6 +211,9 @@
       "is_trial_plan",
       "state_label",
       "trial_expire_date"
+    ],
+    "dashboard": [
+      "figure_notes"
     ]
   }
 }

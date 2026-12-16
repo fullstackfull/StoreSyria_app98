@@ -862,6 +862,23 @@ const Map<String, String> en = {
   'hide_password': 'Hide password',
   'stat_period_all_time': 'all time',
   'stat_period_in_this_store': 'in this store',
+
+  // `P05-MKT-ANA`(f) -- the dashboard figure note. The PERIOD, BASIS and CAVEAT
+  // SENTENCES are NOT here: the server sends those already localised and the client prints
+  // them verbatim, because re-wording a sentence the client does not own is how two surfaces
+  // come to state the same figure differently. Only this sheet's own chrome is translated.
+  'figure_note_title': 'About this figure',
+  // SENTENCE CASE, NOT CAPITALS. The three field labels were written in capitals for the
+  // typographic look and that bakes an English convention into a translated string: Arabic has
+  // no case at all, so the English label shouted and the Arabic one did not. Some screen
+  // readers also spell an all-capitals word out letter by letter. The visual treatment is the
+  // widget's `letterSpacing`, which both languages get.
+  'figure_note_period': 'Period',
+  'figure_note_basis': 'What it counts',
+  'figure_note_caveats': 'What it does not include',
+  'figure_note_not_authoritative': 'This figure is not fully reliable yet. It is shown so you can still use it, but check what it leaves out before you act on it.',
+  'figure_note_explain': 'About this figure:',
+  'figure_note_close': 'Close',
   'page_views_between': 'Page views, @from to @to',
   'plan_limit_unlimited': 'Unlimited',
   'page_views_no_period': 'Page views',

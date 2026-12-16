@@ -837,6 +837,18 @@ const Map<String, String> ar = {
   'hide_password': 'إخفاء كلمة المرور',
   'stat_period_all_time': 'منذ البداية',
   'stat_period_in_this_store': 'في هذا المتجر',
+
+  // `P05-MKT-ANA`(f) -- the dashboard figure note. The PERIOD, BASIS and CAVEAT
+  // SENTENCES are NOT here: the server sends those already localised and the client prints
+  // them verbatim, because re-wording a sentence the client does not own is how two surfaces
+  // come to state the same figure differently. Only this sheet's own chrome is translated.
+  'figure_note_title': 'عن هذا الرقم',
+  'figure_note_period': 'الفترة',
+  'figure_note_basis': 'ماذا يَحسب',
+  'figure_note_caveats': 'ما لا يشمله',
+  'figure_note_not_authoritative': 'هذا الرقم ليس موثوقًا بالكامل بعد. نعرضه لتتمكن من استخدامه، لكن راجع ما لا يشمله قبل أن تبني عليه قرارًا.',
+  'figure_note_explain': 'عن هذا الرقم:',
+  'figure_note_close': 'إغلاق',
   'page_views_between': 'مشاهدات الصفحات، من @from إلى @to',
   'plan_limit_unlimited': 'غير محدود',
   'page_views_no_period': 'مشاهدات الصفحات',

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:store_go_app/core/model/figure_note.dart';
+import 'package:store_go_app/view/new_widgets/figure_note_sheet.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/images.dart';
 import 'package:store_go_app/utils/helper.dart';
@@ -388,11 +390,39 @@ Widget totalProductWidget(BuildContext context,{
   Color? accentColor,
   bool permitted = true,
   String? period,
+  FigureNote? note,
 }) {
       final isDark = Theme.of(context).brightness == Brightness.dark;;
   final Color accent = accentColor ?? AppColor.themeGreenColor;
   // U+2014, not "0" and not an empty string: an empty tile reads as a rendering failure.
   final String shown = permitted ? (total ?? '0') : '\u2014';
+
+  // `P05-MKT-ANA`(f). THE SERVER'S PERIOD WINS, AND THAT IS THE POINT OF THE CLAUSE.
+  //
+  // Every caller used to pass a HARDCODED client translation key here, and for the products tile
+  // that key is `stat_period_in_this_store` -- "in this store" / "في هذا المتجر" -- while the
+  // server's authoritative note for the same figure reads "as it stands now". Those are not two
+  // wordings of one claim: one is about SCOPE and one is about TIME, and the server's is the one
+  // the web dashboard prints and the one `ReportFigureNote` defines. A merchant holding the phone
+  // beside the web admin read two different period labels over the same number.
+  //
+  // The client string stays as the FALLBACK rather than being deleted, because an older backend
+  // sends no `figure_notes` at all and a blank period line is a regression against the state this
+  // tile was already in.
+  final FigureNote figureNote = note ?? FigureNote.none;
+  final String? shownPeriod =
+      figureNote.hasPeriod ? figureNote.period : period;
+  final Widget? noteButton = permitted
+      ? figureNoteButton(
+          context,
+          note: figureNote,
+          figureLabel: '${title ?? ''} ${subTitle ?? ''}'.trim(),
+        )
+      // NOT OFFERED FOR A WITHHELD FIGURE. The tile shows a dash because the server omitted the
+      // figure for want of a permission; a note describing what that figure WOULD have counted
+      // tells a limited employee which figures exist, which is the disclosure
+      // `DashboardFigureNotes::forServedFigures()` avoids on the server side for the same reason.
+      : null;
   return Container(
     width: double.infinity,
     clipBehavior: Clip.antiAlias,
@@ -422,6 +452,15 @@ Widget totalProductWidget(BuildContext context,{
             ),
           ),
         ),
+        // AFTER the decorative circle, so it paints on top of it, and `PositionedDirectional` so
+        // Arabic mirrors it. `end: 0` rather than a negative inset: the circle may bleed off the
+        // card, a tap target may not.
+        if (noteButton != null)
+          PositionedDirectional(
+            end: 0,
+            top: 0,
+            child: noteButton,
+          ),
         Padding(
           padding: EdgeInsets.fromLTRB(12.w, 14.h, 12.w, 14.h),
           child: Column(
@@ -476,8 +515,15 @@ Widget totalProductWidget(BuildContext context,{
                   excludeSemantics: true,
                   label: <String>[
                     '${title!} ${subTitle!}',
-                    if (period != null && period.isNotEmpty) period,
+                    if (shownPeriod != null && shownPeriod.isNotEmpty) shownPeriod,
                     if (!permitted) 'action_not_permitted'.tr,
+                    // `P05-MKT-ANA`(f). The basis, the flag and the caveats join the ONE merged
+                    // label rather than becoming a second focus stop beside the figure --
+                    // `Semantics(label:)` COMBINES with its children, so a labelled sibling is
+                    // read twice, which is the defect this file already records fixing with
+                    // `excludeSemantics`. A sighted merchant taps the affordance for the same
+                    // sentences; a screen-reader user hears them without having to find it.
+                    if (permitted) ...figureNoteSemanticsFragments(figureNote),
                   ].join(', '),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -503,9 +549,9 @@ Widget totalProductWidget(BuildContext context,{
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      if (period != null && period.isNotEmpty)
+                      if (shownPeriod != null && shownPeriod.isNotEmpty)
                         Text(
-                          period,
+                          shownPeriod,
                           style: pSemiBold12.copyWith(
                             fontSize: 9.5,
                             color: isDark ? Colors.white54 : AppColor.cDarkGreyFont,

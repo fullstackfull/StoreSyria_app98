@@ -170,6 +170,11 @@ const List<String> coveredUiFiles = <String>[
     'lib/view/new_widgets/delivery_boy_bottom_sheet.dart',
     'lib/view/new_widgets/delivery_boy_widget.dart',
     'lib/view/new_widgets/exchange_currency_widget.dart',
+    // `P05-MKT-ANA`(f). COVERED: the icon-only trigger carries a `Semantics(button:, label:)`
+    // and a tooltip, the sheet title is a `Semantics(header: true)` landmark, and
+    // `figureNoteSemanticsFragments` folds the basis, the flag and the caveats into the
+    // dashboard tile's ONE merged label rather than adding a second focus stop.
+    'lib/view/new_widgets/figure_note_sheet.dart',
     'lib/view/new_widgets/filter_tabs.dart',
     'lib/view/new_widgets/lang_widget.dart',
     'lib/view/new_widgets/my_plan_widget.dart',

@@ -505,10 +505,22 @@ void main() {
       /// after. A new one is a new member of a shape with a measured failure mode, so it needs a
       /// case in this file or a reason it cannot be squeezed (`create_order_screen` has one:
       /// `resizeToAvoidBottomInset: false`).
+      ///
+      /// **15 SINCE 2026-12-16**: `figure_note_sheet.dart` (`P05-MKT-ANA`(f)) arrived in the shape
+      /// and was MEASURED rather than argued about, at 320x568 with a 300dp keyboard and the
+      /// worst-case note -- `max` 546.5 and the body left 416.7 / 398.2 / 292.2dp at text scale
+      /// 1.0 / 1.3 / 2.0, no overflow at any of them. **The keyboard-DOWN arm reads identically to
+      /// the decimal**, which is the finding: `showModalBottomSheet` lays its child out against the
+      /// screen and not against a `Scaffold` body, so the keyboard takes no height from it. That is
+      /// the same exemption `create_order_screen` holds for a different reason, and it is asserted
+      /// -- both arms, plus a premise that the sheet really SEES 300dp of inset -- in
+      /// `test/ui/dashboard_figure_note_test.dart`, group *"the keyboard cannot squeeze the note
+      /// body"*. The four modal sheets already in this population are counted and not individually
+      /// driven; this one is driven because arriving here is what obliged it.
       expect(
         found.length,
-        14,
-        reason: 'the shape has ${found.length} sites where the measured number is 14. Either a '
+        15,
+        reason: 'the shape has ${found.length} sites where the measured number is 15. Either a '
             'new fixed-header-above-a-flexible-child Column arrived -- drive it with the '
             'keyboard up and record what its list is left -- or one was repaired and this '
             'number should come down with the change that did it:\n  ${found.join('\n  ')}',
