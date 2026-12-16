@@ -16,6 +16,7 @@ import '../../../core/model/fulfilment_stage.dart';
 import '../../../core/model/return_window.dart';
 import '../../../core/model/order_detail_model.dart';
 import '../../../core/model/order_bundle_line.dart';
+import '../../../core/model/order_customisation_line.dart';
 import '../../../core/model/order_shipment.dart';
 import '../../../core/model/shopper_shipment_view.dart';
 import '../../../utils/plural.dart';
@@ -2537,6 +2538,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 /// from. Null for every line with no `bundle` key, which is every line of every
                 /// order written before the feature.
                 bundle: OrderBundleLine.describe(product, detail.product!),
+                /// `PRD-004` / `PRICE-003`. The answers recorded on THIS line, read off the
+                /// line's own `customisation` key -- never queried, and never joined to the
+                /// order's other lines: after checkout the answer rows no longer say which LINE
+                /// each answer came from, which is why the server snapshots them onto the line.
+                customisations: OrderCustomisationLine.on(product),
+                currencySymbol: orderController.currencySymbol.value,
                 /// `INV-008`. WHERE THIS LINE STANDS, when there is anything to say.
                 ///
                 /// `index`, not `index + 1`: the shipment line's key is the stored
@@ -2613,6 +2620,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     required Color accentColor,
     ShipmentLineStanding? standing,
     DescribedBundle? bundle,
+    List<CustomisationAnswer> customisations = const <CustomisationAnswer>[],
+    String currencySymbol = '',
   }) {
     return Padding(
       padding: EdgeInsets.symmetric(
@@ -2702,6 +2711,60 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       color: secondaryText,
                     ),
                   ),
+                ],
+
+                /// `PRD-004` / `PRICE-003`. WHAT THE MERCHANT HAS TO MAKE, AND WHAT EACH
+                /// CHOICE COST — one line per recorded answer.
+                ///
+                /// ABSENT BY DEFAULT, down to the row height: `OrderCustomisationLine.on()`
+                /// answers an empty list for every line with no `customisation` key, which is
+                /// every line of every order written before 2026-12-05, every POS line, and every
+                /// ordinary line of a personalised order.
+                ///
+                /// THE PRICE IS PRINTED BESIDE THE ANSWER THAT CAUSED IT AND IS NOT SUMMED INTO
+                /// ANYTHING. The line's own price and total above already contain it; adding it
+                /// again here is the double-count this screen must not perform.
+                if (customisations.isNotEmpty) ...[
+                  SizedBox(height: 4.h),
+                  for (int answerIndex = 0;
+                      answerIndex < customisations.length;
+                      answerIndex++) ...[
+                    if (answerIndex > 0) SizedBox(height: 2.h),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            OrderCustomisationLine.describe(
+                                customisations[answerIndex]),
+                            key: Key('customisation-answer-$index-$answerIndex'),
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.sp,
+                              fontWeight: FontWeight.w500,
+                              color: secondaryText,
+                            ),
+                          ),
+                        ),
+                        if (customisations[answerIndex].isCharged) ...[
+                          horizontalSpace(4.w),
+                          Text(
+                            OrderCustomisationLine.priceOf(
+                                customisations[answerIndex], currencySymbol),
+                            key: Key(
+                                'customisation-surcharge-$index-$answerIndex'),
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 10.sp,
+                              fontWeight: FontWeight.w700,
+                              color: primaryText,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ],
 
                 if (standing != null) ...[

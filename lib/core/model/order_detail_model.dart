@@ -1,6 +1,7 @@
 import 'package:store_go_app/utils/app_log.dart';
 
 import 'order_bundle_line.dart';
+import 'order_customisation_line.dart';
 import 'package:store_go_app/network/result.dart';
 import 'order_shipment.dart';
 import 'shopper_shipment_view.dart';
@@ -427,6 +428,18 @@ class Product {
   /// null on every order written before the feature and on every POS line.
   dynamic bundle;
 
+  /// `PRD-003` / `PRD-004` / `PRICE-003`. What the shopper asked the store to MAKE, and what each
+  /// choice cost — VERBATIM and unparsed.
+  ///
+  /// `dynamic` for the same reason as [bundle]: the key is a LIST on an order line and can survive
+  /// a `product_json` round trip as a JSON STRING, and `OrderCustomisationLine` reads both.
+  ///
+  /// CONDITIONAL ON THE WIRE. `Order::order_detail()` carries it only when the line has one, so it
+  /// is null on every order written before the feature and on every POS line. The per-entry
+  /// `surcharge` is likewise absent on every line answered before `PRICE-003`, which is what makes
+  /// a priced customisation an addition rather than a change to this payload.
+  dynamic customisation;
+
   Product({this.productId, this.image, this.name, this.orignalPrice, this.totalOrignalPrice, this.perProductDiscountPrice, this.discountPrice, this.finalPrice, this.qty, this.variantId, this.variantName, this.productReturn});
 
   Product.fromJson(Map<String, dynamic> json) {
@@ -443,6 +456,7 @@ class Product {
     variantId = json['variant_id'].toString();
     variantName = json['variant_name'];
     bundle = json[OrderBundleLine.key];
+    customisation = json[OrderCustomisationLine.key];
     final returnValue = json['return'];
 
     if (returnValue == true || returnValue == 1 || returnValue == '1') {
@@ -468,6 +482,11 @@ class Product {
     // Written back only when there is one, so a round-trip of a pre-feature line adds no key —
     // the same rule the server applies when it preserves this key through `order_detail()`.
     if (bundle != null) data[OrderBundleLine.key] = bundle;
+    // Same rule: written back only when there is one, so a round-trip of a pre-feature line adds
+    // no key. An unconditional write would put `customisation: null` on every line of every order.
+    if (customisation != null) {
+      data[OrderCustomisationLine.key] = customisation;
+    }
     return data;
   }
 }
