@@ -122,9 +122,36 @@ bool _carriesSemantics(String rel) {
 
 /// EVERY UI FILE THAT CARRIES AT LEAST ONE SEMANTICS DECISION.
 ///
-/// 62 of 87 as of 2026-12-06, up from 23. Add to this list when a file gains semantics; the
-/// test below fails in both directions, so neither a loss nor a gain can go unrecorded.
+/// Add to this list when a file gains semantics; the test below fails in both directions, so
+/// neither a loss nor a gain can go unrecorded.
+///
+/// THE RATIO THAT USED TO SIT IN THIS DOCBLOCK IS GONE RATHER THAN UPDATED. It read "62 of 87 as
+/// of 2026-12-06, up from 23", and by 2026-12-16 the real figures were 77 of 101 -- fifteen files
+/// had gained semantics and fourteen had joined the population, and nothing asserted either
+/// number, so the comment drifted in silence while the SET comparison below stayed exact. The
+/// lists are the record; count them if you need a figure. This is the same correction the screen
+/// state census took the same day, and the rule CLAUDE.md states as "delete the copy, do not
+/// update it".
 const List<String> coveredUiFiles = <String>[
+    // `GAP-1045` / `J46` and `J47` (2026-12-16). The release-notes and feature-availability
+    // screens. COVERED, and each for a reason the other does not have.
+    //
+    // Both mark their own title with `Semantics(header: true)` rather than borrowing
+    // `simpleAppBar`'s heading, because each builds an app bar of its own -- which is the case the
+    // heading test below asks directly, and the reason it is asked.
+    //
+    // THE FEATURES SCREEN ALSO CARRIES A LIVE REGION, and that is the one semantic here that is
+    // not chrome. Its first row is a summary -- "@available of @total available on your account"
+    // -- which is the only place the counts are stated as a sentence; a screen reader landing on a
+    // list of rows each reading "Available" or "Not available" never hears the total. It is a
+    // `Semantics(liveRegion: true)` so the figure is announced when the fetch replaces the
+    // skeleton, rather than sitting silently above a list that has just changed under it.
+    //
+    // AND EVERY BADGE CARRIES A WORD. `feature_on` / `feature_off` are translated labels, not a
+    // green dot and a grey one, so the availability of a feature does not travel by hue alone
+    // (WCAG 1.4.1) -- the same rule the announcement screen's severity chips follow.
+    'lib/view/screen/release_notes_screen/release_notes_screen.dart',
+    'lib/view/screen/my_features_screen/my_features_screen.dart',
     // `INV-002`. The reserved-stock screen. COVERED: both section headings are
     // `Semantics(header: true)` and the app bar's reserve control is an `IconButton` with a
     // tooltip and the same string as its accessible name. The figures each carry a WORD as well

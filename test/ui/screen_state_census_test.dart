@@ -59,16 +59,18 @@
 // error branch in `if (false)` leaves `ErrorState(` in the file and this census still passes,
 // while deleting the call fails it. So the census catches a screen that never wired a state and
 // cannot catch one whose condition is wrong; the latter needs a widget test driving the
-// controller, which is the next increment on this row. Driving 36 surfaces through real failure
+// controller, which is the next increment on this row. Driving every surface through real failure
 // and empty responses needs a device or an emulator, and this container has neither (the same B4
-// constraint recorded against P2-07-5). 36 is measured: 20 collections, 10 forms and 6 static
-// pages, with 10 fragments beside them.
+// constraint recorded against P2-07-5).
 //
-// THOSE FIGURES READ "38 ... 19 collections, 13 forms and 6 static pages" UNTIL 2026-12-13 AND THE
-// ASSERTION BELOW SAID 35, which is the duplicated-figure hazard in one file: the three deleted
-// gateway editors were forms, so the prose kept counting them while the ratchet did not, and a
-// reader checking the comment against the code would have found the code wrong. Only the asserted
-// number is enforced, so the prose went stale silently -- it is re-measured here from the map. The widget tests that do drive behaviour live beside this file; the census is
+// THE BREAKDOWN THAT USED TO SIT HERE IS GONE RATHER THAN UPDATED, AND DELETING IT IS THE RULE
+// THIS PARAGRAPH ITSELF RECORDED ARRIVING AT ITS OWN TEXT. It read "38 ... 19 collections, 13
+// forms and 6 static pages" until 2026-12-13, was re-measured to "36 ... 20 collections, 10 forms
+// and 6 static pages" that day -- and WAS STALE AGAIN BY 2026-12-16, against an asserted 40 and a
+// real 24/10/6, because four surfaces had been classified in between and no reader compares a
+// comment to a map. Twice in three days, in the one paragraph warning that it happens. So the
+// count lives in the assertion below, which is the only copy anything enforces; read it there.
+// The population is `kScreenKinds` and nothing else restates it. The widget tests that do drive behaviour live beside this file; the census is
 // what stops a screen being added with no states at all.
 //
 // The shared widgets already exist — `EmptyState` and `ErrorState` in
@@ -105,6 +107,23 @@ const Map<String, ScreenKind> kScreenKinds = {
   // that the platform has announced nothing.
   'announcement_screen/announcement_screen.dart': ScreenKind.collection,
   'notification_screen/notification_screen.dart': ScreenKind.collection,
+  // `GAP-1045` / `J46` and `J47` (2026-12-16) -- the other two thirds of the parity row the
+  // announcement entry above closed first. Both are collections, and both owe all three states
+  // for the same reason that entry gives: a list that is normally empty, fetched over a network
+  // that can fail, where "nothing to show" and "the request failed" are the two readings a
+  // merchant has to be able to tell apart.
+  //
+  // THE EMPTY CASE IS THE ORDINARY ONE ON BOTH, which is what makes the error state load-bearing
+  // rather than decorative. A platform that has published no release note yet answers
+  // `release_notes: []` on a perfectly good request, and a merchant whose account carries none of
+  // the disclosed features answers `features: []` the same way -- so on both screens a dropped
+  // connection renders exactly what success renders, and only a separate error state tells the
+  // two apart.
+  //
+  // Neither screen writes anything and neither takes a parameter: each is a single GET of a
+  // server-rendered list, which is why there is no form beside them and no fourth state.
+  'release_notes_screen/release_notes_screen.dart': ScreenKind.collection,
+  'my_features_screen/my_features_screen.dart': ScreenKind.collection,
   'order_screen/order_screen.dart': ScreenKind.collection,
   'plans/my_plan_screen.dart': ScreenKind.collection,
   'product_screen/products_screen.dart': ScreenKind.collection,
@@ -344,9 +363,10 @@ void main() {
       // `fragment`" is the only cheap way to make this premise pass without deciding anything.
       //
       // Measured when this was written: 38 surfaces, all 38 with a `Scaffold(`, and 10
-      // fragments, none with one. 36 surfaces as of 2026-12-13 -- see the file header; the
-      // `Scaffold(` property is what the loop below re-measures on every run, so it needs no
-      // number here.
+      // fragments, none with one. The `Scaffold(` property is what the loop below re-measures on
+      // every run, so it needs no number here -- and the surface count that used to be repeated
+      // in this sentence is gone for the reason the header now gives: it was a third copy of a
+      // figure one assertion already holds, and it was stale.
       final List<String> miscast = <String>[];
 
       kScreenKinds.forEach((String path, ScreenKind kind) {
@@ -400,7 +420,12 @@ void main() {
         // `stocktake/adjust` since 2026-12-06 while `api/admin` declared no stocktake route at
         // all, so a merchant could read a stock figure here and had to open a desktop browser to
         // correct it.
-        40,
+        // 40 -> 42 on 2026-12-16: `GAP-1045`'s release notes and feature-availability screens,
+        // the fifth and sixth of that shape. THIS PREMISE IS WHAT CAUGHT THEM -- both arrived
+        // unclassified in a run of the whole suite and the census named them by path, which is
+        // the ratchet working as the header describes rather than a test that had to be hunted
+        // for. Both are read-only, so neither is the write case the entry above records.
+        42,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

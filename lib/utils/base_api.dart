@@ -522,4 +522,40 @@ class API {
   // storeIdUrl / pageUrl fragments above, so `endpoint_call_site_census_test` can trace the whole
   // path back to `API.` fields and no path text is invented in a repository.
   static String andOrdersUrl = '&orders[]=';
+
+  // THE TWO MERCHANT SURFACES THIS APP COULD NOT SEE (`GAP-1045`, rulings `J46` and `J47`).
+  //
+  // The gap row names three surfaces that shipped on the web with repo A's `admin` group
+  // untouched. ONE of the three -- the audience-targeted maintenance announcements of `J45` -- was
+  // already closed by `announcementsUrl` above, which is why there are two constants here and not
+  // three. These are the other two:
+  //
+  //   merchant-release-notes   `J46`'s merchant-readable release notes. What the PRODUCT now does,
+  //                            platform-wide, dated by release. Not the same thing as an
+  //                            announcement, which says what is HAPPENING to the platform -- two
+  //                            publication rules, so two surfaces, exactly as the web panel keeps
+  //                            them apart.
+  //   my-features              `J47`'s accurate feature explanation. What THIS account has, in
+  //                            terms of this account, with no bucket, percentage, group or
+  //                            internal key anywhere in the payload.
+  //
+  // THE PATHS ARE LONG ON PURPOSE AND THEY ARE THE SERVER'S OWN SPELLINGS. Repo A records why:
+  // `merchant-release-notes` rather than `release-notes` (the operator's `platform/release-notes`
+  // is the other surface of `J46`) and `my-features` rather than `features` (a vendored module
+  // declares `Route::resource('features', ...)`). A later declaration of the same method+URI
+  // replaces the earlier one on that side and silently drops its middleware, so the long names are
+  // a control rather than a style. Keeping them means ONE grep finds both halves of each surface
+  // across both repositories.
+  //
+  // BOTH TAKE `langUrl` AND NOTHING ELSE. There is no store id to send: a release note has no
+  // audience at all, and the feature answer is resolved from the authenticated principal's own
+  // store on the server -- a store id this app could pass would be another tenant's availability,
+  // which is both a tenant breach and the targeting disclosure `J47` forbids. The language IS sent
+  // for the reason `announcementsUrl` records: it is a DEVICE choice the server cannot know.
+  //
+  // NEVER A 401 ON EITHER PATH. Every refusal is repo A's HTTP 200 with `status: 0`, because this
+  // app force-clears its session on a 401 -- so a driver's token touching a release-notes endpoint
+  // would otherwise log a merchant out of everything.
+  static String merchantReleaseNotesUrl = '/merchant-release-notes';
+  static String myFeaturesUrl = '/my-features';
 }

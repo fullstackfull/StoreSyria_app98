@@ -111,6 +111,8 @@ void main() {
     'loginUrl': '/adminlogin',
     'logoutUrl': '/adminlogout',
     'loyaltySettingUrl': '/loyalitysetting',
+    'merchantReleaseNotesUrl': '/merchant-release-notes',
+    'myFeaturesUrl': '/my-features',
     'myPlanUrl': '/indexAllPlan',
     'notificationMarkAllReadUrl': '/notification/mark-all-as-read',
     'notificationMarkReadUrl': '/notification/mark-as-read',
@@ -256,6 +258,8 @@ void main() {
     'loginUrl': API.loginUrl,
     'logoutUrl': API.logoutUrl,
     'loyaltySettingUrl': API.loyaltySettingUrl,
+    'merchantReleaseNotesUrl': API.merchantReleaseNotesUrl,
+    'myFeaturesUrl': API.myFeaturesUrl,
     'myPlanUrl': API.myPlanUrl,
     'notificationMarkAllReadUrl': API.notificationMarkAllReadUrl,
     'notificationMarkReadUrl': API.notificationMarkReadUrl,
@@ -999,9 +1003,38 @@ void main() {
       // 2026-12-15. The note there is marked superseded rather than deleted,
       // because the reasoning was sound when it was written and a reader who
       // finds the route needs to know which it was.
-      expect(expectedEndpoints.length, 108);
+      // 108 -> 110 on 2026-12-16 [GAP-1045, the last two thirds of a three-part
+      // parity row]:
+      //   merchantReleaseNotesUrl   /merchant-release-notes   GET
+      //   myFeaturesUrl             /my-features              GET
+      //
+      // THE SERVER SIDE MOVES WITH THIS ONE: flutter-endpoints.json 109 -> 111 and
+      // server-api-routes.json 231 -> 233, so the pair again says a new SURFACE
+      // rather than a new caller of an old one.
+      //
+      // THE ROW ASKED FOR THREE AND ONE WAS ALREADY BUILT, which is worth stating
+      // here because the arithmetic looks short otherwise. `announcementsUrl` and
+      // `helpTopicsUrl` above are `J45`'s half, published earlier with their own
+      // screen; only `J46`'s release notes and `J47`'s feature explanation were
+      // missing. The register row carries the dated correction.
+      //
+      // NEITHER IS PARAMETERISED, so the count of parameterised constants stays at
+      // FOUR. Each takes `?lang=` as a QUERY value, which `ContractChecker` never
+      // sees -- the same reason the warehouse READ doors did not move that count.
+      //
+      // NEITHER ADDS A `response_keys_read` ENTRY, AND THAT IS A DECISION RATHER
+      // THAN AN OMISSION. That block carries keys whose absence would blank a
+      // shipped tile while the screen looks normal AND which the server's own
+      // suites do not know this app reads -- the second half is what makes it a
+      // cross-repo guard. It does not hold here: repo A's
+      // Gap1045ReleaseNotesAndFeaturesContractTest pins the exact key SET of both
+      // payloads in BOTH directions, written from these screens' readers in the
+      // same change, so dropping `sentence` or `released_at` reddens a blocking
+      // suite over there rather than silently blanking a row here. Publishing them
+      // would add a second, weaker copy of a guard that already exists.
+      expect(expectedEndpoints.length, 110);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 108);
+      expect((published['endpoints'] as Map).length, 110);
       expect((published['fragments'] as Map).length, 19);
     });
   });

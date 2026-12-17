@@ -1030,6 +1030,28 @@ const Map<String, String> en = {
       'This version of the app asked for help the server does not recognise. Update the app, or open the documentation centre.',
   'help_not_in_your_language': 'This guide is not available in your language yet.',
   'help_failed': 'Help could not be loaded',
+  // `GAP-1045` -- the two merchant surfaces that had no screen in this app.
+  //
+  // THE SAME WORDS AS THE WEB PANEL for every one of these concepts, by the same
+  // decision the SUPPORT-002 note above records: all of these are NEW, so
+  // aligning them with the panel now is the cheap direction of `J12`.
+  //
+  // `feature_on` / `feature_off` ARE BADGE LABELS AND ARE NOT THE EXPLANATION.
+  // The explanatory sentence is the SERVER's and arrives already translated --
+  // exactly two of them exist and `J47` is why a third would be a leak -- so it
+  // is printed as sent rather than keyed here. A key for it would be this app
+  // owning a vocabulary the server owns.
+  'release_notes': 'What\'s new',
+  'no_release_notes': 'Nothing new yet',
+  'release_notes_failed': 'Release notes could not be loaded',
+  'release_version': 'Version @version',
+  'released_on': 'Released @date',
+  'my_features': 'My features',
+  'no_features_listed': 'Nothing to show about your features yet',
+  'my_features_failed': 'Your features could not be loaded',
+  'features_available_count': '@available of @total available on your account',
+  'feature_on': 'Available',
+  'feature_off': 'Not available',
   // ------------------------------------------------------------------------------------------------
   // G4 ACCESSIBLE NAMES. These are spoken by TalkBack and VoiceOver and are never painted on
   // screen, so they are the one group of strings a sighted reviewer cannot proof-read from a

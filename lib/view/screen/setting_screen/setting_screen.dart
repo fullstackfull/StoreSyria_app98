@@ -236,6 +236,42 @@ class SettingScreen extends StatelessWidget {
                       ),
 
 
+                      // `GAP-1045`. The two merchant surfaces that shipped on
+                      // the web with repo A's `admin` route group untouched, so
+                      // the only way an app-only merchant could reach either was
+                      // to open a desktop browser.
+                      //
+                      // THEY SIT BESIDE `announcements` BECAUSE THEY ARE THE SAME
+                      // FAMILY -- the platform talking to this account -- and
+                      // NOT folded into it, because the three answer to three
+                      // different publication rules: what is HAPPENING to the
+                      // platform, what the PRODUCT now does, and what THIS
+                      // ACCOUNT has.
+                      //
+                      // NO NEW ICON ASSETS, for the reason the announcement
+                      // entry above records: these two reuse shipped glyphs that
+                      // are already the right fill (#172C4E, what
+                      // `settingWidget` paints uncoloured). Purpose-drawn
+                      // artwork is a cosmetic follow-up, and inventing one here
+                      // would be shipping an asset nobody had rendered.
+                      settingWidget(
+                        icon: DefaultImages.myPlanImg,
+                        title: 'release_notes'.tr,
+                        isDark: isDark,
+                        function: () {
+                          Get.toNamed(AppRoutes.releaseNotes);
+                        },
+                      ),
+
+                      settingWidget(
+                        icon: DefaultImages.storeIcn,
+                        title: 'my_features'.tr,
+                        isDark: isDark,
+                        function: () {
+                          Get.toNamed(AppRoutes.myFeatures);
+                        },
+                      ),
+
                       settingWidget(
                         icon: DefaultImages.settingIcn,
                         title: 'settings'.tr,

@@ -61,6 +61,8 @@
     "loginUrl": "/adminlogin",
     "logoutUrl": "/adminlogout",
     "loyaltySettingUrl": "/loyalitysetting",
+    "merchantReleaseNotesUrl": "/merchant-release-notes",
+    "myFeaturesUrl": "/my-features",
     "myPlanUrl": "/indexAllPlan",
     "notificationMarkAllReadUrl": "/notification/mark-all-as-read",
     "notificationMarkReadUrl": "/notification/mark-as-read",
