@@ -2,68 +2,36 @@
 
 Sanitized, offline, static architecture graph of the Flutter admin application (repo B, `StoreSyria_app98`), mirroring the Laravel architecture graph the project keeps for repo A.
 
-> ## ⚠ THIS GRAPH IS STALE — measured 2026-12-17, and the numbers below are the proof
->
-> Every count in this report was **correct for the SHA it names** and is **wrong for the current
-> tree**. Verified both ways rather than asserted: this report claims 215 first-party Dart files, and
-> `git ls-tree -r --name-only 256ab434e -- lib` really does give **215**, so the report did not rot —
-> the tree moved past it.
->
-> | | at `256ab434e` (this report) | at `0138da35f` (now) | drift |
-> |---|---:|---:|---:|
-> | commits | — | — | **210** |
-> | first-party Dart files in `lib/` | 215 | **252** | **+37** |
-> | distinct `API.<field>` endpoint references | 93 | **130** | **+37** |
-> | `lib/**.dart` changed since | — | — | 55 files, **+12,584 / −35** |
->
-> **Why this matters more for the endpoint half than the file half.** Being short 37 of 252 files is
-> a 15% gap in the import graph. Being short 37 of 130 endpoints is a **28% gap in the one view a
-> reader actually uses to trace Laravel ↔ Flutter integration** — and the missing endpoints are not
-> scattered, they are whole features added after this graph was built: warehouses, stock holds,
-> stocktake, order pick lists, membership tiers, release notes, merchant feature availability and
-> priced order customisations. A reader tracing any of those against this graph finds nothing and may
-> conclude the client half does not exist. It does; see `lib/config/repository/` and
-> `lib/core/controller/stock_controller/`.
->
-> **The regeneration instruction is not executable, which is why this banner exists instead of a
-> refreshed graph.** The repository's `CLAUDE.md` says to "regenerate it from the build steps recorded
-> in `GRAPH_REPORT.md`". This report records a **Tool** line and a **Method** line but **no build
-> steps**, and no generator is committed anywhere in the repository — `tool/`, `scripts/` and
-> `.github/scripts/` contain nothing graph-related, and no committed `.dart`, `.py`, `.sh`, `.js` or
-> `.cjs` file mentions `graphify` or `graph.json`. This is the same defect the Laravel side found and
-> fixed by committing its generator under `docs/architecture/tools/`; the Flutter side has not had
-> that fix yet, so the residual is **commit a generator**, not "re-run the script".
->
-> `graph.json` and `graph.html` beside this file were produced from the same SHA and are stale in
-> exactly the same way. **Treat all three as a snapshot of `256ab434e`, which is what they are** — a
-> navigation aid for the part of the app that existed then, and silent about the rest.
->
-> One line in **Method** below is also now out of date in a harmless direction: it says no Dart SDK,
-> `pub get` or `flutter test` was run. That was true of the graph build. It is no longer true of the
-> repository — the pinned Flutter 3.47.7 verifies the app in place (`analyze` 0 errors / 0 warnings /
-> 248 infos, `flutter test` 3,471 passed / 80 skipped / 0 failed).
+> **This report is generated.** Do not hand-edit it, and do not hand-edit the counts: re-run `python3 tool/graph/build_graph.py` from the repository root. Every figure below is computed from the working tree at the SHA named under Provenance, including the leak-scan result — the build refuses to write an artifact that leaks a host, a URL scheme or an absolute path.
 
 ## Provenance
 
 - **Source repository:** StoreSyria_app98 (Flutter admin app)
-- **Source SHA:** `256ab434e609253f1875d97ab114259b01eaec9e` (= PR #11 head, `256ab43`)
-- **Generated:** 2026-12-12
-- **Tool:** local Dart static-analysis script v1
+- **Source SHA:** `badbf702e27561c4859d4a507e4fa558b3fbc417`
+- **Generated:** 2026-12-17
+- **Tool:** tool/graph/build_graph.py (committed generator v2)
 - **Dart package:** `store_go_app`
 - **Scope:** first-party Dart only (lib/**/*.dart) — screens, widgets, controllers, services, repositories, models, routes, bindings and the HTTP/API client, plus the admin-API endpoint paths the app calls.
-- **Method:** comment-stripped (string-preserving) lexical scan of each `.dart` file for library directives (`import`/`export`), type declarations (`class`/`mixin`/`enum`/`extension`), `API.<field>` endpoint references and `NetworkHttps.<method>` call sites. No Flutter/Dart SDK, `pub get` or `flutter test` was run; zero network egress.
+- **Method:** comment-stripped (string-preserving) lexical scan of each `.dart` file for library directives (`import`/`export`), type declarations (`class`/`mixin`/`enum`/`extension`), `API.<field>` endpoint references and `NetworkHttps.<method>` call sites. Endpoint paths are resolved by parsing the real `static String` initialisers in `lib/utils/base_api.dart`, not by pattern-matching prose. No Flutter/Dart SDK, `pub get` or `flutter test` is run by the generator; zero network egress.
+
+### Lineage, and two corrections to the 2026-12-12 artifact
+
+The first artifacts under `graphify-out/` were built on 2026-12-12 by a script that was never committed (GAP-1436). This generator was validated by rebuilding **that SHA's tree** and comparing: it reproduces the 2026-12-12 artifact exactly on file count, class count, import-edge count, package count and every per-kind count, and differs only by finding **more** — there is no field on which the older artifact holds something this generator misses. The two differences, both verified against source:
+
+1. **One endpoint was missing.** `api/admin/base_url` is really called — `NetworkHttps.getRequest(API.imageBaseUrl)` in `lib/config/repository/dashboard_repository.dart` — and was excluded by a rule keyed on the constant's NAME. Endpoint fragments are now selected by SHAPE (`is_endpoint_fragment`), so a path cannot be hidden by what it is called.
+2. **Twenty clause values were dropped across nineteen nodes** (14 `with`, 4 `extends`, 2 `implements`), because the older scan read only the FIRST LINE of a declaration header. Dart wraps long headers, so `class CategoryController extends GetxController` / `implements StoreAware {` lost its `implements`, and `AppShimmerState` lost `SingleTickerProviderStateMixin`. The header tail is now read across newlines.
 
 ## Counts
 
 | Metric | Value |
 |---|---:|
-| First-party Dart files | 215 |
-| Type declarations (class/enum) | 437 |
-| Distinct admin-API endpoints called | 93 |
-| Graph nodes (files + endpoints) | 308 |
-| Graph edges (imports + calls) | 1062 |
-| — import edges (file → file, first-party) | 969 |
-| — calls edges (file → endpoint) | 93 |
+| First-party Dart files | 252 |
+| Type declarations (class/enum) | 507 |
+| Distinct admin-API endpoints called | 110 |
+| Graph nodes (files + endpoints) | 362 |
+| Graph edges (imports + calls) | 1226 |
+| — import edges (file → file, first-party) | 1116 |
+| — calls edges (file → endpoint) | 110 |
 | Distinct external pub packages referenced | 35 |
 
 ## File nodes by kind
@@ -73,13 +41,13 @@ Sanitized, offline, static architecture graph of the Flutter admin application (
 | app | 2 | application entrypoints (main / root widget) |
 | route | 1 | GetX route table |
 | binding | 11 | GetX dependency bindings (per feature) |
-| screen | 45 | pages / screens (view/screen/**) |
-| widget | 43 | reusable widgets (view/new_widgets, view/widget) |
-| controller | 29 | GetX controllers (core/controller/**) |
-| service | 2 | cross-cutting services (fcm token, store change) |
-| repository | 20 | data repositories (config/repository/**) — own every API call |
+| screen | 52 | pages / screens (view/screen/**) |
+| widget | 50 | reusable widgets (view/new_widgets, view/widget) |
+| controller | 36 | GetX controllers (core/controller/**) |
+| service | 2 | cross-cutting services (fcm token, messaging) |
+| repository | 27 | data repositories (config/repository/**) |
 | network | 3 | HTTP client + endpoint catalog (network/**, utils/base_api.dart) |
-| model | 41 | DTO / domain models (core/model/**) |
+| model | 50 | DTO / domain models (core/model/**) |
 | logic | 2 | permissions & stock logic (core/permissions, core/stock) |
 | config | 2 | theme / config |
 | util | 11 | utilities (utils/**) |
@@ -88,10 +56,10 @@ Sanitized, offline, static architecture graph of the Flutter admin application (
 ## HTTP / API client
 
 - The HTTP layer is the singleton **`NetworkHttps`** (`lib/network/network.dart`), which composes every request URL as `API.baseUrl + <endpoint fragment>`. The base URL is intentionally **not** reproduced in these artifacts (it is a deployment detail).
-- Endpoint fragments are declared centrally in the **`API`** class (`lib/utils/base_api.dart`); the 20 repositories under `lib/config/repository/**` are the only callers, each referencing `API.<field>`. This keeps the Flutter→Laravel API surface enumerable, which is why these paths are valuable for contract cross-reference.
+- Endpoint fragments are declared centrally in the **`API`** class (`lib/utils/base_api.dart`). Each caller references `API.<field>`; the callers are listed per endpoint below.
 - Request/response envelopes: `lib/network/result.dart`.
 
-## Called admin-API endpoint paths (93)
+## Called admin-API endpoint paths (110)
 
 Rendered as `api/admin/<path>` (no scheme, no host). These correspond to routes inside repo A's `routes/api.php` `Route::prefix('admin')` group and are useful for Laravel↔Flutter contract reconciliation.
 
@@ -100,6 +68,8 @@ Rendered as `api/admin/<path>` (no scheme, no host). These correspond to routes 
 - `api/admin/addcategory`  — category_controller.dart
 - `api/admin/addcoupon`  — coupon_repository.dart
 - `api/admin/addproduct`  — product_repository.dart
+- `api/admin/addproductbrand`  — product_repository.dart
+- `api/admin/addproductlable`  — product_repository.dart
 - `api/admin/addreview`  — review_repository.dart
 - `api/admin/addshipping`  — shipping_repository.dart
 - `api/admin/addtax`  — tax_repository.dart
@@ -107,11 +77,14 @@ Rendered as `api/admin/<path>` (no scheme, no host). These correspond to routes 
 - `api/admin/adminlogout`  — auth_controller.dart
 - `api/admin/announcements`  — support_repository.dart
 - `api/admin/assignOrders`  — order_repository.dart
+- `api/admin/base_url`  — dashboard_repository.dart
 - `api/admin/categorylist`  — category_repository.dart
 - `api/admin/changestore`  — dashboard_repository.dart
 - `api/admin/couponlist`  — coupon_repository.dart
 - `api/admin/createOrderViaApi`  — order_repository.dart
 - `api/admin/createproduct`  — product_repository.dart
+- `api/admin/customer-segments`  — membership_tier_repository.dart
+- `api/admin/customer-segments/{segment}/tier`  — membership_tier_repository.dart
 - `api/admin/customer/orders`  — customer_repository.dart
 - `api/admin/customerlist`  — customer_repository.dart
 - `api/admin/dashboard`  — dashboard_repository.dart
@@ -144,6 +117,8 @@ Rendered as `api/admin/<path>` (no scheme, no host). These correspond to routes 
 - `api/admin/help-topics`  — support_repository.dart
 - `api/admin/indexAllPlan`  — plan_repository.dart
 - `api/admin/loyalitysetting`  — loyalty_repository.dart
+- `api/admin/merchant-release-notes`  — release_notes_repository.dart
+- `api/admin/my-features`  — feature_availability_repository.dart
 - `api/admin/notification`  — notification_controller.dart
 - `api/admin/notification/mark-all-as-read`  — notification_repository.dart
 - `api/admin/notification/mark-as-read`  — notification_repository.dart
@@ -152,6 +127,7 @@ Rendered as `api/admin/<path>` (no scheme, no host). These correspond to routes 
 - `api/admin/orders/fulfilment-stage`  — order_repository.dart
 - `api/admin/orders/notes/create`  — order_repository.dart
 - `api/admin/orders/notes/delete`  — order_repository.dart
+- `api/admin/orders/pick-list`  — order_pick_list_repository.dart
 - `api/admin/orders/shipment`  — order_repository.dart
 - `api/admin/orders/shipment-state`  — order_repository.dart
 - `api/admin/orders/update-status`  — order_repository.dart
@@ -166,6 +142,11 @@ Rendered as `api/admin/<path>` (no scheme, no host). These correspond to routes 
 - `api/admin/searchproduct`  — product_repository.dart
 - `api/admin/shippinglist`  — shipping_repository.dart
 - `api/admin/staticsdata`  — statistics_repository.dart
+- `api/admin/stock-holds`  — stock_hold_repository.dart
+- `api/admin/stock-holds/{hold}/release`  — stock_hold_repository.dart
+- `api/admin/stocktake`  — stocktake_repository.dart
+- `api/admin/stocktake/adjust`  — stocktake_repository.dart
+- `api/admin/stocktake/count`  — stocktake_repository.dart
 - `api/admin/store/fcm-token`  — fcm_token_service.dart
 - `api/admin/taxlist`  — tax_repository.dart
 - `api/admin/testmail`  — setting_repository.dart
@@ -188,6 +169,10 @@ Rendered as `api/admin/<path>` (no scheme, no host). These correspond to routes 
 - `api/admin/wallet/add-balance`  — wallet_repository.dart
 - `api/admin/wallet/deduct-balance`  — wallet_repository.dart
 - `api/admin/wallet/transactions`  — wallet_repository.dart
+- `api/admin/warehouses`  — warehouse_repository.dart
+- `api/admin/warehouses/stock`  — warehouse_repository.dart
+- `api/admin/warehouses/stock/{product}`  — warehouse_repository.dart
+- `api/admin/warehouses/transfer/{product}`  — warehouse_repository.dart
 
 ## External pub packages referenced (names only)
 
@@ -195,59 +180,59 @@ Import counts across first-party files; versions are in `pubspec.lock` and are n
 
 | Package | Import sites |
 |---|---:|
-| `flutter` | 141 |
-| `get` | 136 |
-| `flutter_screenutil` | 63 |
+| `get` | 163 |
+| `flutter` | 159 |
+| `flutter_screenutil` | 77 |
 | `cached_network_image` | 7 |
-| `intl` | 5 |
-| `http` | 5 |
 | `flutter_svg` | 5 |
+| `http` | 5 |
+| `intl` | 5 |
 | `flutter_html` | 3 |
-| `url_launcher` | 3 |
 | `pdf` | 3 |
+| `url_launcher` | 3 |
+| `dotted_border` | 2 |
 | `file_picker` | 2 |
 | `firebase_messaging` | 2 |
 | `lottie` | 2 |
-| `dotted_border` | 2 |
-| `image_picker` | 1 |
 | `device_info_plus` | 1 |
-| `flutter_local_notifications` | 1 |
 | `device_preview` | 1 |
 | `firebase_core` | 1 |
 | `firebase_crashlytics` | 1 |
 | `flutter_dotenv` | 1 |
-| `get_storage` | 1 |
+| `flutter_local_notifications` | 1 |
 | `flutter_localizations` | 1 |
-| `logger` | 1 |
-| `html` | 1 |
 | `flutter_rating_bar` | 1 |
-| `stylish_bottom_bar` | 1 |
+| `flutter_slidable` | 1 |
+| `get_storage` | 1 |
+| `html` | 1 |
+| `image_picker` | 1 |
 | `liquid_pull_to_refresh` | 1 |
+| `logger` | 1 |
+| `open_file` | 1 |
+| `printing` | 1 |
 | `qr_flutter` | 1 |
 | `share_plus` | 1 |
-| `flutter_slidable` | 1 |
-| `printing` | 1 |
-| `open_file` | 1 |
+| `stylish_bottom_bar` | 1 |
 | `syncfusion_flutter_charts` | 1 |
 | `visibility_detector` | 1 |
 
 ## Sanitization
 
-- All paths are repo-relative; the absolute home-directory prefix is stripped.
+- All paths are repo-relative; no absolute machine path is read into or emitted by any artifact.
 - No credential, key, access token, password value, shared secret or private key is read into or emitted by any artifact.
 - No API base URL, network host or URL scheme appears in `graph.json` or `graph.html`; only the architectural `api/admin/<path>` fragments are listed.
-- `android/`, `ios/`, `build/`, `.dart_tool/`, signing material, service-account JSON, provisioning plists, keystores and any customer PII were never read.
+- `android/`, `ios/`, `build/`, `.dart_tool/`, signing material, service-account JSON, provisioning plists, keystores and any customer data are never read: the walk is scoped to `lib/`.
 
 ## Scan result
 
-A post-build `grep` over the three artifacts for the absolute home prefix, `api[_]key`, access-token / password-value / shared-secret markers, private-key banners and the `https` URL scheme returned **no credential or host leakage**:
+The generator runs this scan itself over the bytes it is about to write and **aborts instead of writing** on any hit, so this section is a measurement and not a promise:
 
-- `graph.json` and `graph.html`: **zero** URL schemes, **zero** hosts, **zero** absolute paths, **zero** private-key banners.
-- The only matches for the words *password* / *token* in `graph.json` / `graph.html` are architectural identifiers — the endpoint paths `api/admin/updatepassword`, `api/admin/deliveryboysReset-password`, `api/admin/store/fcm-token`, the `API` field names `updatePasswordUrl` / `fcmTokenUrl`, the file `core/services/fcm_token_service.dart` and the class `FcmTokenService`. These are structure, not secrets.
-- Matches inside this report itself are limited to this methodology/scan prose.
-- Nothing required manual redaction; no artifact had to be withheld.
+- `graph.json`: **zero** URL schemes, **zero** hosts, **zero** absolute paths, **zero** private-key banners, **zero** credential assignments.
+- `graph.html`: **zero** URL schemes, **zero** hosts, **zero** absolute paths, **zero** private-key banners, **zero** credential assignments.
+
+The only matches for the words *password* / *token* in `graph.json` / `graph.html` are architectural identifiers — endpoint paths such as `api/admin/updatepassword` and `api/admin/store/fcm-token`, the `API` field names that carry them, and `core/services/fcm_token_service.dart`. These are structure, not secrets.
 
 ## Viewer
 
-`graph.html` is a fully self-contained offline viewer (no external URL, CDN or font): force-directed canvas layout with pan, zoom, node drag, kind filtering, edge-type toggling, text search and a details panel. The graph data is embedded inline as JSON. It opens with networking fully disabled.
+`graph.html` is a fully self-contained offline viewer (no external URL, CDN or font): force-directed canvas layout with pan, zoom, node drag, kind filtering, edge-type toggling, text search and a details panel. The graph data is embedded inline as JSON. It opens with networking fully disabled. The viewer shell is committed at `tool/graph/viewer_template.html`; the generator injects the data into it, so the viewer itself is reviewed as source rather than regenerated as output.
 
