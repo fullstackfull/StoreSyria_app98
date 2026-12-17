@@ -41,7 +41,17 @@ cd "$(dirname "$0")/../.."
 
 # The count may fall and never rise. When it falls, lower this and say so in
 # the commit message, the same ratchet the PHP side uses for composer audit.
-IGNORE_CEILING="${IGNORE_CEILING:-43}"
+#
+# 43 -> 38 on 2026-12-17: the count had already fallen to 38 and this script was
+# itself emitting the ::notice:: that says to lower it, so the ratchet was five
+# slots loose -- i.e. five new suppressions could have landed without the build
+# saying anything, which is the one thing this file exists to prevent. Measured
+# in both the working tree and the committed tree (git grep at HEAD) before the
+# change, 38 in both. Note that 38 is a count of DIRECTIVES, not of suppressed
+# lints: those 38 lines name 62 lint ids between them, because one
+# `ignore_for_file:` may list several, so a reader comparing this ceiling with a
+# per-lint census will see two different and both-correct numbers.
+IGNORE_CEILING="${IGNORE_CEILING:-38}"
 
 fail=0
 note() { printf '%s\n' "$*"; }
