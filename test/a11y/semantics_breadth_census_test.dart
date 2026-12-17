@@ -175,6 +175,11 @@ const List<String> coveredUiFiles = <String>[
     // name is reachable by the next-heading gesture, and every count row carries its status as a WORD
     // (the app's own label map) beside the number, never a colour alone (WCAG 1.4.1).
     'lib/view/screen/order_screen/order_status_report_screen.dart',
+    // `MKT-007` (2026-12-17). The recovery queue. COVERED: it draws its own Material AppBar (not
+    // `simpleAppBar`) and marks its title with `Semantics(header: true)`, and every candidate row
+    // carries its kind and held reason as WORDS (the app's own label maps) beside the icon, never a
+    // colour or icon alone (WCAG 1.4.1); the "nothing is sent" banner is text, not a colour cue.
+    'lib/view/screen/marketing_screen/recovery_queue_screen.dart',
     // `RET-002` (2026-12-17) MOVED THIS FILE OUT OF THE UNCOVERED LIST. The order list uses the
     // shared `simpleAppBar` (so its title is already a heading), and it now also carries one marker
     // of its own: the returns-worklist entry is an `IconButton` with a `tooltip:` that is its

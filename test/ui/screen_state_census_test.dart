@@ -167,6 +167,10 @@ const Map<String, ScreenKind> kScreenKinds = {
   // (`lib/view/widget/membership_tier_sheet.dart`), not a second surface, so it is not here.
   'marketing_screen/membership_tier_screen.dart': ScreenKind.collection,
 
+  // `MKT-007`'s recovery queue (2026-12-17). A collection: the store's held recovery candidates,
+  // newest first, with loading + empty + error. It also carries a banner stating nothing is sent.
+  'marketing_screen/recovery_queue_screen.dart': ScreenKind.collection,
+
   // `ORD-008`'s warehouse wave (2026-12-13). A collection: the SKU walk for a batch of orders.
   // FOUR states rather than three, and the fourth is the one no census can see -- the wave came
   // back and the server DROPPED some of the ids the merchant asked for, so the screen looks
@@ -457,7 +461,10 @@ void main() {
         // 44 -> 45 on 2026-12-17: `ANA-002`'s order-status count report (a collection: loading, a
         // readable-but-empty "no orders in this window" state, and an error-with-retry on an
         // unreadable read). Its admin-API read door is the web order-status report's twin.
-        45,
+        // 45 -> 46 on 2026-12-17: `MKT-007`'s recovery queue (a collection: loading, a
+        // readable-but-empty "nothing waiting" state, and an error-with-retry). Its admin-API read
+        // door is the web recovery queue's twin; the screen carries a banner stating nothing is sent.
+        46,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

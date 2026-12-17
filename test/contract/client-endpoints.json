@@ -74,6 +74,7 @@
     "orderReturnsUrl": "/order-returns",
     "orderReturnInspectionUrl": "/order-return-inspection",
     "orderStatusReportUrl": "/order-status-report",
+    "recoveryQueueUrl": "/recovery-queue",
     "paymentTypesUrl": "/getActivePaymentMethods",
     "productBrandListUrl": "/productbrandlist",
     "productLabelListUrl": "/productlabellist",

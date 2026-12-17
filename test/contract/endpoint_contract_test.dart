@@ -144,6 +144,7 @@ void main() {
     'orderReturnsUrl': '/order-returns',
     'orderReturnInspectionUrl': '/order-return-inspection',
     'orderStatusReportUrl': '/order-status-report',
+    'recoveryQueueUrl': '/recovery-queue',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -296,6 +297,7 @@ void main() {
     'orderReturnsUrl': API.orderReturnsUrl,
     'orderReturnInspectionUrl': API.orderReturnInspectionUrl,
     'orderStatusReportUrl': API.orderStatusReportUrl,
+    'recoveryQueueUrl': API.recoveryQueueUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1118,9 +1120,25 @@ void main() {
       // ride the query as inline fragments, so `expectedFragments` does not move. The
       // counts/total/period envelope, the no-money guarantee and the never-401 refusal
       // are pinned in repo A's OrderStatusAnalyticsApiContractTest.
-      expect(expectedEndpoints.length, 115);
+      //
+      // 115 -> 116 on 2026-12-17 [MKT-007, the recovery-queue READ door]:
+      //   recoveryQueueUrl   /recovery-queue   GET
+      //
+      // THE SERVER SIDE MOVES WITH THIS ONE: repo A declares the GET route in the paired
+      // commit, so flutter-endpoints.json goes 116 -> 117 and server-api-routes.json
+      // 239 -> 240 -- a new SURFACE (the admin-API twin of the web recovery queue), not a
+      // new caller of an old one. `routes/api.php` held no recovery-queue route before
+      // this change, while the web panel has shown the queue since MKT-007.
+      //
+      // NOT PARAMETERISED, so the count stays at FOUR. `lang` rides the query and the
+      // `limit`/`offset` page the read as inline fragments, so `expectedFragments` does
+      // not move. The candidates/total/sending envelope, the no-money guarantee (the table
+      // has no amount column) and the never-401 refusal are pinned in repo A's
+      // RecoveryQueueApiContractTest. The `sending.enabled` literal false -- there is no
+      // send control on this door -- is asserted there too.
+      expect(expectedEndpoints.length, 116);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 115);
+      expect((published['endpoints'] as Map).length, 116);
       expect((published['fragments'] as Map).length, 19);
     });
   });

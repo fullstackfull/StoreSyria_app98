@@ -618,4 +618,14 @@ class API {
   // is an operational fact, not a figure. NEVER A 401: every refusal is HTTP 200 with `status: 0` and
   // a `data.outcome`.
   static String orderStatusReportUrl = '/order-status-report';
+
+  // `MKT-007` — THE RECOVERY QUEUE. A read-only list of the store's held recovery candidates
+  // (abandoned baskets and unfinished payments worth recovering), each with the reason it is held.
+  // The store is resolved server-side from the signed-in principal, so no store id is sent; `limit`
+  // and `offset` page the read. The reply carries a `candidates` list, a `total`, the page window,
+  // a `kinds` vocabulary, and a `sending` block whose `enabled` is false -- automatic promotional
+  // sending is off by owner decision, and there is NO send control on this door. NO money travels:
+  // the table has no amount column. NEVER A 401: every refusal is HTTP 200 with `status: 0` and a
+  // `data.outcome`.
+  static String recoveryQueueUrl = '/recovery-queue';
 }

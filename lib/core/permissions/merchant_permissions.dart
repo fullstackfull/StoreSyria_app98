@@ -181,6 +181,13 @@ class Permissions {
   static const String editProducts = 'Edit Products';
   static const String manageCoupon = 'Manage Coupon';
   static const String manageCustomer = 'Manage Customer';
+
+  /// The recovery queue's permission, the SAME seeded name the existing one-click abandoned-cart
+  /// recovery requires -- so the queue is that activity seen as a list, not a new capability. Spelled
+  /// exactly as `Utility::addNewData()` seeds it. The server (`RecoveryQueueController`/the admin-API
+  /// door) is the control, operator first, with the tenant-owner limb admitting an owner whose role
+  /// predates the name; this name only decides whether the phone OFFERS the screen.
+  static const String abandonCart = 'Abandon Cart';
   static const String manageDashboard = 'Manage Dashboard';
   static const String manageProductCategory = 'Manage Product Category';
   static const String manageStoreAnalytics = 'Manage Store Analytics';

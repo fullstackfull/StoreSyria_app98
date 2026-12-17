@@ -7,6 +7,7 @@ import 'package:store_go_app/routes/routes.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/images.dart';
 import 'package:store_go_app/view/screen/marketing_screen/membership_tier_screen.dart';
+import 'package:store_go_app/view/screen/marketing_screen/recovery_queue_screen.dart';
 import 'package:store_go_app/view/screen/setting_screen/store_setting_screen.dart';
 import 'package:store_go_app/view/widget/app_dialog.dart';
 import 'package:store_go_app/view/widget/common_appbar_widget.dart';
@@ -140,6 +141,24 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'membership_tiers_subtitle'.tr,
                         function: () {
                           Get.to(() => const MembershipTierScreen());
+                        },
+                      ),
+
+                    // `MKT-007` — the recovery queue, offered on `Abandon Cart`, the SAME seeded name
+                    // the one-click recovery asks and the server gates on (operator first, then the
+                    // tenant owner, then the name). `mayOffer`, not `may`: a client shipped ahead of
+                    // its backend receives no permission list, and gating strictly would hide the
+                    // queue from merchants against a server that does not gate them. The server is the
+                    // control; this is the courtesy.
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.abandonCart))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.cartIcn,
+                        title: 'recovery_queue_title'.tr,
+                        subtitle: 'recovery_queue_subtitle'.tr,
+                        function: () {
+                          Get.to(() => const RecoveryQueueScreen());
                         },
                       ),
 
