@@ -2,6 +2,47 @@
 
 Sanitized, offline, static architecture graph of the Flutter admin application (repo B, `StoreSyria_app98`), mirroring the Laravel architecture graph the project keeps for repo A.
 
+> ## ⚠ THIS GRAPH IS STALE — measured 2026-12-17, and the numbers below are the proof
+>
+> Every count in this report was **correct for the SHA it names** and is **wrong for the current
+> tree**. Verified both ways rather than asserted: this report claims 215 first-party Dart files, and
+> `git ls-tree -r --name-only 256ab434e -- lib` really does give **215**, so the report did not rot —
+> the tree moved past it.
+>
+> | | at `256ab434e` (this report) | at `0138da35f` (now) | drift |
+> |---|---:|---:|---:|
+> | commits | — | — | **210** |
+> | first-party Dart files in `lib/` | 215 | **252** | **+37** |
+> | distinct `API.<field>` endpoint references | 93 | **130** | **+37** |
+> | `lib/**.dart` changed since | — | — | 55 files, **+12,584 / −35** |
+>
+> **Why this matters more for the endpoint half than the file half.** Being short 37 of 252 files is
+> a 15% gap in the import graph. Being short 37 of 130 endpoints is a **28% gap in the one view a
+> reader actually uses to trace Laravel ↔ Flutter integration** — and the missing endpoints are not
+> scattered, they are whole features added after this graph was built: warehouses, stock holds,
+> stocktake, order pick lists, membership tiers, release notes, merchant feature availability and
+> priced order customisations. A reader tracing any of those against this graph finds nothing and may
+> conclude the client half does not exist. It does; see `lib/config/repository/` and
+> `lib/core/controller/stock_controller/`.
+>
+> **The regeneration instruction is not executable, which is why this banner exists instead of a
+> refreshed graph.** The repository's `CLAUDE.md` says to "regenerate it from the build steps recorded
+> in `GRAPH_REPORT.md`". This report records a **Tool** line and a **Method** line but **no build
+> steps**, and no generator is committed anywhere in the repository — `tool/`, `scripts/` and
+> `.github/scripts/` contain nothing graph-related, and no committed `.dart`, `.py`, `.sh`, `.js` or
+> `.cjs` file mentions `graphify` or `graph.json`. This is the same defect the Laravel side found and
+> fixed by committing its generator under `docs/architecture/tools/`; the Flutter side has not had
+> that fix yet, so the residual is **commit a generator**, not "re-run the script".
+>
+> `graph.json` and `graph.html` beside this file were produced from the same SHA and are stale in
+> exactly the same way. **Treat all three as a snapshot of `256ab434e`, which is what they are** — a
+> navigation aid for the part of the app that existed then, and silent about the rest.
+>
+> One line in **Method** below is also now out of date in a harmless direction: it says no Dart SDK,
+> `pub get` or `flutter test` was run. That was true of the graph build. It is no longer true of the
+> repository — the pinned Flutter 3.47.7 verifies the app in place (`analyze` 0 errors / 0 warnings /
+> 248 infos, `flutter test` 3,471 passed / 80 skipped / 0 failed).
+
 ## Provenance
 
 - **Source repository:** StoreSyria_app98 (Flutter admin app)
