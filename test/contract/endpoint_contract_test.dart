@@ -145,6 +145,8 @@ void main() {
     'orderReturnInspectionUrl': '/order-return-inspection',
     'orderStatusReportUrl': '/order-status-report',
     'recoveryQueueUrl': '/recovery-queue',
+    'subscriptionInvoicesUrl': '/subscription-invoices',
+    'subscriptionInvoiceUrl': '/subscription-invoice',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -298,6 +300,8 @@ void main() {
     'orderReturnInspectionUrl': API.orderReturnInspectionUrl,
     'orderStatusReportUrl': API.orderStatusReportUrl,
     'recoveryQueueUrl': API.recoveryQueueUrl,
+    'subscriptionInvoicesUrl': API.subscriptionInvoicesUrl,
+    'subscriptionInvoiceUrl': API.subscriptionInvoiceUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1136,9 +1140,25 @@ void main() {
       // has no amount column) and the never-401 refusal are pinned in repo A's
       // RecoveryQueueApiContractTest. The `sending.enabled` literal false -- there is no
       // send control on this door -- is asserted there too.
-      expect(expectedEndpoints.length, 116);
+      //
+      // 116 -> 118 on 2026-12-17 [SAAS-001, the subscription-invoice READ doors]:
+      //   subscriptionInvoicesUrl   /subscription-invoices       GET  (list)
+      //   subscriptionInvoiceUrl    /subscription-invoice         GET  (one in full)
+      //
+      // TWO new callers in one slice, both GET. THE SERVER SIDE MOVES WITH THEM: repo A
+      // declares both GET routes in the paired commit, so flutter-endpoints.json goes
+      // 117 -> 119 and server-api-routes.json 240 -> 242 -- a new SURFACE (the admin-API
+      // twin of the web billing screen's invoice list and single-invoice view), not a new
+      // caller of an old route. `routes/api.php` held no subscription-invoice route before.
+      //
+      // NOT PARAMETERISED, so the count stays at FOUR. `lang` rides the query and the single
+      // door's `number` is an inline `?number=` fragment, so `expectedFragments` does not
+      // move. The list/single envelopes, the money-IS-present guarantee (an invoice is a
+      // statement, quoted as a two-place string) and the never-401 refusal are pinned in
+      // repo A's Saas001SubscriptionInvoicesApiContractTest.
+      expect(expectedEndpoints.length, 118);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 116);
+      expect((published['endpoints'] as Map).length, 118);
       expect((published['fragments'] as Map).length, 19);
     });
   });

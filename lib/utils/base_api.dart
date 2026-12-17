@@ -628,4 +628,15 @@ class API {
   // the table has no amount column. NEVER A 401: every refusal is HTTP 200 with `status: 0` and a
   // `data.outcome`.
   static String recoveryQueueUrl = '/recovery-queue';
+
+  // SAAS-001 -- the account's own subscription invoices, read-only, mirroring the web billing
+  // screen. `subscription-invoices` lists them newest-issued-first; `subscription-invoice?number=`
+  // returns one in full (issuer identity, tax note, merchant snapshot). The account is resolved
+  // server-side from the signed-in principal, so no owner id is sent; the number rides the query
+  // string. A GET writes NOTHING -- it does not backfill a missing invoice the way the web page
+  // does. Money is MEANT to travel (an invoice is a statement) and is quoted as a two-place string.
+  // NEVER A 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
+  static String subscriptionInvoicesUrl = '/subscription-invoices';
+
+  static String subscriptionInvoiceUrl = '/subscription-invoice';
 }

@@ -75,6 +75,8 @@
     "orderReturnInspectionUrl": "/order-return-inspection",
     "orderStatusReportUrl": "/order-status-report",
     "recoveryQueueUrl": "/recovery-queue",
+    "subscriptionInvoicesUrl": "/subscription-invoices",
+    "subscriptionInvoiceUrl": "/subscription-invoice",
     "paymentTypesUrl": "/getActivePaymentMethods",
     "productBrandListUrl": "/productbrandlist",
     "productLabelListUrl": "/productlabellist",

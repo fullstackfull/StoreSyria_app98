@@ -196,6 +196,12 @@ class Permissions {
   static const String manageTax = 'Manage Tax';
   static const String manageDeliveryboy = 'Manage Deliveryboy';
 
+  /// The subscription/billing permission, the SAME seeded name the web billing screen and the plan
+  /// catalogue require -- spelled exactly as `Utility::addNewData()` seeds it into the merchant
+  /// `admin` role. The server (`SubscriptionInvoiceApiController`) is the control, operator first;
+  /// this name only decides whether the phone OFFERS the subscription-invoices screen.
+  static const String managePlan = 'Manage Plan';
+
   /// Reading orders at all: the backend gates the dashboard's order figures on either name.
   static const List<String> readOrders = <String>[manageOrder, showOrder];
 }

@@ -8,6 +8,7 @@ import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/images.dart';
 import 'package:store_go_app/view/screen/marketing_screen/membership_tier_screen.dart';
 import 'package:store_go_app/view/screen/marketing_screen/recovery_queue_screen.dart';
+import 'package:store_go_app/view/screen/plans/subscription_invoices_screen.dart';
 import 'package:store_go_app/view/screen/setting_screen/store_setting_screen.dart';
 import 'package:store_go_app/view/widget/app_dialog.dart';
 import 'package:store_go_app/view/widget/common_appbar_widget.dart';
@@ -159,6 +160,20 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'recovery_queue_subtitle'.tr,
                         function: () {
                           Get.to(() => const RecoveryQueueScreen());
+                        },
+                      ),
+
+                    // SAAS-001 subscription invoices. Offered on `Manage Plan` as a courtesy; the
+                    // server is the control. `mayOffer` admits when the app holds no permission list.
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.managePlan))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.invoiceIcn,
+                        title: 'subscription_invoices_title'.tr,
+                        subtitle: 'subscription_invoices_subtitle'.tr,
+                        function: () {
+                          Get.to(() => const SubscriptionInvoicesScreen());
                         },
                       ),
 

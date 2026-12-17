@@ -180,6 +180,11 @@ const List<String> coveredUiFiles = <String>[
     // carries its kind and held reason as WORDS (the app's own label maps) beside the icon, never a
     // colour or icon alone (WCAG 1.4.1); the "nothing is sent" banner is text, not a colour cue.
     'lib/view/screen/marketing_screen/recovery_queue_screen.dart',
+    // `SAAS-001` (2026-12-17). The subscription invoices. COVERED: it draws its own Material AppBar
+    // (not `simpleAppBar`) and marks its title with `Semantics(header: true)`, and the full-invoice
+    // bottom sheet marks the invoice number as a header too; every figure is shown as a WORD-labelled
+    // line (plan, period, amount, total paid, payment method) beside its value, never a colour alone.
+    'lib/view/screen/plans/subscription_invoices_screen.dart',
     // `RET-002` (2026-12-17) MOVED THIS FILE OUT OF THE UNCOVERED LIST. The order list uses the
     // shared `simpleAppBar` (so its title is already a heading), and it now also carries one marker
     // of its own: the returns-worklist entry is an `IconButton` with a `tooltip:` that is its

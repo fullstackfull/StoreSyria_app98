@@ -126,6 +126,11 @@ const Map<String, ScreenKind> kScreenKinds = {
   'my_features_screen/my_features_screen.dart': ScreenKind.collection,
   'order_screen/order_screen.dart': ScreenKind.collection,
   'plans/my_plan_screen.dart': ScreenKind.collection,
+
+  // `SAAS-001`'s subscription invoices (2026-12-17). A collection: the account's issued plan-payment
+  // invoices, newest first, with loading + empty + error; tapping a row opens it in full. Its
+  // admin-API read doors are the web billing screen's twin.
+  'plans/subscription_invoices_screen.dart': ScreenKind.collection,
   'product_screen/products_screen.dart': ScreenKind.collection,
   'setting_screen/payment_setting_screen/payment_setting_screen.dart': ScreenKind.collection,
   'statistics_screen/statistics_screen.dart': ScreenKind.collection,
@@ -464,7 +469,10 @@ void main() {
         // 45 -> 46 on 2026-12-17: `MKT-007`'s recovery queue (a collection: loading, a
         // readable-but-empty "nothing waiting" state, and an error-with-retry). Its admin-API read
         // door is the web recovery queue's twin; the screen carries a banner stating nothing is sent.
-        46,
+        // 46 -> 47 on 2026-12-17: `SAAS-001`'s subscription invoices (a collection: loading, a
+        // readable-but-empty "no invoices yet" state, and an error-with-retry; a row opens the full
+        // invoice in a sheet). Its admin-API read doors are the web billing screen's twin.
+        47,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );
