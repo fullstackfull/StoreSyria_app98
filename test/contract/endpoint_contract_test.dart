@@ -141,6 +141,7 @@ void main() {
     // `AdminApiLog`, and its generated manifest was regenerated from this file in the same pass.
     'orderExchangesUrl': '/order-exchanges',
     'recordOrderExchangeUrl': '/order-exchange',
+    'orderReturnsUrl': '/order-returns',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -290,6 +291,7 @@ void main() {
     'orderPickListUrl': API.orderPickListUrl,
     'orderExchangesUrl': API.orderExchangesUrl,
     'recordOrderExchangeUrl': API.recordOrderExchangeUrl,
+    'orderReturnsUrl': API.orderReturnsUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1066,9 +1068,26 @@ void main() {
       // set of both the read list and the write response, written from this app's
       // `ExchangeRecord.fromJson` in the same change, so dropping a field reddens a
       // blocking suite over there rather than silently blanking this screen.
-      expect(expectedEndpoints.length, 112);
+      //
+      // 112 -> 113 on 2026-12-17 [RET-002, the return-inspection worklist read door]:
+      //   orderReturnsUrl   /order-returns   GET
+      //
+      // THE SERVER SIDE MOVES WITH THIS ONE: repo A declares the route in the paired
+      // commit, so flutter-endpoints.json goes 113 -> 114 and server-api-routes.json
+      // 235 -> 236 -- a new SURFACE, not a new caller of an old one. The merchant web
+      // panel has shown the return-inspection queue since `RET-002`
+      // (`OrderReturnQueueController`); `api/admin` had no door, so a merchant holding
+      // only this app could not work the return worklist from the counter.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. The
+      // state, page and per-page travel as INLINE query fragments (`&return_state=`,
+      // `&page=`, `&per_page=`), built in the repository rather than declared as `API.`
+      // constants, so `expectedFragments` does not move. The envelope, the no-money
+      // guarantee and the never-401 refusal are pinned in repo A's
+      // OrderReturnQueueApiContractTest, the same division the exchange doors took.
+      expect(expectedEndpoints.length, 113);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 112);
+      expect((published['endpoints'] as Map).length, 113);
       expect((published['fragments'] as Map).length, 19);
     });
   });

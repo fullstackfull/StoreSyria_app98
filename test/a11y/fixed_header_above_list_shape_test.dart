@@ -517,10 +517,19 @@ void main() {
       /// `test/ui/dashboard_figure_note_test.dart`, group *"the keyboard cannot squeeze the note
       /// body"*. The four modal sheets already in this population are counted and not individually
       /// driven; this one is driven because arriving here is what obliged it.
+      ///
+      /// **16 SINCE 2026-12-17**: `order_returns_screen.dart` (`RET-002`, the return-inspection
+      /// worklist) arrived in the shape -- a fixed state-filter bar above an `Expanded` list. It is
+      /// COUNTED and NOT DRIVEN for the same class of reason `create_order_screen` holds: it has NO
+      /// text input of any kind (the only controls are `ChoiceChip`s and the scrolling list), so the
+      /// soft keyboard never rises on it and `resizeToAvoidBottomInset` has nothing to resize -- the
+      /// measured failure mode (a 300dp keyboard squeezing the list) cannot occur. Verified by the
+      /// absence of any `TextField`/`TextFormField`/`AppTxtField` in the screen's source; if an input
+      /// is ever added, this screen must be DRIVEN with the keyboard up like `customer_screen`.
       expect(
         found.length,
-        15,
-        reason: 'the shape has ${found.length} sites where the measured number is 15. Either a '
+        16,
+        reason: 'the shape has ${found.length} sites where the measured number is 16. Either a '
             'new fixed-header-above-a-flexible-child Column arrived -- drive it with the '
             'keyboard up and record what its list is left -- or one was repaired and this '
             'number should come down with the change that did it:\n  ${found.join('\n  ')}',

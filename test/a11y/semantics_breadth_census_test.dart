@@ -164,6 +164,17 @@ const List<String> coveredUiFiles = <String>[
     // told the list was replaced rather than hearing the surface go quiet.
     'lib/view/screen/marketing_screen/membership_tier_screen.dart',
     'lib/view/screen/order_screen/order_pick_list_screen.dart',
+    // `RET-003`/`RET-004` and `RET-002` (2026-12-17). The exchange screen and the return-inspection
+    // worklist. COVERED: each draws its own Material AppBar (not `simpleAppBar`) and marks its title
+    // with `Semantics(header: true)` so the screen's name is reachable by the next-heading gesture,
+    // and the returns worklist's verdict/condition badges each carry their label as text (WCAG 1.4.1).
+    'lib/view/screen/order_screen/order_exchange_screen.dart',
+    'lib/view/screen/order_screen/order_returns_screen.dart',
+    // `RET-002` (2026-12-17) MOVED THIS FILE OUT OF THE UNCOVERED LIST. The order list uses the
+    // shared `simpleAppBar` (so its title is already a heading), and it now also carries one marker
+    // of its own: the returns-worklist entry is an `IconButton` with a `tooltip:` that is its
+    // accessible name, so TalkBack announces "Returns to inspect" rather than an unlabelled button.
+    'lib/view/screen/order_screen/order_screen.dart',
     // `INV-001`/`INV-002` (2026-12-15). The warehouse screen. COVERED: the app-bar title and both
     // section headings are `Semantics(header: true)`, the "show more" control is a labelled
     // `Semantics(button: true)` over a 44dp box, and the not-installed notice is a `liveRegion` so a
@@ -346,7 +357,6 @@ const List<String> uncoveredUiFiles = <String>[
     'lib/view/screen/delivery_boys/delivery_boy_screen.dart',
     'lib/view/screen/home_screen/shipping_screen.dart',
     'lib/view/screen/order_screen/invoice.dart',
-    'lib/view/screen/order_screen/order_screen.dart',
     'lib/view/screen/plans/my_plan_screen.dart',
     'lib/view/screen/product_screen/add_rating_screen.dart',
     'lib/view/screen/setting_screen/app_settings.dart',

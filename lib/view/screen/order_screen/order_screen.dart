@@ -20,6 +20,7 @@ import '../../widget/error_empty_state.dart';
 import '../../new_widgets/date_filter.dart';
 import 'create_order_screen.dart';
 import 'order_pick_list_screen.dart';
+import 'order_returns_screen.dart';
 import 'package:store_go_app/core/permissions/merchant_permissions.dart';
 import 'package:store_go_app/utils/text_style.dart';
 
@@ -209,6 +210,20 @@ class _OrderScreenState extends State<OrderScreen>
           onNewLabelTap: () {
             Get.to(() => const CreateOrderScreen());
           },
+          // RET-002 — the return-inspection worklist. Offered (not strictly gated) on the same
+          // `Manage Order` permission its server door requires; the server is the control. The
+          // worklist is store-level, so it is an app-bar entry rather than a per-order one.
+          actions: MerchantPermissions.current.mayOffer(Permissions.manageOrder)
+              ? <Widget>[
+                  IconButton(
+                    key: const Key('orders-returns-entry'),
+                    tooltip: "returns_entry".tr,
+                    icon: const Icon(Icons.assignment_return_outlined),
+                    color: AppColor.themeNavyBlueColor,
+                    onPressed: () => Get.to(() => const OrderReturnsScreen()),
+                  ),
+                ]
+              : null,
         ),
         backgroundColor: isDark ? DarkThemeColor.cBackGround : AppColor.cLight,
         /// THE HEADER IS INSIDE THE SCROLL VIEW, NOT ABOVE IT.

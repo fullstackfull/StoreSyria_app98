@@ -6,6 +6,7 @@ import 'package:store_go_app/config/repository/search_repository.dart';
 import 'package:store_go_app/core/model/cod_collection.dart';
 import 'package:store_go_app/core/model/order_shipment.dart';
 import 'package:store_go_app/core/model/order_exchange.dart';
+import 'package:store_go_app/core/model/order_returns.dart';
 import 'package:store_go_app/core/model/order_detail_model.dart';
 import 'package:store_go_app/core/model/order_model.dart';
 import 'package:store_go_app/core/model/product_model.dart';
@@ -99,6 +100,13 @@ class OrderController extends GetxController implements StoreAware {
   /// place when a new exchange is recorded. Null until a load, and `ExchangePosition.empty()` fails
   /// closed (no form offered) on an unreadable answer -- see the model header.
   final Rx<ExchangePosition?> exchangePosition = Rx<ExchangePosition?>(null);
+
+  /// `RET-002`. The return-inspection worklist screen is a separate read, so it carries its own flag.
+  RxBool isLoadingReturns = false.obs;
+
+  /// THE RETURN-INSPECTION WORKLIST ON SCREEN. Null until a load; `OrderReturnWorklist.empty()` fails
+  /// closed (not available, no orders) on an unreadable answer -- see the model header.
+  final Rx<OrderReturnWorklist?> returnWorklist = Rx<OrderReturnWorklist?>(null);
 
   /// THE LAST RECORDED COLLECTION FOR THE ORDER ON SCREEN, so the detail screen can show a
   /// PENDING collection as pending -- owner ruling `J270`: *"An unconfirmed collection may remain
@@ -1245,6 +1253,66 @@ class OrderController extends GetxController implements StoreAware {
       return null;
     } finally {
       isLoadingExchanges.value = false;
+    }
+  }
+
+  /// Load the return-inspection worklist for the merchant's store.
+  ///
+  /// THE WHOLE WORKLIST COMES FROM THE SERVER and is held in [returnWorklist]. A refused read (a
+  /// staff member without `Manage Order`, an operator with no store selected, a shopper's or
+  /// driver's token) is surfaced as a toast and leaves the worklist empty, which fails closed. The
+  /// store is resolved server-side from the principal; nothing about the store is sent.
+  Future<OrderReturnWorklist?> loadOrderReturns({
+    int? returnState,
+    int page = 1,
+    int perPage = 25,
+  }) async {
+    isLoadingReturns.value = true;
+
+    try {
+      final result = await orderRepository.getOrderReturns(
+        lang: _lang(),
+        returnState: returnState,
+        page: page,
+        perPage: perPage,
+      );
+
+      OrderReturnWorklist? worklist;
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'returns_failed'.tr),
+            );
+            returnWorklist.value = OrderReturnWorklist.empty();
+            return;
+          }
+
+          final payload = apiValueAt(data, ['data']);
+          if (payload is Map) {
+            worklist = OrderReturnWorklist.fromJson(Map<String, dynamic>.from(payload));
+            returnWorklist.value = worklist;
+          }
+        },
+        onFailure: (reason, message, validationErrors) {
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(reason, message, 'returns_failed'.tr),
+          );
+          returnWorklist.value = OrderReturnWorklist.empty();
+        },
+      );
+
+      return worklist;
+    } catch (e) {
+      commonToast(type: AppSnackBarType.error, 'returns_failed'.tr);
+      AppLog.d('❌ loadOrderReturns Error: $e');
+      returnWorklist.value = OrderReturnWorklist.empty();
+      return null;
+    } finally {
+      isLoadingReturns.value = false;
     }
   }
 

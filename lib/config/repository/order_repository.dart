@@ -266,6 +266,33 @@ class OrderRepository {
     return response;
   }
 
+  /// `RET-002` — READ THE RETURN-INSPECTION WORKLIST for the merchant's store.
+  ///
+  /// **NO `store_id`**, the exchange door's pattern: the server resolves the store from the
+  /// PRINCIPAL (`AdminApiStore::forPrincipal`), never from the request. [lang] is the DEVICE language
+  /// so any refusal sentence returns in the merchant's — the admin API does not run `SetLocate`.
+  /// [returnState] narrows to one state (1 requested, 2 approved) and is omitted for the whole
+  /// worklist; [page]/[perPage] page it. The query is `API.orderReturnsUrl` plus inline `?`/`&`
+  /// fragments, so no path text is invented here. READ ONLY.
+  getOrderReturns({
+    required String lang,
+    int? returnState,
+    int page = 1,
+    int perPage = 25,
+  }) async {
+    String endPoint = "${API.orderReturnsUrl}${API.langUrl}$lang";
+    if (returnState != null) {
+      endPoint += "&return_state=$returnState";
+    }
+    endPoint += "&page=$page&per_page=$perPage";
+
+    AppLog.d("getOrderReturns endPoint==========>$endPoint");
+
+    var response = await NetworkHttps.getRequest(endPoint);
+    AppLog.d("getOrderReturns response==========>$response");
+    return response;
+  }
+
   createNote({
     required int orderId,
     required String noteType,

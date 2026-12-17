@@ -587,4 +587,14 @@ class API {
   // or driver's token touching an exchange endpoint would otherwise log a merchant out of everything.
   static String orderExchangesUrl = '/order-exchanges';
   static String recordOrderExchangeUrl = '/order-exchange';
+
+  // `RET-002` -- the return-inspection worklist for the merchant's store, the admin-API read door
+  // onto repo A's `ReturnInspectionQueue::forStore()`. READ ONLY; the store is resolved from the
+  // principal server-side, never sent, so no store id travels. The query carries only `?lang=`, an
+  // optional `&return_state=` (1 requested, 2 approved) and `&page=`/`&per_page=`, all inline. No
+  // per-line money is returned -- `RefundIntegrityService` owns money on the server. NEVER A 401:
+  // every refusal is HTTP 200 with `status: 0` and a `data.outcome`, because this app force-clears
+  // its session on a 401 and a shopper's or driver's token touching this endpoint would otherwise
+  // log a merchant out of everything.
+  static String orderReturnsUrl = '/order-returns';
 }

@@ -11,6 +11,10 @@ simpleAppBar({
   required String title,
   required String? label,
   required VoidCallback onNewLabelTap,
+  // Optional trailing actions, rendered after the label pill. Default null, so every existing
+  // caller renders exactly as before — this is purely additive (RET-002 adds the returns-worklist
+  // entry through it).
+  List<Widget>? actions,
 }) {
 
   return PreferredSize(
@@ -212,6 +216,7 @@ simpleAppBar({
               ),
             ),
           ],
+          if (actions != null) ...actions,
         ],
       ),
     );

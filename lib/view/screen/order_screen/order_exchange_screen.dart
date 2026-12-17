@@ -91,7 +91,13 @@ class _OrderExchangeScreenState extends State<OrderExchangeScreen> {
         backgroundColor: isDark ? const Color(0xFF18263F) : Colors.white,
         foregroundColor: primaryText,
         elevation: 0,
-        title: Text('exchanges'.tr, key: const Key('exchange-screen-title')),
+        // `Semantics(header: true)` because this screen draws its own Material AppBar rather than the
+        // shared `simpleAppBar` (whose title is already a heading), so the screen's name is reachable
+        // by the next-heading gesture. Pinned by `semantics_breadth_census_test`.
+        title: Semantics(
+          header: true,
+          child: Text('exchanges'.tr, key: const Key('exchange-screen-title')),
+        ),
       ),
       body: Obx(() {
         if (_orders.isLoadingExchanges.value && _orders.exchangePosition.value == null) {

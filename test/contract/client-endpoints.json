@@ -71,6 +71,7 @@
     "orderPickListUrl": "/orders/pick-list",
     "orderExchangesUrl": "/order-exchanges",
     "recordOrderExchangeUrl": "/order-exchange",
+    "orderReturnsUrl": "/order-returns",
     "paymentTypesUrl": "/getActivePaymentMethods",
     "productBrandListUrl": "/productbrandlist",
     "productLabelListUrl": "/productlabellist",
