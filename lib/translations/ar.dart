@@ -1462,4 +1462,12 @@ const Map<String, String> ar = {
   "returns_prev": "السابق",
   "returns_next": "التالي",
   "returns_page_of": "صفحة @page من @pages",
+  "returns_verdict_record": "تسجيل الحالة",
+  "returns_verdict_resellable": "صالح للبيع",
+  "returns_verdict_damaged": "تالف",
+  "returns_verdict_quarantined": "حجر",
+  "returns_verdict_not_received": "لم يُستلَم",
+  "returns_verdict_other": "تسجيل",
+  "returns_verdict_recorded": "تم تسجيل الحالة.",
+  "returns_verdict_failed": "تعذّر تسجيل الحالة.",
 };

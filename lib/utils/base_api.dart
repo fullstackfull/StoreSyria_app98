@@ -597,4 +597,14 @@ class API {
   // its session on a 401 and a shopper's or driver's token touching this endpoint would otherwise
   // log a merchant out of everything.
   static String orderReturnsUrl = '/order-returns';
+
+  // `RET-002` -- record ONE returned line's inspection verdict, the admin-API write twin of the web
+  // panel's `order.return.inspection`. The order is the anchor and `OrderPolicy::updateStatus` is the
+  // gate server-side (operator-first, then `Manage Order`, then same-store ownership). The body
+  // carries `order_id`, `product_id`, an optional `variant_id`, the `verdict` (one of
+  // `ReturnVerdict`), and optional `units`/`notes`; `lang` rides the query so the reply sentence
+  // returns in the merchant's language. The ONLY write is the verdict -- no stock or refund semantics
+  // are invented here, `ReturnInspection::record()` owns it. NEVER A 401: every refusal is HTTP 200
+  // with `status: 0` and a `data.outcome`, the same discriminator the read door uses.
+  static String orderReturnInspectionUrl = '/order-return-inspection';
 }

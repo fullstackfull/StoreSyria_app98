@@ -293,6 +293,40 @@ class OrderRepository {
     return response;
   }
 
+  /// `RET-002` — RECORD ONE returned line's inspection verdict.
+  ///
+  /// **NO `store_id`**, the exchange/return pattern: the server resolves the store from the order and
+  /// `OrderPolicy::updateStatus` is the gate. The body carries only the order, the line and the
+  /// verdict; [lang] rides the query so a refusal (or the success sentence) returns in the merchant's
+  /// language. [variantId] is 0 for a simple product. The path is `API.orderReturnInspectionUrl`, so
+  /// no path text is invented here.
+  recordReturnInspection({
+    required int orderId,
+    required int productId,
+    required String verdict,
+    required String lang,
+    int variantId = 0,
+    int? units,
+    String? notes,
+  }) async {
+    String endPoint = "${API.orderReturnInspectionUrl}${API.langUrl}$lang";
+
+    final body = <String, dynamic>{
+      'order_id': orderId,
+      'product_id': productId,
+      'variant_id': variantId,
+      'verdict': verdict,
+      if (units != null) 'units': units,
+      if (notes != null && notes.trim().isNotEmpty) 'notes': notes,
+    };
+
+    AppLog.d("recordReturnInspection body==========>$body");
+
+    var response = await NetworkHttps.postRequest(endPoint, body);
+    AppLog.d("recordReturnInspection response==========>$response");
+    return response;
+  }
+
   createNote({
     required int orderId,
     required String noteType,

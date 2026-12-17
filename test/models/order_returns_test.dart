@@ -156,6 +156,75 @@ void main() {
     });
   });
 
+  group('the verdict vocabulary and the recorded row', () {
+    test('ReturnVerdict offers the engine\'s keys, resellable first', () {
+      expect(ReturnVerdict.all, <String>['resellable', 'damaged', 'quarantined', 'not_received']);
+      expect(ReturnVerdict.all.first, ReturnVerdict.resellable);
+    });
+
+    test('RecordedReturnVerdict reads the server\'s answer, never recomputing resellable', () {
+      final recorded = RecordedReturnVerdict.fromJson(<String, dynamic>{
+        'order_id': 42,
+        'product_id': 31,
+        'variant_id': 0,
+        'verdict': 'resellable',
+        'resellable': true,
+        'condition': 'resellable',
+        'message': 'Condition recorded. This item can go back on sale.',
+      });
+
+      expect(recorded.orderId, 42);
+      expect(recorded.productId, 31);
+      expect(recorded.variantId, 0);
+      expect(recorded.verdict, 'resellable');
+      expect(recorded.resellable, isTrue);
+      expect(recorded.condition, ReturnLineCondition.resellable);
+      expect(recorded.message, isNotEmpty);
+    });
+
+    test('a damaged verdict reads as withheld, and the client does not flip resellable on its own', () {
+      // The server says resellable:false for a damaged line; the client trusts that even though the
+      // verdict token differs from the condition key.
+      final recorded = RecordedReturnVerdict.fromJson(<String, dynamic>{
+        'order_id': 42,
+        'product_id': 31,
+        'variant_id': 0,
+        'verdict': 'damaged',
+        'resellable': false,
+        'condition': 'withheld',
+        'message': 'Condition recorded. This item will not be returned to sale.',
+      });
+
+      expect(recorded.resellable, isFalse);
+      expect(recorded.condition, ReturnLineCondition.withheld);
+    });
+
+    test('an unparseable condition on the recorded row fails closed to awaiting', () {
+      final recorded = RecordedReturnVerdict.fromJson(<String, dynamic>{
+        'order_id': 1,
+        'product_id': 1,
+        'variant_id': 0,
+        'verdict': 'mystery',
+        'resellable': false,
+        'condition': 'cleared_for_sale',
+        'message': '',
+      });
+      expect(recorded.condition, ReturnLineCondition.awaiting);
+    });
+
+    test('verdict labels resolve in both languages and fall back neutrally', () {
+      Get.updateLocale(_en);
+      expect(ReturnVerdict.labelFor(ReturnVerdict.resellable), 'Back on sale');
+      expect(ReturnVerdict.labelFor(ReturnVerdict.damaged), 'Damaged');
+      expect(ReturnVerdict.labelFor(ReturnVerdict.quarantined), 'Quarantine');
+      expect(ReturnVerdict.labelFor(ReturnVerdict.notReceived), 'Not received');
+      expect(ReturnVerdict.labelFor('a_new_verdict'), 'Record');
+
+      Get.updateLocale(_ar);
+      expect(ReturnVerdict.labelFor(ReturnVerdict.damaged), 'تالف');
+    });
+  });
+
   group('label resolution', () {
     test('state labels resolve in both languages and fall back neutrally', () {
       Get.updateLocale(_en);

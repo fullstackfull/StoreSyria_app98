@@ -91,6 +91,89 @@ class ReturnLineCondition {
   }
 }
 
+/// THE VERDICT VOCABULARY, as `ReturnInspection::VERDICTS` declares it on the server. A verdict is a
+/// CONDITION, not a credit — the boolean beside each is "may this go back on sale", and the server is
+/// the authority on it; this map is only so the control offers the keys the engine will accept, and
+/// fails to send one it will not. Keeping the keys here in step with the server is pinned by the
+/// contract suite's verdict case.
+class ReturnVerdict {
+  const ReturnVerdict._();
+
+  /// Sound, may return to sale.
+  static const String resellable = 'resellable';
+
+  /// Damaged, withheld from sale.
+  static const String damaged = 'damaged';
+
+  /// Held back pending a closer look, withheld from sale.
+  static const String quarantined = 'quarantined';
+
+  /// Never arrived, withheld from sale.
+  static const String notReceived = 'not_received';
+
+  /// The verdicts a merchant may choose, in the order the control offers them. The resellable one
+  /// leads because it is the common case at the counter.
+  static const List<String> all = <String>[resellable, damaged, quarantined, notReceived];
+
+  /// The merchant-language label for a verdict, or a neutral one for a key this app has not been
+  /// taught — so a server that grows a verdict shows a general word rather than a raw token.
+  static String labelFor(String verdict) {
+    switch (verdict) {
+      case resellable:
+        return 'returns_verdict_resellable'.tr;
+      case damaged:
+        return 'returns_verdict_damaged'.tr;
+      case quarantined:
+        return 'returns_verdict_quarantined'.tr;
+      case notReceived:
+        return 'returns_verdict_not_received'.tr;
+      default:
+        return 'returns_verdict_other'.tr;
+    }
+  }
+}
+
+/// THE ROW THE SERVER RECORDED, read back off the write door's envelope. The engine is the authority:
+/// whether the line may return to sale (`resellable`) and the resulting `condition` are the server's
+/// answers, not recomputed here. Fails closed — an unparseable reply is not a recorded verdict.
+class RecordedReturnVerdict {
+  RecordedReturnVerdict({
+    required this.orderId,
+    required this.productId,
+    required this.variantId,
+    required this.verdict,
+    required this.resellable,
+    required this.condition,
+    required this.message,
+  });
+
+  final int orderId;
+  final int productId;
+  final int variantId;
+  final String verdict;
+
+  /// The server's answer to "may this go back on sale", never recomputed from [verdict] on the client.
+  final bool resellable;
+
+  /// One of [ReturnLineCondition], the condition the recorded verdict puts the line in.
+  final String condition;
+
+  /// The server's own sentence, already in the merchant's language.
+  final String message;
+
+  factory RecordedReturnVerdict.fromJson(Map<String, dynamic> json) {
+    return RecordedReturnVerdict(
+      orderId: OrderReturnLine._int(json['order_id']),
+      productId: OrderReturnLine._int(json['product_id']),
+      variantId: OrderReturnLine._int(json['variant_id']),
+      verdict: (json['verdict'] ?? '').toString(),
+      resellable: json['resellable'] == true,
+      condition: ReturnLineCondition.conditionOf(json['condition']),
+      message: (json['message'] ?? '').toString(),
+    );
+  }
+}
+
 /// ONE RETURNED LINE, as `ReturnInspectionQueue::linesOf()` serialises it. No money field exists by
 /// construction of the builder — see the file header.
 class OrderReturnLine {

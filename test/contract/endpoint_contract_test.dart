@@ -142,6 +142,7 @@ void main() {
     'orderExchangesUrl': '/order-exchanges',
     'recordOrderExchangeUrl': '/order-exchange',
     'orderReturnsUrl': '/order-returns',
+    'orderReturnInspectionUrl': '/order-return-inspection',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -292,6 +293,7 @@ void main() {
     'orderExchangesUrl': API.orderExchangesUrl,
     'recordOrderExchangeUrl': API.recordOrderExchangeUrl,
     'orderReturnsUrl': API.orderReturnsUrl,
+    'orderReturnInspectionUrl': API.orderReturnInspectionUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1085,9 +1087,24 @@ void main() {
       // constants, so `expectedFragments` does not move. The envelope, the no-money
       // guarantee and the never-401 refusal are pinned in repo A's
       // OrderReturnQueueApiContractTest, the same division the exchange doors took.
-      expect(expectedEndpoints.length, 113);
+      //
+      // 113 -> 114 on 2026-12-17 [RET-002, the return-inspection WRITE door]:
+      //   orderReturnInspectionUrl   /order-return-inspection   POST
+      //
+      // THE SERVER SIDE MOVES WITH THIS ONE: repo A declares the POST route in the
+      // paired commit, so flutter-endpoints.json goes 114 -> 115 and
+      // server-api-routes.json 236 -> 237 -- a new SURFACE (the write twin of the web
+      // panel's `order.return.inspection`), not a new caller of an old one. The read
+      // door above lists the worklist; this one records a line's verdict, so a merchant
+      // holding only this app could read returns but not clear them from the counter.
+      //
+      // NOT PARAMETERISED, so the count stays at FOUR. `lang` rides the query and the
+      // order/line/verdict travel in the POST body, so `expectedFragments` does not
+      // move. The recorded-verdict envelope, the no-money guarantee and the never-401
+      // refusal are pinned in repo A's OrderReturnQueueApiContractTest.
+      expect(expectedEndpoints.length, 114);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 113);
+      expect((published['endpoints'] as Map).length, 114);
       expect((published['fragments'] as Map).length, 19);
     });
   });

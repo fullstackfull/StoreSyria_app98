@@ -175,6 +175,17 @@ const Map<String, ScreenKind> kScreenKinds = {
   // failing, every id being dropped (the refusal), and real orders with nothing pickable in them.
   'order_screen/order_pick_list_screen.dart': ScreenKind.collection,
 
+  // `RET-002`'s return-inspection worklist (2026-12-17). A collection: every returned line of the
+  // store across orders, paginated, each line carrying its recorded condition. With nothing waiting
+  // it IS the blank page this census is about, so it owes all three states, and the three mean
+  // different things here: "no returns to inspect" (empty) is calm news, a failed read is an error
+  // the merchant retries, and the inspection records simply not being installed on this server is
+  // neither -- it renders `EmptyState` with the installation's own sentence rather than an error
+  // offering a retry that cannot succeed. The screen also WRITES (the per-line verdict control), so
+  // its failure is reported through the controller's `commonToast`; the write does not change its
+  // kind -- the surface is still a list of returned lines.
+  'order_screen/order_returns_screen.dart': ScreenKind.collection,
+
   'coupon_screen/coupon_detail_screen.dart': ScreenKind.collection,
 
   'order_screen/order_detail_screen.dart': ScreenKind.collection,
@@ -188,6 +199,13 @@ const Map<String, ScreenKind> kScreenKinds = {
 
   // ---- forms and single records: loading + error, but nothing to be "empty" of ----
   'order_screen/create_order_screen.dart': ScreenKind.form,
+  // `RET-003`/`RET-004`'s exchange recorder. A form, not a collection: it reads one order's lines
+  // to pick the returned item and a replacement, quotes a price and SUBMITS -- the list of lines is
+  // the input to a write, not the subject of the screen. It reports failure through `commonToast`
+  // (`exchange_choose_a_line`, `exchange_quote_a_price`, the server's own refusal sentence) and has
+  // no empty state, which is correct for a form. It arrived unclassified on `ca41dbc` and this
+  // PREMISE is what named it.
+  'order_screen/order_exchange_screen.dart': ScreenKind.form,
   'product_screen/add_new_product_screen.dart': ScreenKind.form,
   'product_screen/add_rating_screen.dart': ScreenKind.form,
   'product_screen/product_detail_screen.dart': ScreenKind.form,
@@ -425,7 +443,13 @@ void main() {
         // unclassified in a run of the whole suite and the census named them by path, which is
         // the ratchet working as the header describes rather than a test that had to be hunted
         // for. Both are read-only, so neither is the write case the entry above records.
-        42,
+        // 42 -> 44 on 2026-12-17: `RET-002`'s return-inspection worklist (a collection, and the
+        // SECOND write surface after the stocktake screen) and `RET-003`/`RET-004`'s exchange
+        // recorder (a form). BOTH were caught by this PREMISE: the worklist was shipped in the same
+        // session that classified it here, and the exchange screen had been unclassified since
+        // `ca41dbc` -- a run of the whole suite named them by path, the ratchet working as the
+        // header describes rather than a test hunted for.
+        44,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

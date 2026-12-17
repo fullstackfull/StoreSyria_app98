@@ -72,6 +72,7 @@
     "orderExchangesUrl": "/order-exchanges",
     "recordOrderExchangeUrl": "/order-exchange",
     "orderReturnsUrl": "/order-returns",
+    "orderReturnInspectionUrl": "/order-return-inspection",
     "paymentTypesUrl": "/getActivePaymentMethods",
     "productBrandListUrl": "/productbrandlist",
     "productLabelListUrl": "/productlabellist",

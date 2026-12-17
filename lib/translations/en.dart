@@ -1584,4 +1584,12 @@ const Map<String, String> en = {
   "returns_prev": "Previous",
   "returns_next": "Next",
   "returns_page_of": "Page @page of @pages",
+  "returns_verdict_record": "Record condition",
+  "returns_verdict_resellable": "Back on sale",
+  "returns_verdict_damaged": "Damaged",
+  "returns_verdict_quarantined": "Quarantine",
+  "returns_verdict_not_received": "Not received",
+  "returns_verdict_other": "Record",
+  "returns_verdict_recorded": "Condition recorded.",
+  "returns_verdict_failed": "The condition could not be recorded.",
 };

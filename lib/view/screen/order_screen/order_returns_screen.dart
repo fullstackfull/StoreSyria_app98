@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/controller/order_controller/order_controller.dart';
 import '../../../core/model/order_returns.dart';
 import '../../../utils/store_syria_brand.dart';
+import '../../widget/error_empty_state.dart';
 
 /// `RET-002` — THE RETURN-INSPECTION WORKLIST: EVERY RETURNED LINE OF THE STORE, ACROSS ORDERS.
 /// =================================================================================================
@@ -17,10 +18,14 @@ import '../../../utils/store_syria_brand.dart';
 /// THE STORE IS NOT CHOSEN HERE. The server resolves it from the signed-in principal, so this screen
 /// sends no store id; an operator who has selected no store is told so by the server's own sentence.
 ///
-/// READ ONLY. Recording an inspection verdict is a separate, gated write (`RET-002`'s write door,
-/// parked for a later slice); this screen does not mutate. RTL/LTR is the app's own `Directionality`
-/// and light/dark read from `Theme.of(context).brightness`, the posture every other order screen
-/// takes.
+/// RECORDING A VERDICT IS A GATED WRITE, and this screen offers it per line through the verdict
+/// control (`api/admin/order-return-inspection`). The screen DECIDES NOTHING: it sends the merchant's
+/// choice and reads back the condition the server recorded — whether the line may return to sale is
+/// the engine's answer, never recomputed here, and there is still no money to show. A refused write
+/// (a staff member without `Manage Order`, another tenant's order, an unknown verdict) surfaces the
+/// server's own sentence and changes nothing; a recorded one reloads the current view. RTL/LTR is the
+/// app's own `Directionality` and light/dark read from `Theme.of(context).brightness`, the posture
+/// every other order screen takes.
 class OrderReturnsScreen extends StatefulWidget {
   const OrderReturnsScreen({super.key});
 
@@ -100,16 +105,32 @@ class _OrderReturnsScreenState extends State<OrderReturnsScreen> {
                 );
               }
 
-              if (worklist == null || !worklist.available) {
-                return _centeredNote(
-                  worklist == null ? 'returns_failed'.tr : 'returns_not_available'.tr,
-                  'returns-unavailable',
-                  isDark,
+              if (worklist == null) {
+                // The read failed outright — an error with a retry, never a falsely calm "nothing to
+                // inspect". `ErrorState` announces itself to a screen reader (`liveRegion`).
+                return ErrorState(
+                  key: const Key('returns-failed'),
+                  message: 'returns_failed'.tr,
+                  onRetry: _reload,
+                );
+              }
+
+              if (!worklist.available) {
+                // The inspection records are not installed on this server — not an error, just a
+                // surface this store does not have yet.
+                return EmptyState(
+                  key: const Key('returns-unavailable'),
+                  message: 'returns_not_available'.tr,
+                  icon: Icons.inventory_2_outlined,
                 );
               }
 
               if (worklist.isEmpty) {
-                return _centeredNote('returns_empty'.tr, 'returns-empty', isDark);
+                return EmptyState(
+                  key: const Key('returns-empty'),
+                  message: 'returns_empty'.tr,
+                  icon: Icons.assignment_turned_in_outlined,
+                );
               }
 
               return _worklist(worklist, isDark, primaryText);
@@ -229,52 +250,133 @@ class _OrderReturnsScreenState extends State<OrderReturnsScreen> {
             )
           else
             for (final OrderReturnLine line in order.lines)
-              _lineRow(line, isDark, primaryText, secondary),
+              _lineRow(order, line, isDark, primaryText, secondary),
         ],
       ),
     );
   }
 
-  Widget _lineRow(OrderReturnLine line, bool isDark, Color primaryText, Color secondary) {
+  Widget _lineRow(
+      OrderReturnRow order, OrderReturnLine line, bool isDark, Color primaryText, Color secondary) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Flexible(
-                      child: Text(
-                        line.name ?? 'returns_line_unnamed'.tr,
-                        style: TextStyle(color: primaryText, fontSize: 14),
-                      ),
+                    Row(
+                      children: <Widget>[
+                        Flexible(
+                          child: Text(
+                            line.name ?? 'returns_line_unnamed'.tr,
+                            style: TextStyle(color: primaryText, fontSize: 14),
+                          ),
+                        ),
+                        if (line.shopperFlagged)
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(start: 6),
+                            child: Icon(Icons.flag,
+                                size: 14,
+                                color: isDark ? StoreSyriaBrand.cyanOnDark : StoreSyriaBrand.blue),
+                          ),
+                      ],
                     ),
-                    if (line.shopperFlagged)
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(start: 6),
-                        child: Icon(Icons.flag,
-                            size: 14,
-                            color: isDark ? StoreSyriaBrand.cyanOnDark : StoreSyriaBrand.blue),
-                      ),
+                    if (line.variantName != null)
+                      Text(line.variantName!, style: TextStyle(color: secondary, fontSize: 12)),
+                    Text(
+                      'returns_line_qty'.trParams({'qty': '${line.quantity}'}),
+                      style: TextStyle(color: secondary, fontSize: 12),
+                    ),
                   ],
                 ),
-                if (line.variantName != null)
-                  Text(line.variantName!, style: TextStyle(color: secondary, fontSize: 12)),
-                Text(
-                  'returns_line_qty'.trParams({'qty': '${line.quantity}'}),
-                  style: TextStyle(color: secondary, fontSize: 12),
-                ),
-              ],
-            ),
+              ),
+              _conditionBadge(line.condition, line.conditionLabel, isDark),
+            ],
           ),
-          _conditionBadge(line.condition, line.conditionLabel, isDark),
+          _verdictControl(order, line, isDark, secondary),
         ],
       ),
     );
+  }
+
+  // ============================================================================
+  //  THE VERDICT CONTROL — RECORD ONE LINE'S CONDITION
+  // ============================================================================
+
+  /// The buttons that record a verdict for a line. The server is the authority on what a verdict
+  /// means (whether the line may return to sale); these only offer the keys `ReturnVerdict` holds, so
+  /// a key the engine would reject is never sent. The resellable choice reads in the brand accent and
+  /// the three withholding choices in a muted tone, so "back on sale" is the visibly distinct action.
+  /// While a write is in flight every button is disabled, so a verdict cannot be double-sent.
+  Widget _verdictControl(OrderReturnRow order, OrderReturnLine line, bool isDark, Color secondary) {
+    final Color accent = isDark ? StoreSyriaBrand.cyanOnDark : StoreSyriaBrand.blue;
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 8, start: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'returns_verdict_record'.tr,
+            style: TextStyle(color: secondary, fontSize: 11, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 6),
+          Obx(() {
+            final bool busy = _orders.isRecordingReturnVerdict.value;
+            return Wrap(
+              key: Key('returns-verdict-${order.orderId}-${line.productId}-${line.variantId}'),
+              spacing: 8,
+              runSpacing: 6,
+              children: <Widget>[
+                for (final String verdict in ReturnVerdict.all)
+                  _verdictButton(order, line, verdict, verdict == ReturnVerdict.resellable, accent,
+                      secondary, busy),
+              ],
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _verdictButton(OrderReturnRow order, OrderReturnLine line, String verdict,
+      bool isResellable, Color accent, Color secondary, bool busy) {
+    final Color border = isResellable ? accent : secondary;
+    final Color fg = isResellable ? accent : secondary;
+
+    return OutlinedButton(
+      key: Key('returns-verdict-${order.orderId}-${line.productId}-${line.variantId}-$verdict'),
+      onPressed: busy ? null : () => _record(order, line, verdict),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: fg,
+        side: BorderSide(color: border),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        minimumSize: const Size(0, 36),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      child: Text(ReturnVerdict.labelFor(verdict), style: const TextStyle(fontSize: 12)),
+    );
+  }
+
+  Future<void> _record(OrderReturnRow order, OrderReturnLine line, String verdict) async {
+    final RecordedReturnVerdict? recorded = await _orders.recordReturnInspection(
+      orderId: order.orderId,
+      productId: line.productId,
+      verdict: verdict,
+      variantId: line.variantId,
+    );
+
+    // The engine recorded it; reload the current view so the line's new condition appears. On a
+    // refusal the controller has already shown the server's sentence and nothing changed.
+    if (recorded != null && mounted) {
+      _reload();
+    }
   }
 
   // ============================================================================
@@ -371,19 +473,4 @@ class _OrderReturnsScreenState extends State<OrderReturnsScreen> {
     );
   }
 
-  Widget _centeredNote(String message, String keyName, bool isDark) {
-    final Color secondary = isDark ? const Color(0xFFA9B8D0) : const Color(0xFF66728C);
-
-    return Center(
-      key: Key(keyName),
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Text(
-          message,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: secondary, fontSize: 14),
-        ),
-      ),
-    );
-  }
 }
