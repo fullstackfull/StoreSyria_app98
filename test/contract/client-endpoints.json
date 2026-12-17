@@ -69,6 +69,8 @@
     "notificationUrl": "/notification",
     "orderListUrl": "/orderlist",
     "orderPickListUrl": "/orders/pick-list",
+    "orderExchangesUrl": "/order-exchanges",
+    "recordOrderExchangeUrl": "/order-exchange",
     "paymentTypesUrl": "/getActivePaymentMethods",
     "productBrandListUrl": "/productbrandlist",
     "productLabelListUrl": "/productlabellist",

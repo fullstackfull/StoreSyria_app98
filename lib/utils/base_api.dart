@@ -558,4 +558,33 @@ class API {
   // would otherwise log a merchant out of everything.
   static String merchantReleaseNotesUrl = '/merchant-release-notes';
   static String myFeaturesUrl = '/my-features';
+
+  // ORDER EXCHANGES (`RET-003` / `RET-004`, `GAP` -- zero admin-API, zero Flutter parity).
+  //
+  // The web panel has recorded exchanges against a delivered order since `RET-003`
+  // (`OrderController::order_exchange`), and the admin API had NO door and this app NO screen -- the
+  // one surface a merchant uses to serve a return across a counter. These two were added on BOTH
+  // sides in the same change: repo A declares `GET api/admin/order-exchanges` and
+  // `POST api/admin/order-exchange` inside the single `Route::prefix('admin')->as('admin.')->group(...)`
+  // with `custom.auth` + `AdminApiLog`, and its generated manifest was regenerated from this file in
+  // the same pass.
+  //
+  // NEITHER TAKES A `store_id`. An exchange is ABOUT one order; the server resolves the store from
+  // the ORDER row after `OrderPolicy::updateStatus` authorises the caller (operator first, then
+  // `Manage Order`, then `sameStore`), exactly as the shipment and COD doors do. A caller-supplied
+  // store id would only compare the caller's own two values. The READ carries `?order_id=` in the
+  // query; the WRITE sends `order_id` in the body with the returned line, the quoted replacement
+  // price and the rest -- every value forwarded to the same `OrderExchange` engine the web form
+  // drives, which owns the refund entitlement, the money and every refusal.
+  //
+  // THE REPLACEMENT-VARIANT PICKER IS PARKED (`O3`). The write accepts `replacement_product_id` /
+  // `replacement_variant_id` for transport parity with the web form, but this app surfaces no
+  // variant-picker screen, exactly as the web panel surfaces none -- exposing or fencing that limb
+  // is the owner's money-path decision.
+  //
+  // NEVER A 401 ON EITHER PATH. Every refusal is repo A's HTTP 200 with `status: 0` and a
+  // `data.outcome` discriminator, because this app force-clears its session on a 401 and a shopper's
+  // or driver's token touching an exchange endpoint would otherwise log a merchant out of everything.
+  static String orderExchangesUrl = '/order-exchanges';
+  static String recordOrderExchangeUrl = '/order-exchange';
 }

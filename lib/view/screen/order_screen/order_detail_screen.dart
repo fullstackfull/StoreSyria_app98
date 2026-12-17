@@ -8,6 +8,7 @@ import 'package:store_go_app/utils/helper.dart';
 import 'package:store_go_app/utils/store_syria_brand.dart';
 import 'package:store_go_app/utils/text_style.dart';
 import 'package:store_go_app/view/screen/order_screen/invoice_pdf_view.dart';
+import 'package:store_go_app/view/screen/order_screen/order_exchange_screen.dart';
 import 'package:store_go_app/view/widget/common_appbar_widget.dart';
 import 'package:store_go_app/view/widget/common_space_divider_widget.dart';
 import '../../../core/controller/delivery_boy/delivery_boy_controller.dart';
@@ -728,6 +729,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             accentColor: accentColor,
           ),
 
+          // ─────────────────────────────
+          // EXCHANGES (RET-003 / RET-004)
+          // ─────────────────────────────
+          //
+          // A LIST, so an order with no numeric id gains NO TILE. The screen itself reads whether
+          // the feature is installed and whether this caller may record one; this tile only opens
+          // it, so the gate stays the server's. See order_exchange_screen.dart.
+          ..._exchangeTile(
+            detail: detail,
+            primaryText: primaryText,
+            secondaryText: headerLabel,
+            accentColor: accentColor,
+            isDark: isDark,
+          ),
+
           Container(
             width: double.infinity,
             padding: EdgeInsets.symmetric(
@@ -1311,6 +1327,83 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ),
 
       SizedBox(height: 16.h),
+    ];
+  }
+
+  /// `RET-003` / `RET-004` — the row that opens the exchange screen for this order.
+  ///
+  /// RETURNS A LIST so an order with no numeric id draws nothing — the screen is keyed on
+  /// `orders.id`, which `OrderExchange::forOrder` and `record()` both require. It makes no judgement
+  /// about delivery, returns or permission: those are the exchange screen's reads and the server's
+  /// gate. A merchant who opens it on an order with nothing to exchange is told so there, in the
+  /// server's own words, rather than being hidden a door they expected to find.
+  List<Widget> _exchangeTile({
+    required OrderDetailData detail,
+    required Color primaryText,
+    required Color secondaryText,
+    required Color accentColor,
+    required bool isDark,
+  }) {
+    final int? orderId = detail.id;
+    if (orderId == null) return const <Widget>[];
+
+    final Color border = isDark ? const Color(0xFF2E4266) : AppColor.cBorder;
+
+    return <Widget>[
+      SizedBox(height: 16.h),
+      InkWell(
+        key: const Key('order-exchange-entry'),
+        borderRadius: BorderRadius.circular(14.r),
+        onTap: () => Get.to(
+          () => OrderExchangeScreen(
+            orderId: orderId,
+            lines: detail.product ?? const <Product>[],
+          ),
+        ),
+        child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF18263F) : Colors.white,
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(color: border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 30.w,
+                height: 30.w,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: .09),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.swap_horiz, size: 16.sp, color: accentColor),
+              ),
+              SizedBox(width: 9.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'exchanges'.tr,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                        color: primaryText,
+                      ),
+                    ),
+                    Text(
+                      'exchange_open_hint'.tr,
+                      style: TextStyle(fontSize: 11.sp, color: secondaryText),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, size: 20.sp, color: secondaryText),
+            ],
+          ),
+        ),
+      ),
     ];
   }
 

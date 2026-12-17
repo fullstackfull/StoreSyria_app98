@@ -135,6 +135,12 @@ void main() {
     'customerSegmentTierUrl': '/customer-segments/{segment}/tier',
     'customerSegmentsUrl': '/customer-segments',
     'orderPickListUrl': '/orders/pick-list',
+    // RET-003 / RET-004, 2026-12-17. The exchange doors, added on BOTH sides in the same change:
+    // repo A declares `GET api/admin/order-exchanges` and `POST api/admin/order-exchange` inside
+    // the single `Route::prefix('admin')->as('admin.')->group(...)` with `custom.auth` +
+    // `AdminApiLog`, and its generated manifest was regenerated from this file in the same pass.
+    'orderExchangesUrl': '/order-exchanges',
+    'recordOrderExchangeUrl': '/order-exchange',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -282,6 +288,8 @@ void main() {
     'customerSegmentTierUrl': API.customerSegmentTierUrl,
     'customerSegmentsUrl': API.customerSegmentsUrl,
     'orderPickListUrl': API.orderPickListUrl,
+    'orderExchangesUrl': API.orderExchangesUrl,
+    'recordOrderExchangeUrl': API.recordOrderExchangeUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1032,9 +1040,35 @@ void main() {
       // same change, so dropping `sentence` or `released_at` reddens a blocking
       // suite over there rather than silently blanking a row here. Publishing them
       // would add a second, weaker copy of a guard that already exists.
-      expect(expectedEndpoints.length, 110);
+      //
+      // 110 -> 112 on 2026-12-17 [RET-003 / RET-004, the exchange doors]:
+      //   orderExchangesUrl        /order-exchanges   GET
+      //   recordOrderExchangeUrl   /order-exchange    POST
+      //
+      // THE SERVER SIDE MOVES WITH THIS ONE: repo A declares both routes in the
+      // paired commit, so flutter-endpoints.json goes 111 -> 113 and
+      // server-api-routes.json 233 -> 235, so the pair again says a new SURFACE
+      // rather than a new caller of an old one. The merchant web panel has
+      // recorded exchanges against a delivered order since `RET-003`
+      // (`OrderController::order_exchange`); `api/admin` had no exchange route at
+      // all, so a merchant holding only this app could not serve an exchange from
+      // the device at the counter.
+      //
+      // NEITHER IS PARAMETERISED, so the count of parameterised constants stays at
+      // FOUR. The order id travels as a QUERY value on the GET and in the POST
+      // BODY on the write, and `ContractChecker` sees neither -- which is why the
+      // body's own shape and the never-401 refusal envelope are pinned in repo A's
+      // OrderExchangeApiContractTest rather than here, the same division the
+      // stocktake and warehouse doors took.
+      //
+      // NEITHER ADDS A `response_keys_read` ENTRY, for the reason the GAP-1045 pair
+      // above records: repo A's OrderExchangeApiContractTest pins the exact row key
+      // set of both the read list and the write response, written from this app's
+      // `ExchangeRecord.fromJson` in the same change, so dropping a field reddens a
+      // blocking suite over there rather than silently blanking this screen.
+      expect(expectedEndpoints.length, 112);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 110);
+      expect((published['endpoints'] as Map).length, 112);
       expect((published['fragments'] as Map).length, 19);
     });
   });

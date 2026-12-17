@@ -5,6 +5,7 @@ import 'package:store_go_app/config/repository/order_repository.dart';
 import 'package:store_go_app/config/repository/search_repository.dart';
 import 'package:store_go_app/core/model/cod_collection.dart';
 import 'package:store_go_app/core/model/order_shipment.dart';
+import 'package:store_go_app/core/model/order_exchange.dart';
 import 'package:store_go_app/core/model/order_detail_model.dart';
 import 'package:store_go_app/core/model/order_model.dart';
 import 'package:store_go_app/core/model/product_model.dart';
@@ -88,6 +89,16 @@ class OrderController extends GetxController implements StoreAware {
   /// EACH OTHER too, because a merchant legitimately dispatches one parcel while recording the next.
   RxBool isRecordingShipment = false.obs;
   RxBool isMovingShipmentState = false.obs;
+
+  /// `RET-003` / `RET-004`. Loading the exchange position and recording one are separate writes
+  /// against a separate surface, so they carry their own flags for the reason the shipment flags do.
+  RxBool isLoadingExchanges = false.obs;
+  RxBool isRecordingExchange = false.obs;
+
+  /// THE EXCHANGE POSITION OF THE ORDER THE EXCHANGE SCREEN IS SHOWING, so the list refreshes in
+  /// place when a new exchange is recorded. Null until a load, and `ExchangePosition.empty()` fails
+  /// closed (no form offered) on an unreadable answer -- see the model header.
+  final Rx<ExchangePosition?> exchangePosition = Rx<ExchangePosition?>(null);
 
   /// THE LAST RECORDED COLLECTION FOR THE ORDER ON SCREEN, so the detail screen can show a
   /// PENDING collection as pending -- owner ruling `J270`: *"An unconfirmed collection may remain
@@ -1181,6 +1192,129 @@ class OrderController extends GetxController implements StoreAware {
     if (!position.readable) return;
 
     orderDetail!.shipments = position;
+  }
+
+  // ==================== Order Exchanges (RET-003 / RET-004) ====================
+
+  String _lang() => Get.locale?.languageCode ?? 'en';
+
+  /// Load the exchanges recorded against [orderId], plus whether the record form should be offered.
+  ///
+  /// THE WHOLE POSITION COMES FROM THE SERVER and is held in [exchangePosition] so the list and the
+  /// form gate refresh together. A refused READ (a staff member without `Manage Order`, a foreign
+  /// order) is surfaced as a toast and leaves the position empty, which fails closed: no form.
+  Future<ExchangePosition?> loadOrderExchanges(int orderId) async {
+    isLoadingExchanges.value = true;
+
+    try {
+      final result = await orderRepository.getOrderExchanges(
+        orderId: orderId,
+        lang: _lang(),
+      );
+
+      ExchangePosition? position;
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'exchanges_failed'.tr),
+            );
+            return;
+          }
+
+          final payload = apiValueAt(data, ['data']);
+          if (payload is Map) {
+            position = ExchangePosition.fromJson(Map<String, dynamic>.from(payload));
+            exchangePosition.value = position;
+          }
+        },
+        onFailure: (reason, message, validationErrors) {
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(reason, message, 'exchanges_failed'.tr),
+          );
+        },
+      );
+
+      return position;
+    } catch (e) {
+      commonToast(type: AppSnackBarType.error, 'exchanges_failed'.tr);
+      AppLog.d('❌ loadOrderExchanges Error: $e');
+      return null;
+    } finally {
+      isLoadingExchanges.value = false;
+    }
+  }
+
+  /// Record one exchange, returning the recorded row on success and null on any refusal.
+  ///
+  /// THE ENGINE IS THE AUTHORITY. This forwards the merchant's inputs and reads back the row the
+  /// server recorded -- the difference, the direction and the settlement state are the server's, not
+  /// recomputed here. A refusal (`apiRefused`) shows the server's own sentence; the caller keeps the
+  /// form open so the merchant can correct it. On success the position is reloaded so the new row
+  /// appears in the list.
+  Future<ExchangeRecord?> recordOrderExchange(ExchangeRecordRequest request) async {
+    isRecordingExchange.value = true;
+    ExchangeRecord? recorded;
+
+    try {
+      final result = await orderRepository.recordOrderExchange(
+        request: ExchangeRecordRequest(
+          orderId: request.orderId,
+          productId: request.productId,
+          replacementPrice: request.replacementPrice,
+          variantId: request.variantId,
+          replacementProductId: request.replacementProductId,
+          replacementVariantId: request.replacementVariantId,
+          replacementShippingCharge: request.replacementShippingCharge,
+          units: request.units,
+          notes: request.notes,
+          lang: _lang(),
+        ),
+      );
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'exchange_record_failed'.tr),
+            );
+            return;
+          }
+
+          final payload = apiValueAt(data, ['data']);
+          if (payload is Map) {
+            recorded = ExchangeRecord.fromJson(Map<String, dynamic>.from(payload));
+          }
+
+          commonToast(
+            type: AppSnackBarType.success,
+            apiMessage(data, fallback: 'exchange_recorded'.tr),
+          );
+        },
+        onFailure: (reason, message, validationErrors) {
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(reason, message, 'exchange_record_failed'.tr),
+          );
+        },
+      );
+
+      if (recorded != null) {
+        await loadOrderExchanges(request.orderId);
+      }
+
+      return recorded;
+    } catch (e) {
+      commonToast(type: AppSnackBarType.error, 'exchange_record_failed'.tr);
+      AppLog.d('❌ recordOrderExchange Error: $e');
+      return null;
+    } finally {
+      isRecordingExchange.value = false;
+    }
   }
 
   // ==================== Create Order Note ====================

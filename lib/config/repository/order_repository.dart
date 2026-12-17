@@ -4,6 +4,7 @@ import 'package:store_go_app/utils/base_api.dart';
 import 'package:store_go_app/utils/prefer.dart';
 import '../../core/model/cod_collection.dart';
 import '../../core/model/order_shipment.dart';
+import '../../core/model/order_exchange.dart';
 import '../../core/model/create_order_model.dart';
 import '../../network/result.dart';
 import 'package:store_go_app/utils/app_log.dart';
@@ -221,6 +222,47 @@ class OrderRepository {
 
     var response = await NetworkHttps.postRequest(endPoint, body);
     AppLog.d("updateOrderShipmentState response==========>$response");
+    return response;
+  }
+
+  /// `RET-003` — THE EXCHANGES ALREADY RECORDED against one delivered order, plus whether the
+  /// feature is installed (`available`) and whether a record form should be offered (`may_write`).
+  ///
+  /// **NO `store_id`**, the exchange door's pattern: the server keys the list on the AUTHORISED
+  /// order's own store, never the request's, after `OrderPolicy::updateStatus` has authorised the
+  /// caller. `orderId` is the numeric `orders.id` the detail payload carries as `id`. [lang] is the
+  /// DEVICE language so any refusal sentence returns in the merchant's -- the admin API does not run
+  /// `SetLocate`. The query is built from `API.` fragments only, so no path text is invented here.
+  getOrderExchanges({required int orderId, required String lang}) async {
+    String endPoint =
+        "${API.orderExchangesUrl}${API.langUrl}$lang${API.orderIdUrl}$orderId";
+
+    AppLog.d("getOrderExchanges endPoint==========>$endPoint");
+
+    var response = await NetworkHttps.getRequest(endPoint);
+    AppLog.d("getOrderExchanges response==========>$response");
+    return response;
+  }
+
+  /// `RET-003` / `RET-004` — RECORD ONE EXCHANGE against a delivered order.
+  ///
+  /// THE BODY IS [ExchangeRecordRequest.toJson] AND NOTHING IS ADDED HERE, so the shape is spelled in
+  /// exactly one place -- the position `recordOrderShipment` and `recordCodCollection` take. **NO
+  /// `store_id`**: the server derives the store from the ORDER row after `OrderPolicy::updateStatus`
+  /// authorises the caller, and the `OrderExchange` engine owns the refund entitlement, the quoted
+  /// money and every refusal.
+  ///
+  /// THE REFUSALS ARRIVE AT HTTP 200 with `{status: 0}` and a `data.outcome` discriminator, read with
+  /// `apiRefused`; never a 401, because this app force-clears its session on one.
+  recordOrderExchange({required ExchangeRecordRequest request}) async {
+    String endPoint = API.recordOrderExchangeUrl;
+
+    final body = request.toJson();
+
+    AppLog.d("recordOrderExchange body==========>$body");
+
+    var response = await NetworkHttps.postRequest(endPoint, body);
+    AppLog.d("recordOrderExchange response==========>$response");
     return response;
   }
 
