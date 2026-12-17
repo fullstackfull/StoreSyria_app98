@@ -526,10 +526,18 @@ void main() {
       /// measured failure mode (a 300dp keyboard squeezing the list) cannot occur. Verified by the
       /// absence of any `TextField`/`TextFormField`/`AppTxtField` in the screen's source; if an input
       /// is ever added, this screen must be DRIVEN with the keyboard up like `customer_screen`.
+      ///
+      /// **17 SINCE 2026-12-17**: `order_status_report_screen.dart` (`ANA-002`, the order-status
+      /// count report) arrived in the shape -- a fixed period-selector bar above an `Expanded` list.
+      /// COUNTED and NOT DRIVEN for the identical reason as the returns worklist above it: its only
+      /// controls are `ChoiceChip`s and the scrolling list, so there is NO text input, the soft
+      /// keyboard never rises, and `resizeToAvoidBottomInset` has nothing to resize -- the measured
+      /// failure mode (a 300dp keyboard squeezing the list) cannot occur. If an input is ever added,
+      /// this screen must be DRIVEN with the keyboard up like `customer_screen`.
       expect(
         found.length,
-        16,
-        reason: 'the shape has ${found.length} sites where the measured number is 16. Either a '
+        17,
+        reason: 'the shape has ${found.length} sites where the measured number is 17. Either a '
             'new fixed-header-above-a-flexible-child Column arrived -- drive it with the '
             'keyboard up and record what its list is left -- or one was repaired and this '
             'number should come down with the change that did it:\n  ${found.join('\n  ')}',

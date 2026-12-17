@@ -327,6 +327,30 @@ class OrderRepository {
     return response;
   }
 
+  /// `ANA-002` — THE ORDER COUNT BY STATUS for the merchant's store.
+  ///
+  /// **NO `store_id`**, the return/exchange pattern: the server resolves the store from the PRINCIPAL
+  /// (`AdminApiStore::forPrincipal`), never from the request. [lang] is the DEVICE language so any
+  /// refusal sentence returns in the merchant's — the admin API does not run `SetLocate`. [period] is
+  /// OPT-IN: null counts all time; an `AnalyticsPeriod` key (e.g. `last_30_days`) narrows the window.
+  /// The path is `API.orderStatusReportUrl` plus inline `?`/`&` fragments, so no path text is invented
+  /// here. READ ONLY.
+  getOrderStatusReport({
+    required String lang,
+    String? period,
+  }) async {
+    String endPoint = "${API.orderStatusReportUrl}${API.langUrl}$lang";
+    if (period != null && period.isNotEmpty) {
+      endPoint += "&ss_period=$period";
+    }
+
+    AppLog.d("getOrderStatusReport endPoint==========>$endPoint");
+
+    var response = await NetworkHttps.getRequest(endPoint);
+    AppLog.d("getOrderStatusReport response==========>$response");
+    return response;
+  }
+
   createNote({
     required int orderId,
     required String noteType,

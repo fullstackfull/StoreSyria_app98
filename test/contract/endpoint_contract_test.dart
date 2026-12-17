@@ -143,6 +143,7 @@ void main() {
     'recordOrderExchangeUrl': '/order-exchange',
     'orderReturnsUrl': '/order-returns',
     'orderReturnInspectionUrl': '/order-return-inspection',
+    'orderStatusReportUrl': '/order-status-report',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -294,6 +295,7 @@ void main() {
     'recordOrderExchangeUrl': API.recordOrderExchangeUrl,
     'orderReturnsUrl': API.orderReturnsUrl,
     'orderReturnInspectionUrl': API.orderReturnInspectionUrl,
+    'orderStatusReportUrl': API.orderStatusReportUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1102,9 +1104,23 @@ void main() {
       // order/line/verdict travel in the POST body, so `expectedFragments` does not
       // move. The recorded-verdict envelope, the no-money guarantee and the never-401
       // refusal are pinned in repo A's OrderReturnQueueApiContractTest.
-      expect(expectedEndpoints.length, 114);
+      //
+      // 114 -> 115 on 2026-12-17 [ANA-002, the order-status count READ door]:
+      //   orderStatusReportUrl   /order-status-report   GET
+      //
+      // THE SERVER SIDE MOVES WITH THIS ONE: repo A declares the GET route in the paired
+      // commit, so flutter-endpoints.json goes 115 -> 116 and server-api-routes.json
+      // 237 -> 238 -- a new SURFACE (the admin-API twin of the web order-status report),
+      // not a new caller of an old one. `routes/api.php` held no order-status route
+      // before this change, while the web report has shown the count since ANA-002.
+      //
+      // NOT PARAMETERISED, so the count stays at FOUR. `lang` and the opt-in `ss_period`
+      // ride the query as inline fragments, so `expectedFragments` does not move. The
+      // counts/total/period envelope, the no-money guarantee and the never-401 refusal
+      // are pinned in repo A's OrderStatusAnalyticsApiContractTest.
+      expect(expectedEndpoints.length, 115);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 114);
+      expect((published['endpoints'] as Map).length, 115);
       expect((published['fragments'] as Map).length, 19);
     });
   });

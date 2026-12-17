@@ -7,6 +7,7 @@ import 'package:store_go_app/core/model/cod_collection.dart';
 import 'package:store_go_app/core/model/order_shipment.dart';
 import 'package:store_go_app/core/model/order_exchange.dart';
 import 'package:store_go_app/core/model/order_returns.dart';
+import 'package:store_go_app/core/model/order_status_report.dart';
 import 'package:store_go_app/core/model/order_detail_model.dart';
 import 'package:store_go_app/core/model/order_model.dart';
 import 'package:store_go_app/core/model/product_model.dart';
@@ -111,6 +112,17 @@ class OrderController extends GetxController implements StoreAware {
   /// THE RETURN-INSPECTION WORKLIST ON SCREEN. Null until a load; `OrderReturnWorklist.empty()` fails
   /// closed (not available, no orders) on an unreadable answer -- see the model header.
   final Rx<OrderReturnWorklist?> returnWorklist = Rx<OrderReturnWorklist?>(null);
+
+  /// `ANA-002`. The order-status count screen is a separate read, so it carries its own flag.
+  RxBool isLoadingStatusReport = false.obs;
+
+  /// `ANA-002`. The order count by status on screen. Null until a load; `OrderStatusReport.empty()`
+  /// fails closed (`readable == false`, no counts) on an unreadable answer -- see the model header.
+  final Rx<OrderStatusReport?> statusReport = Rx<OrderStatusReport?>(null);
+
+  /// `ANA-002`. The period the status screen last asked for: empty for all time, or an
+  /// `AnalyticsPeriod` key. Kept so the screen can show which window it is reading.
+  final RxString statusReportPeriod = ''.obs;
 
   /// THE LAST RECORDED COLLECTION FOR THE ORDER ON SCREEN, so the detail screen can show a
   /// PENDING collection as pending -- owner ruling `J270`: *"An unconfirmed collection may remain
@@ -1317,6 +1329,64 @@ class OrderController extends GetxController implements StoreAware {
       return null;
     } finally {
       isLoadingReturns.value = false;
+    }
+  }
+
+  /// `ANA-002` — load the order count by status for the merchant's store.
+  ///
+  /// THE COUNT COMES FROM THE SERVER and is held in [statusReport]. A refused read (a staff member
+  /// without `Manage Order Reports`, an operator with no store selected, a shopper's or driver's
+  /// token) is surfaced as a toast and leaves the report unreadable, which fails closed. The store is
+  /// resolved server-side from the principal; nothing about the store is sent. [period] is OPT-IN:
+  /// null (or empty) counts all time; an `AnalyticsPeriod` key narrows the window.
+  Future<OrderStatusReport?> loadOrderStatusReport({String? period}) async {
+    isLoadingStatusReport.value = true;
+    statusReportPeriod.value = period ?? '';
+
+    try {
+      final result = await orderRepository.getOrderStatusReport(
+        lang: _lang(),
+        period: period,
+      );
+
+      OrderStatusReport? report;
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'order_status_report_failed'.tr),
+            );
+            statusReport.value = OrderStatusReport.empty();
+            return;
+          }
+
+          final payload = apiValueAt(data, ['data']);
+          if (payload is Map) {
+            report = OrderStatusReport.fromData(Map<String, dynamic>.from(payload));
+            statusReport.value = report;
+          } else {
+            statusReport.value = OrderStatusReport.empty();
+          }
+        },
+        onFailure: (reason, message, validationErrors) {
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(reason, message, 'order_status_report_failed'.tr),
+          );
+          statusReport.value = OrderStatusReport.empty();
+        },
+      );
+
+      return report;
+    } catch (e) {
+      commonToast(type: AppSnackBarType.error, 'order_status_report_failed'.tr);
+      AppLog.d('❌ loadOrderStatusReport Error: $e');
+      statusReport.value = OrderStatusReport.empty();
+      return null;
+    } finally {
+      isLoadingStatusReport.value = false;
     }
   }
 

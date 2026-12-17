@@ -1592,4 +1592,18 @@ const Map<String, String> en = {
   "returns_verdict_other": "Record",
   "returns_verdict_recorded": "Condition recorded.",
   "returns_verdict_failed": "The condition could not be recorded.",
+  // ANA-002 — order-status count report
+  "order_status_report_title": "Orders by status",
+  "order_status_report_entry": "Orders by status",
+  "order_status_report_total": "Total orders",
+  "order_status_report_empty": "No orders in this period.",
+  "order_status_report_failed": "The order status report could not be loaded.",
+  "order_status_other": "Other",
+  "period_all_time": "All time",
+  "period_last_7_days": "Last 7 days",
+  "period_last_30_days": "Last 30 days",
+  "period_last_90_days": "Last 90 days",
+  "period_this_month": "This month",
+  "period_last_month": "Last month",
+  "period_this_year": "This year",
 };

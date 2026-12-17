@@ -186,6 +186,11 @@ const Map<String, ScreenKind> kScreenKinds = {
   // kind -- the surface is still a list of returned lines.
   'order_screen/order_returns_screen.dart': ScreenKind.collection,
 
+  // ANA-002. The order-status count report: a dashboard of records (counts by status). It has a
+  // loading spinner, a readable-but-empty state (no orders in the window) and an error-with-retry on
+  // an unreadable read -- the strict collection triad.
+  'order_screen/order_status_report_screen.dart': ScreenKind.collection,
+
   'coupon_screen/coupon_detail_screen.dart': ScreenKind.collection,
 
   'order_screen/order_detail_screen.dart': ScreenKind.collection,
@@ -449,7 +454,10 @@ void main() {
         // session that classified it here, and the exchange screen had been unclassified since
         // `ca41dbc` -- a run of the whole suite named them by path, the ratchet working as the
         // header describes rather than a test hunted for.
-        44,
+        // 44 -> 45 on 2026-12-17: `ANA-002`'s order-status count report (a collection: loading, a
+        // readable-but-empty "no orders in this window" state, and an error-with-retry on an
+        // unreadable read). Its admin-API read door is the web order-status report's twin.
+        45,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

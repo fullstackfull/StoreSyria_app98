@@ -607,4 +607,15 @@ class API {
   // are invented here, `ReturnInspection::record()` owns it. NEVER A 401: every refusal is HTTP 200
   // with `status: 0` and a `data.outcome`, the same discriminator the read door uses.
   static String orderReturnInspectionUrl = '/order-return-inspection';
+
+  // `ANA-002` -- the order count by `delivered_status` for the merchant's store, the admin-API read
+  // door onto repo A's `OrderStatusAnalytics::countsFor()` -- the SAME reader the web order-status
+  // report renders, so the panel and the phone cannot disagree about the count. READ ONLY; the store
+  // is resolved from the principal server-side, never sent. The period is OPT-IN: with no `ss_period`
+  // the server counts all time; a value (`last_30_days`, `this_month`, ...) narrows it. The reply
+  // carries a `counts` list of `{status, count}` (the raw integer statuses 0..8 always present, plus
+  // a `-1` "other" bucket when non-zero), a `total`, and a `period` echo. NO money travels -- a status
+  // is an operational fact, not a figure. NEVER A 401: every refusal is HTTP 200 with `status: 0` and
+  // a `data.outcome`.
+  static String orderStatusReportUrl = '/order-status-report';
 }

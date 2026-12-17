@@ -1470,4 +1470,18 @@ const Map<String, String> ar = {
   "returns_verdict_other": "تسجيل",
   "returns_verdict_recorded": "تم تسجيل الحالة.",
   "returns_verdict_failed": "تعذّر تسجيل الحالة.",
+  // ANA-002 — تقرير عدد الطلبات حسب الحالة
+  "order_status_report_title": "الطلبات حسب الحالة",
+  "order_status_report_entry": "الطلبات حسب الحالة",
+  "order_status_report_total": "إجمالي الطلبات",
+  "order_status_report_empty": "لا توجد طلبات في هذه الفترة.",
+  "order_status_report_failed": "تعذّر تحميل تقرير حالة الطلبات.",
+  "order_status_other": "أخرى",
+  "period_all_time": "كل الوقت",
+  "period_last_7_days": "آخر ٧ أيام",
+  "period_last_30_days": "آخر ٣٠ يومًا",
+  "period_last_90_days": "آخر ٩٠ يومًا",
+  "period_this_month": "هذا الشهر",
+  "period_last_month": "الشهر الماضي",
+  "period_this_year": "هذا العام",
 };

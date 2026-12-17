@@ -170,6 +170,11 @@ const List<String> coveredUiFiles = <String>[
     // and the returns worklist's verdict/condition badges each carry their label as text (WCAG 1.4.1).
     'lib/view/screen/order_screen/order_exchange_screen.dart',
     'lib/view/screen/order_screen/order_returns_screen.dart',
+    // `ANA-002` (2026-12-17). The order-status count report. COVERED: it draws its own Material
+    // AppBar (not `simpleAppBar`) and marks its title with `Semantics(header: true)` so the screen's
+    // name is reachable by the next-heading gesture, and every count row carries its status as a WORD
+    // (the app's own label map) beside the number, never a colour alone (WCAG 1.4.1).
+    'lib/view/screen/order_screen/order_status_report_screen.dart',
     // `RET-002` (2026-12-17) MOVED THIS FILE OUT OF THE UNCOVERED LIST. The order list uses the
     // shared `simpleAppBar` (so its title is already a heading), and it now also carries one marker
     // of its own: the returns-worklist entry is an `IconButton` with a `tooltip:` that is its

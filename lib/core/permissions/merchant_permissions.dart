@@ -161,6 +161,13 @@ class Permissions {
 
   static const String manageOrder = 'Manage Order';
   static const String showOrder = 'Show Order';
+
+  /// The order-status report's permission (`ReportPermission`'s `ORDERS` action), NOT `manageOrder`.
+  /// Spelled exactly as `Utility::addNewData()` seeds it. The order-status-count screen is offered on
+  /// this name; the server (`ReportAccess::permits`) is the control, and its owner limb still admits a
+  /// tenant owner whose role predates the name.
+  static const String manageOrderReports = 'Manage Order Reports';
+
   static const String manageProducts = 'Manage Products';
 
   /// THE WRITE HALF OF THE PRODUCT PAIR, AND IT IS NOT `manageProducts`.
