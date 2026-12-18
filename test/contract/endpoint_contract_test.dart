@@ -138,6 +138,7 @@ void main() {
     'stocktakeAdjustUrl': '/stocktake/adjust',
     'customerSegmentTierUrl': '/customer-segments/{segment}/tier',
     'customerSegmentsUrl': '/customer-segments',
+    'customerSegmentUrl': '/customer-segments/{segment}',
     'orderPickListUrl': '/orders/pick-list',
     // RET-003 / RET-004, 2026-12-17. The exchange doors, added on BOTH sides in the same change:
     // repo A declares `GET api/admin/order-exchanges` and `POST api/admin/order-exchange` inside
@@ -322,6 +323,7 @@ void main() {
     'stocktakeAdjustUrl': API.stocktakeAdjustUrl,
     'customerSegmentTierUrl': API.customerSegmentTierUrl,
     'customerSegmentsUrl': API.customerSegmentsUrl,
+    'customerSegmentUrl': API.customerSegmentUrl,
     'orderPickListUrl': API.orderPickListUrl,
     'orderExchangesUrl': API.orderExchangesUrl,
     'recordOrderExchangeUrl': API.recordOrderExchangeUrl,
@@ -1539,9 +1541,27 @@ void main() {
       // EXISTING `AddTaxMethod`/`UpdateTaxMethod` writes, where the server enforces the AUD-4 cascade
       // and the F263 store ownership. Repo A's manifest is regenerated from this file in the same
       // change (its generator reads these maps), so the server-side jaw moves with the client half.
-      expect(expectedEndpoints.length, 141);
+      //
+      // 141 -> 142 endpoints on 2026-12-18 [MKT-004 segment create+delete]:
+      //   customerSegmentUrl   /customer-segments/{segment}   (DELETE)
+      //
+      // The segment lifecycle's create and delete, so a merchant can make a membership segment and
+      // remove one from the phone. CREATE reuses the EXISTING `customerSegmentsUrl` path (POST to the
+      // list URI, the web UPSERT — same shape as the warehouse create against `warehousesUrl`), so it
+      // adds NO constant; only the DELETE's selector is new. `customerSegmentUrl` carries the server's
+      // `{segment}` placeholder VERBATIM so `ContractChecker::resolve()` matches the registered
+      // `customer-segments/{id}` URI and a rename reddens the cross-repo check; the id is substituted
+      // with `.replaceFirst` in `membership_tier_repository`, so no path text is contributed at the
+      // call site. `expectedFragments` does NOT move: `store_id`/`lang` ride the query on both doors
+      // and the id is a PATH placeholder, not a fragment. Repo A declared both routes in the SAME
+      // change (server-api-routes.json 262 -> 263: the one new `customer-segments/{id}` path; the POST
+      // shares the existing `customer-segments` path) onto
+      // `CustomerSegmentTierApiController::store`/`destroy`, faithful ports of the web
+      // `CustomerSegmentController` gated on `Manage Customer`. NO money travels (a segment is a name,
+      // a kind and a tier label).
+      expect(expectedEndpoints.length, 142);
       expect(expectedFragments.length, 21);
-      expect((published['endpoints'] as Map).length, 141);
+      expect((published['endpoints'] as Map).length, 142);
       expect((published['fragments'] as Map).length, 21);
     });
   });

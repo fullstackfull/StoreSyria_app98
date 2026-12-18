@@ -527,6 +527,22 @@ class API {
   static String customerSegmentsUrl = '/customer-segments';
   static String customerSegmentTierUrl = '/customer-segments/{segment}/tier';
 
+  // `MKT-004` -- THE SEGMENT LIFECYCLE'S CREATE AND DELETE, so a merchant can make a membership
+  // segment and remove one from the phone rather than two-thirds of the way through on a laptop.
+  //
+  // CREATE REUSES `customerSegmentsUrl` ABOVE: `POST /customer-segments` is the web UPSERT, the same
+  // URI the list GET already spells, so there is one spelling of that path in this file and the verb
+  // tells the two apart -- the warehouse create door took the same shape against `warehousesUrl`.
+  //
+  // DELETE NEEDS ITS OWN PATH, AND IT CARRIES THE SERVER'S `{segment}` PLACEHOLDER VERBATIM for the
+  // reason `customerSegmentTierUrl` and `stockHoldReleaseUrl` do: `ContractChecker::resolve()` matches
+  // a route-parameter segment against anything, so the constant resolves EXACTLY against the
+  // registered `customer-segments/{id}` URI and a rename on the server reddens `check-contract.php`.
+  // The id is substituted with `.replaceFirst` in `membership_tier_repository.dart`; a path assembled
+  // from a bare id would be invisible to that gate. `store_id`/`lang` ride the QUERY on both, because
+  // `AdminApiStore::forPrincipal()` reads `query('store_id')` and the body is never consulted for it.
+  static String customerSegmentUrl = '/customer-segments/{segment}';
+
   // THE WAREHOUSE WAVE (`ORD-008`) -- the only order document that is not per order.
   //
   // FOUR SIBLING ORDER DOCUMENTS SHIP ON THE WEB -- the invoice, the shipping label, the per-order

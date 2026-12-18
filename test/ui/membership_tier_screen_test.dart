@@ -491,4 +491,200 @@ void main() {
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     });
   }
+
+  // ===============================================================================================
+  // `MKT-004` — THE CREATE AND DELETE JOURNEYS. The list, the tier read and the tier write shipped;
+  // these are the two lifecycle limbs the app did not have. Both are POST-mount actions, so each is
+  // driven inside `runWithApi` — a tap that escaped the zone would hit the real network.
+  // ===============================================================================================
+
+  // The GET list rule carries a METHOD so the create POST and the delete DELETE on the same path
+  // prefix do not match it; the mount fetch and the post-action reload both resolve here.
+  Map<String, Object?> createdBody() => <String, Object?>{
+        'status': 1,
+        'message': 'customer segment saved',
+        'data': <String, Object?>{
+          'store_id': 7,
+          'created': true,
+          'message': 'Segment created.',
+          'segment': <String, Object?>{
+            'id': 12,
+            'name': 'Loyal locals',
+            'kind': 'static',
+            'kind_label': 'A list you curate',
+            'is_dynamic': false,
+            'customers_count': 0,
+            'tier': <String, Object?>{
+              'published': false,
+              'public_name': null,
+              'rank': 0,
+              'shown_to_shoppers': false,
+            },
+          },
+        },
+      };
+
+  testWidgets('creating a segment posts to the list door and closes the sheet',
+      (tester) async {
+    holding(<String>[Permissions.manageCustomer]);
+
+    final ApiStub api = ApiStub();
+    api.on('customer-segments', createdBody(), method: 'POST');
+    api.on('customer-segments',
+        listBody(<Object?>[segment(id: 11, name: 'Whales')]),
+        method: 'GET');
+
+    await pumpScreen(tester, const MembershipTierScreen(), api: api);
+
+    await runWithApi(api, () async {
+      await tester.tap(find.byKey(const Key('segment-create-open')));
+      await pumpFrames(tester);
+      await tester.enterText(
+          find.byKey(const Key('segment-create-name')), 'Loyal locals');
+      await tester.tap(find.byKey(const Key('segment-create-submit')));
+      await pumpFrames(tester);
+    });
+
+    expect(
+      api.calls.any((String c) =>
+          c.startsWith('POST') && c.contains('/customer-segments')),
+      isTrue,
+      reason: 'the create must POST to the list door',
+    );
+    expect(
+      api.calls.any((String c) =>
+          c.startsWith('POST') && c.contains('store_id=7')),
+      isTrue,
+      reason: 'the store rides the query — AdminApiStore reads query(store_id)',
+    );
+    // THE SHEET CLOSED ON A SAVED CREATE.
+    expect(find.byKey(const Key('segment-create-submit')), findsNothing);
+  });
+
+  testWidgets('a refused create keeps the sheet open and shows the server sentence',
+      (tester) async {
+    holding(<String>[Permissions.manageCustomer]);
+
+    final ApiStub api = ApiStub();
+    api.on('customer-segments', <String, Object?>{
+      'status': 0,
+      'message': 'Permission denied.',
+      'data': <Object?>[],
+    }, method: 'POST');
+    api.on('customer-segments',
+        listBody(<Object?>[segment(id: 11, name: 'Whales')]),
+        method: 'GET');
+
+    await pumpScreen(tester, const MembershipTierScreen(), api: api);
+
+    await runWithApi(api, () async {
+      await tester.tap(find.byKey(const Key('segment-create-open')));
+      await pumpFrames(tester);
+      await tester.enterText(
+          find.byKey(const Key('segment-create-name')), 'Loyal locals');
+      await tester.tap(find.byKey(const Key('segment-create-submit')));
+      await pumpFrames(tester);
+    });
+
+    // THE SHEET STAYS OPEN WITH THE INPUT IN IT, carrying the server's own sentence.
+    expect(find.byKey(const Key('segment-create-submit')), findsOneWidget);
+    expect(find.text('Permission denied.'), findsOneWidget);
+  });
+
+  testWidgets('a create with no name is refused before any request',
+      (tester) async {
+    holding(<String>[Permissions.manageCustomer]);
+
+    final ApiStub api = ApiStub();
+    api.on('customer-segments', createdBody(), method: 'POST');
+    api.on('customer-segments',
+        listBody(<Object?>[segment(id: 11, name: 'Whales')]),
+        method: 'GET');
+
+    await pumpScreen(tester, const MembershipTierScreen(), api: api);
+
+    await runWithApi(api, () async {
+      await tester.tap(find.byKey(const Key('segment-create-open')));
+      await pumpFrames(tester);
+      // submit with the name field empty
+      await tester.tap(find.byKey(const Key('segment-create-submit')));
+      await pumpFrames(tester);
+    });
+
+    expect(
+      api.calls.any((String c) => c.startsWith('POST')),
+      isFalse,
+      reason: 'a nameless create must not spend a round trip',
+    );
+    expect(find.text('A segment needs a name.'), findsOneWidget);
+  });
+
+  testWidgets('deleting a segment confirms, sends DELETE, then reloads',
+      (tester) async {
+    holding(<String>[Permissions.manageCustomer]);
+
+    final ApiStub api = ApiStub();
+    api.on('customer-segments/11', <String, Object?>{
+      'status': 1,
+      'message': 'customer segment deleted',
+      'data': <String, Object?>{
+        'store_id': 7,
+        'deleted': 11,
+        'message': 'Segment deleted.',
+      },
+    }, method: 'DELETE');
+    api.on('customer-segments',
+        listBody(<Object?>[segment(id: 11, name: 'Whales')]),
+        method: 'GET');
+
+    await pumpScreen(tester, const MembershipTierScreen(), api: api);
+
+    await runWithApi(api, () async {
+      await tester.tap(find.byKey(const Key('segment-menu-11')));
+      await pumpFrames(tester);
+      await tester.tap(find.byKey(const Key('segment-delete-11')));
+      await pumpFrames(tester);
+      await tester.tap(find.byKey(const Key('segment-delete-confirm')));
+      await pumpFrames(tester);
+    });
+
+    expect(
+      api.calls.any((String c) =>
+          c.startsWith('DELETE') && c.contains('/customer-segments/11')),
+      isTrue,
+      reason: 'the confirmed delete must send a DELETE to the row door',
+    );
+  });
+
+  testWidgets('cancelling the delete confirm sends nothing', (tester) async {
+    holding(<String>[Permissions.manageCustomer]);
+
+    final ApiStub api = ApiStub();
+    api.on('customer-segments/11', <String, Object?>{
+      'status': 1,
+      'message': 'customer segment deleted',
+      'data': <String, Object?>{'store_id': 7, 'deleted': 11},
+    }, method: 'DELETE');
+    api.on('customer-segments',
+        listBody(<Object?>[segment(id: 11, name: 'Whales')]),
+        method: 'GET');
+
+    await pumpScreen(tester, const MembershipTierScreen(), api: api);
+
+    await runWithApi(api, () async {
+      await tester.tap(find.byKey(const Key('segment-menu-11')));
+      await pumpFrames(tester);
+      await tester.tap(find.byKey(const Key('segment-delete-11')));
+      await pumpFrames(tester);
+      // dismiss the dialog by its Cancel button rather than confirming
+      await tester.tap(find.text('Cancel'));
+      await pumpFrames(tester);
+    });
+
+    expect(
+      api.calls.any((String c) => c.startsWith('DELETE')),
+      isFalse,
+      reason: 'a cancelled confirm must not delete anything',
+    );
+  });
 }
