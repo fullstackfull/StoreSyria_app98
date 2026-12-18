@@ -151,6 +151,7 @@ void main() {
     'backorderPolicyUrl': '/backorder-policy',
     'priceListsUrl': '/price-lists',
     'storeMarketsUrl': '/store-markets',
+    'inventoryUrl': '/inventory',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -310,6 +311,7 @@ void main() {
     'backorderPolicyUrl': API.backorderPolicyUrl,
     'priceListsUrl': API.priceListsUrl,
     'storeMarketsUrl': API.storeMarketsUrl,
+    'inventoryUrl': API.inventoryUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1237,9 +1239,28 @@ void main() {
       // `max_price` constant and the never-401 refusal -- plus the NO-MONEY guarantee (a market is a
       // name, a handle and two flags; the only number is a price-row count) and the no-naming
       // guarantee (no `market_id` is sent) are pinned in repo A's StoreMarketApiContractTest.
-      expect(expectedEndpoints.length, 122);
+      //
+      // 122 -> 123 on 2026-12-18 [INV-009(a), the stock-levels READ door]:
+      //   inventoryUrl   /inventory   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/inventory` in the SAME change (server-api-routes.json 245 -> 246), so both
+      // manifests move together here. The web panel has shown the stock-levels screen since INV-002;
+      // a merchant holding only this app could read a reserved-stock ledger (stock-holds) but not the
+      // whole catalogue of recorded/held/available figures a reorder decision needs. So repo A's
+      // flutter-endpoints.json moves (123 -> 124) alongside the server manifest -- the pair of counts
+      // says this was a brand-new door, not a client catching up to an existing one.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. `per_page`, `page`
+      // and `lang` all ride the query, built inline in the repository, so `expectedFragments` does not
+      // move. The envelope -- `products` rows each carrying a `product` line and its `variants`, the
+      // sixteen line keys, the `warehouses_installed`/`ledger_installed` flags, the page window, the
+      // `max_price` constant and the never-401 refusal -- plus the INV-009 clamp (a negative recorded
+      // reads as zero available) and the no-steering guarantee (no store id is sent) are pinned in
+      // repo A's InventoryApiContractTest. It REUSES StockHoldLine, not a second line parser.
+      expect(expectedEndpoints.length, 123);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 122);
+      expect((published['endpoints'] as Map).length, 123);
       expect((published['fragments'] as Map).length, 19);
     });
   });

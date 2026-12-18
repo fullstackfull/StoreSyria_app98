@@ -162,6 +162,13 @@ const Map<String, ScreenKind> kScreenKinds = {
   // counts still apply, and withholding the form over a missing audit table would be withholding a
   // working feature. None of the three extra states is an error and none is an empty list.
   'stock_screen/stocktake_screen.dart': ScreenKind.collection,
+  // `INV-009` — the stock-levels catalogue (2026-12-18), the admin-app twin of the merchant web
+  // panel's stock-levels screen. A collection, and READ ONLY: it lists the store's products and
+  // variants, each with the server's nine figures, and writes no stock column (stocktakes and
+  // holds are the two siblings above). It owns all three states — the catalogue, a readable empty
+  // store, and an error-with-retry on an unreadable or refused read — and the empty state means a
+  // real empty store, distinct from the error the refusal sentence lands in.
+  'stock_screen/inventory_screen.dart': ScreenKind.collection,
 
   // `MKT-005`/`GAP-191`'s membership tiers (2026-12-13). A collection: the store's customer
   // segments, each with what its tier shows a shopper. With no segments it IS the blank page this
@@ -502,7 +509,13 @@ void main() {
         // read). Its admin-API read door `store-markets` is the web markets screen's twin; it carries
         // NO money (a market is a name, a handle and two flags; the only number is a price-row count)
         // and sends no `market_id`, so the caller cannot name or steer a market.
-        51,
+        // 51 -> 52 on 2026-12-18: `INV-009`(a)'s stock-levels catalogue (a collection: loading, a
+        // readable-but-empty "no products yet" state, and an error-with-retry on an unreadable or
+        // refused read). Its admin-API read door `inventory` is the web stock-levels screen's twin
+        // and shares the one figure engine the stock-holds screen reads, so the three surfaces
+        // cannot disagree; it writes no stock column and sends no store id, so the caller cannot
+        // name or steer a store.
+        52,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

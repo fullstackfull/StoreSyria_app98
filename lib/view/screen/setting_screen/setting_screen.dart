@@ -11,6 +11,7 @@ import 'package:store_go_app/view/screen/marketing_screen/recovery_queue_screen.
 import 'package:store_go_app/view/screen/product_screen/backorder_policy_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/price_list_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/store_market_screen.dart';
+import 'package:store_go_app/view/screen/stock_screen/inventory_screen.dart';
 import 'package:store_go_app/view/screen/plans/subscription_invoices_screen.dart';
 import 'package:store_go_app/view/screen/setting_screen/store_setting_screen.dart';
 import 'package:store_go_app/view/widget/app_dialog.dart';
@@ -202,6 +203,25 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'store_markets_subtitle'.tr,
                         function: () {
                           Get.to(() => const StoreMarketScreen());
+                        },
+                      ),
+
+                    // `INV-009` — the stock-levels catalogue, offered on the SAME `Manage Products`
+                    // name as the tiles above and for the same reason: the server gates operator
+                    // first, then the tenant owner, then `Manage Product` (singular, seeded for
+                    // nobody), so the practical reachable principal is the tenant owner, who holds
+                    // the seeded plural the app reports. `mayOffer` shows the tile to the merchant
+                    // who can open the door; a non-owner staffer who slips through sees the server's
+                    // own `not_authorised`. The server is the control; this is the courtesy.
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.manageProducts))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.productIcn,
+                        title: 'inventory_title'.tr,
+                        subtitle: 'inventory_subtitle'.tr,
+                        function: () {
+                          Get.to(() => const InventoryScreen());
                         },
                       ),
 
