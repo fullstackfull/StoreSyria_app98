@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/repository/geo_repository.dart';
 import '../../../core/controller/order_controller/tax_rate_controller.dart';
+import '../../../core/model/geo_region_model.dart';
 import '../../../core/model/tax_rate_model.dart';
+import '../../../network/result.dart';
 import '../../../utils/store_syria_brand.dart';
+import '../../widget/common_drop_down_widget.dart';
 import '../../widget/error_empty_state.dart';
 
 /// `TAX-RATES` — THE STORE'S TAX CLASSES AND THEIR RATES: what each class charges and where it applies.
@@ -22,9 +26,12 @@ import '../../widget/error_empty_state.dart';
 /// THREE PROPERTIES CARRIED FROM THE SERVER, each a thing this project has got wrong before:
 ///   - A RATE IS A PERCENTAGE, NOT MONEY. No price, order total or currency is shown or sent, because
 ///     none travels.
-///   - A NULL JURISDICTION IS "EVERYWHERE", shown as a word, not a blank. The form carries a rate's
-///     region ids UNSEEN so an edit cannot silently reset a regional rate to "everywhere"; there is
-///     no region PICKER yet, so a region is still SET on the web.
+///   - A NULL JURISDICTION IS "EVERYWHERE", shown as a word, not a blank. The form offers a
+///     country → state → city picker (seeded from the rate's own region on an edit), so a merchant
+///     both KEEPS a regional rate's scope across an edit and SETS one when creating. The cascade
+///     enforces the AUD-4 shape on the client (a state needs its country, a city its state) and the
+///     server re-checks it; the region options are read from `/countries`, `/getStatesByCountry`
+///     and `/getCitiesByState` — the same tables the web form picks from.
 ///   - EVERYTHING FAILS CLOSED, and a refusal is surfaced verbatim, never swallowed.
 ///
 /// A collection: loading, a readable-but-empty state (no tax class configured), and an
@@ -294,8 +301,9 @@ class _TaxRateScreenState extends State<TaxRateScreen> {
   }
 
   /// Open the rate form. Pass [taxClass] to CREATE a rate under it, or [method] to EDIT one. The
-  /// sheet collects name, rate, priority and the shipping toggle; on EDIT it also carries the
-  /// method's jurisdiction ids UNSEEN so the write cannot reset a regional rate to "everywhere".
+  /// sheet collects name, rate, priority, the shipping toggle and the jurisdiction the merchant
+  /// picks; the chosen region ids are handed back through [onSubmit] so create and edit differ only
+  /// in which controller write they call.
   Future<void> _openForm({TaxClassView? taxClass, TaxMethodView? method}) async {
     final bool isEdit = method != null;
 
@@ -307,12 +315,14 @@ class _TaxRateScreenState extends State<TaxRateScreen> {
         controller: _controller,
         isEdit: isEdit,
         method: method,
-        jurisdictionLabel: isEdit ? _jurisdiction(method) : null,
         onSubmit: ({
           required String name,
           required String rate,
           required int priority,
           required bool shippingTaxed,
+          int? countryId,
+          int? stateId,
+          int? cityId,
         }) {
           if (isEdit) {
             return _controller.updateMethod(
@@ -321,9 +331,9 @@ class _TaxRateScreenState extends State<TaxRateScreen> {
               taxRate: rate,
               priority: priority,
               shippingTaxed: shippingTaxed,
-              countryId: method.countryId,
-              stateId: method.stateId,
-              cityId: method.cityId,
+              countryId: countryId,
+              stateId: stateId,
+              cityId: cityId,
             );
           }
           return _controller.createMethod(
@@ -332,6 +342,9 @@ class _TaxRateScreenState extends State<TaxRateScreen> {
             taxRate: rate,
             priority: priority,
             shippingTaxed: shippingTaxed,
+            countryId: countryId,
+            stateId: stateId,
+            cityId: cityId,
           );
         },
       ),
@@ -374,12 +387,16 @@ class _TaxRateScreenState extends State<TaxRateScreen> {
 }
 
 /// Signature of the form's submit, so the create and edit paths differ only in which controller
-/// method they call (chosen in [_TaxRateScreenState._openForm]).
+/// method they call (chosen in [_TaxRateScreenState._openForm]). The region ids are nullable:
+/// null means "applies everywhere", which is exactly what the server reads for an absent id.
 typedef _TaxMethodSubmit = Future<bool> Function({
   required String name,
   required String rate,
   required int priority,
   required bool shippingTaxed,
+  int? countryId,
+  int? stateId,
+  int? cityId,
 });
 
 /// THE RATE FORM — a bottom sheet for creating or editing one tax method.
@@ -393,14 +410,12 @@ class _TaxMethodForm extends StatefulWidget {
     required this.controller,
     required this.isEdit,
     required this.method,
-    required this.jurisdictionLabel,
     required this.onSubmit,
   });
 
   final TaxRateController controller;
   final bool isEdit;
   final TaxMethodView? method;
-  final String? jurisdictionLabel;
   final _TaxMethodSubmit onSubmit;
 
   @override
@@ -408,7 +423,14 @@ class _TaxMethodForm extends StatefulWidget {
 }
 
 class _TaxMethodFormState extends State<_TaxMethodForm> {
+  /// The sentinel id for the "no selection" option in each dropdown. The geo tables never use 0 as
+  /// a primary key, so it cannot collide with a real country/state/city; it maps back to a null id
+  /// on submit, which the server reads as "applies everywhere".
+  static const int _anyId = 0;
+
   final _formKey = GlobalKey<FormState>();
+  final GeoRepository _geo = GeoRepository();
+
   late final TextEditingController _name =
       TextEditingController(text: widget.method?.name ?? '');
   late final TextEditingController _rate =
@@ -417,12 +439,152 @@ class _TaxMethodFormState extends State<_TaxMethodForm> {
       TextEditingController(text: widget.isEdit ? '${widget.method?.priority ?? 0}' : '1');
   late bool _shippingTaxed = widget.method?.shippingTaxed ?? false;
 
+  /// The chosen jurisdiction, seeded from the edited rate. Null at each level is "everywhere" / the
+  /// whole parent, and a deeper level is only reachable once its parent is set — the AUD-4 shape.
+  late int? _countryId = widget.method?.countryId;
+  late int? _stateId = widget.method?.stateId;
+  late int? _cityId = widget.method?.cityId;
+
+  /// The option lists. On an edit they are seeded from the rate's own display names so the picker
+  /// reads correctly before the network answers; the loads then replace them with the full sets
+  /// (which contain the same ids, so the int-keyed selection survives by value equality).
+  late List<GeoRegion> _countries = <GeoRegion>[
+    if (widget.method?.countryId != null)
+      GeoRegion(id: widget.method!.countryId!, name: widget.method!.country ?? ''),
+  ];
+  late List<GeoRegion> _states = <GeoRegion>[
+    if (widget.method?.stateId != null)
+      GeoRegion(
+        id: widget.method!.stateId!,
+        name: widget.method!.state ?? '',
+        countryId: widget.method!.countryId,
+      ),
+  ];
+  late List<GeoRegion> _cities = <GeoRegion>[
+    if (widget.method?.cityId != null)
+      GeoRegion(
+        id: widget.method!.cityId!,
+        name: widget.method!.city ?? '',
+        countryId: widget.method!.countryId,
+        stateId: widget.method!.stateId,
+      ),
+  ];
+
+  bool _loadingCountries = false;
+  bool _loadingStates = false;
+  bool _loadingCities = false;
+  bool _geoFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCountries();
+    // Seed the lower levels so an edited regional rate shows its state and city, not a bare id.
+    if (_countryId != null) {
+      _loadStates(_countryId!);
+      _loadCities(_countryId!);
+    }
+  }
+
   @override
   void dispose() {
     _name.dispose();
     _rate.dispose();
     _priority.dispose();
     super.dispose();
+  }
+
+  /// Read one geo door through the whole-app refusal discipline (`apiRefused` before `['data']`),
+  /// hand the parsed regions to [onLoaded], and flip the matching loading flag. A refusal or a
+  /// transport failure sets [_geoFailed] rather than throwing: the picker degrades to "everywhere"
+  /// and the merchant can still save a rate.
+  Future<void> _read(
+    Future<Result<Map<String, dynamic>>> call,
+    void Function(List<GeoRegion> regions) onLoaded,
+    void Function() done,
+  ) async {
+    final result = await call;
+    if (!mounted) {
+      return;
+    }
+    result.fold(
+      onSuccess: (data) {
+        if (apiRefused(data)) {
+          setState(() {
+            _geoFailed = true;
+            done();
+          });
+          return;
+        }
+        setState(() {
+          onLoaded(GeoRegion.listFrom(apiValueAt(data, <String>['data'])));
+          done();
+        });
+      },
+      onFailure: (reason, message, validationErrors) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _geoFailed = true;
+          done();
+        });
+      },
+    );
+  }
+
+  Future<void> _loadCountries() async {
+    setState(() => _loadingCountries = true);
+    await _read(
+      _geo.countries(),
+      (regions) => _countries = regions,
+      () => _loadingCountries = false,
+    );
+  }
+
+  Future<void> _loadStates(int countryId) async {
+    setState(() => _loadingStates = true);
+    await _read(
+      _geo.statesOf(countryId),
+      (regions) => _states = regions,
+      () => _loadingStates = false,
+    );
+  }
+
+  Future<void> _loadCities(int countryId) async {
+    setState(() => _loadingCities = true);
+    await _read(
+      _geo.citiesOf(countryId),
+      // The door returns every city of the COUNTRY; the city dropdown filters to the chosen state.
+      (regions) => _cities = regions,
+      () => _loadingCities = false,
+    );
+  }
+
+  void _onCountryChanged(int? id) {
+    setState(() {
+      _countryId = (id == null || id == _anyId) ? null : id;
+      // A new country invalidates any state and city below it.
+      _stateId = null;
+      _cityId = null;
+      _states = <GeoRegion>[];
+      _cities = <GeoRegion>[];
+    });
+    if (_countryId != null) {
+      _loadStates(_countryId!);
+      _loadCities(_countryId!);
+    }
+  }
+
+  void _onStateChanged(int? id) {
+    setState(() {
+      _stateId = (id == null || id == _anyId) ? null : id;
+      _cityId = null; // a new state invalidates the city
+    });
+  }
+
+  void _onCityChanged(int? id) {
+    setState(() => _cityId = (id == null || id == _anyId) ? null : id);
   }
 
   Future<void> _submit() async {
@@ -435,6 +597,10 @@ class _TaxMethodFormState extends State<_TaxMethodForm> {
       rate: _rate.text.trim(),
       priority: int.tryParse(_priority.text.trim()) ?? 0,
       shippingTaxed: _shippingTaxed,
+      countryId: _countryId,
+      // A state/city is only sent when its parent is set, so a stale deeper id can never travel.
+      stateId: _countryId == null ? null : _stateId,
+      cityId: _stateId == null ? null : _cityId,
     );
 
     if (ok && mounted) {
@@ -455,12 +621,15 @@ class _TaxMethodFormState extends State<_TaxMethodForm> {
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
-      child: Container(
+      // A Material (not a plain DecoratedBox) carries the sheet's surface colour, so the
+      // SwitchListTile below has the Material ancestor it paints its background and ink on — a bare
+      // coloured Container between the two trips a framework assertion.
+      child: Material(
         key: const Key('tax-method-form'),
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-        ),
+        color: surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
         child: Form(
           key: _formKey,
@@ -540,16 +709,8 @@ class _TaxMethodFormState extends State<_TaxMethodForm> {
                 value: _shippingTaxed,
                 onChanged: (v) => setState(() => _shippingTaxed = v),
               ),
-              if (widget.isEdit &&
-                  widget.jurisdictionLabel != null &&
-                  widget.jurisdictionLabel != 'tax_rates_everywhere'.tr) ...<Widget>[
-                const SizedBox(height: 4),
-                Text(
-                  'tax_rates_region_locked_note'.trParams({'where': widget.jurisdictionLabel!}),
-                  key: const Key('tax-method-region-note'),
-                  style: TextStyle(color: subtle, fontSize: 11, fontStyle: FontStyle.italic),
-                ),
-              ],
+              const SizedBox(height: 14),
+              _regionSection(primaryText, subtle, accent),
               const SizedBox(height: 18),
               Row(
                 children: <Widget>[
@@ -590,8 +751,118 @@ class _TaxMethodFormState extends State<_TaxMethodForm> {
             ],
           ),
         ),
+        ),
       ),
     );
+  }
+
+  /// THE JURISDICTION PICKER — country → state → city, each level reachable only once its parent is
+  /// chosen (the AUD-4 shape the server re-checks). "Everywhere" (country) and "Anywhere"
+  /// (state / city) are the null option at each level. It reuses the app's shared, a11y-blessed
+  /// dropdown so the label association, RTL chevron and hint contrast match every other form, and
+  /// degrades to "everywhere" if the geo read fails rather than blocking the save.
+  Widget _regionSection(Color primaryText, Color subtle, Color accent) {
+    final List<int> countryIds = _optionIds(_countries, current: _countryId);
+    final List<GeoRegion> statesForCountry = _states;
+    final List<int> stateIds = _optionIds(statesForCountry, current: _stateId);
+    final List<GeoRegion> citiesForState =
+        _cities.where((c) => _stateId != null && c.stateId == _stateId).toList();
+    final List<int> cityIds = _optionIds(citiesForState, current: _cityId);
+
+    return Column(
+      key: const Key('tax-method-region-picker'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Text(
+              'tax_rates_region_section'.tr,
+              style: TextStyle(color: primaryText, fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+            if (_loadingCountries || _loadingStates || _loadingCities) ...<Widget>[
+              const SizedBox(width: 8),
+              Semantics(
+                label: 'tax_rates_region_loading'.tr,
+                child: SizedBox(
+                  width: 13,
+                  height: 13,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(accent),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          _geoFailed ? 'tax_rates_region_failed'.tr : 'tax_rates_region_hint'.tr,
+          style: TextStyle(color: subtle, fontSize: 11),
+        ),
+        const SizedBox(height: 10),
+        // Country is always present; its own key is stable because only the merchant changes it.
+        commonDropdownButtonWidget<int>(
+          value: _countryId ?? _anyId,
+          labelText: 'tax_rates_region_country'.tr,
+          list: countryIds,
+          itemLabel: (id) => id == _anyId ? 'tax_rates_everywhere'.tr : _nameFor(_countries, id),
+          onChanged: _onCountryChanged,
+        ),
+        if (_countryId != null) ...<Widget>[
+          const SizedBox(height: 12),
+          // Keyed by the country, so changing country rebuilds this fresh at "Anywhere" rather than
+          // keeping a stale state value the FormField would otherwise hold past an initialValue change.
+          KeyedSubtree(
+            key: ValueKey<String>('tax-state-$_countryId'),
+            child: commonDropdownButtonWidget<int>(
+              value: _stateId ?? _anyId,
+              labelText: 'tax_rates_region_state'.tr,
+              list: stateIds,
+              itemLabel: (id) =>
+                  id == _anyId ? 'tax_rates_region_any'.tr : _nameFor(statesForCountry, id),
+              onChanged: _onStateChanged,
+            ),
+          ),
+        ],
+        if (_stateId != null) ...<Widget>[
+          const SizedBox(height: 12),
+          KeyedSubtree(
+            key: ValueKey<String>('tax-city-$_countryId-$_stateId'),
+            child: commonDropdownButtonWidget<int>(
+              value: _cityId ?? _anyId,
+              labelText: 'tax_rates_region_city'.tr,
+              list: cityIds,
+              itemLabel: (id) =>
+                  id == _anyId ? 'tax_rates_region_any'.tr : _nameFor(citiesForState, id),
+              onChanged: _onCityChanged,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// The dropdown's option ids: the "any" sentinel first, then each region's id, plus the currently
+  /// selected id if a seed value is not yet in the loaded list — so the dropdown never holds a value
+  /// absent from its items, which Flutter asserts against.
+  List<int> _optionIds(List<GeoRegion> regions, {required int? current}) {
+    final ids = <int>[_anyId, ...regions.map((r) => r.id)];
+    if (current != null && current != _anyId && !ids.contains(current)) {
+      ids.add(current);
+    }
+    return ids;
+  }
+
+  /// A region's display name by id, falling back to the id only while a seeded value's full row is
+  /// still loading (brief, and never on an edit, where the name is seeded from the rate itself).
+  String _nameFor(List<GeoRegion> regions, int id) {
+    for (final r in regions) {
+      if (r.id == id) {
+        return r.name.isEmpty ? '#$id' : r.name;
+      }
+    }
+    return '#$id';
   }
 
   Widget _field({

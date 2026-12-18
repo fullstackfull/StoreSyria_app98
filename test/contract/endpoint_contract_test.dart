@@ -104,6 +104,8 @@ void main() {
     'getEmailSettingUrl': '/getemailsetting',
     'getLoyaltySettingUrl': '/getloyalitysetting',
     'getStatesUrl': '/getStatesByCountry',
+    'getCountriesUrl': '/countries',
+    'getCitiesUrl': '/getCitiesByState',
     'getStoreCurrencyLangUrl': '/getCurrentLanguageAndCurrency',
     'getStoreInfoUrl': '/getStoreInfo',
     'helpTopicsUrl': '/help-topics',
@@ -222,6 +224,7 @@ void main() {
     'andToDateUrl': '&to_date=',
     'categoryIdUrl': '&category_id=',
     'couponIdUrl': '&coupon_id=',
+    'countryQueryUrl': '?country_id=',
     'customerIdUrl': '?customer_id=',
     'deliveryBoyIdUrl': '/',
     'langUrl': '?lang=',
@@ -285,6 +288,8 @@ void main() {
     'getEmailSettingUrl': API.getEmailSettingUrl,
     'getLoyaltySettingUrl': API.getLoyaltySettingUrl,
     'getStatesUrl': API.getStatesUrl,
+    'getCountriesUrl': API.getCountriesUrl,
+    'getCitiesUrl': API.getCitiesUrl,
     'getStoreCurrencyLangUrl': API.getStoreCurrencyLangUrl,
     'getStoreInfoUrl': API.getStoreInfoUrl,
     'helpTopicsUrl': API.helpTopicsUrl,
@@ -391,6 +396,7 @@ void main() {
     'andToDateUrl': API.andToDateUrl,
     'categoryIdUrl': API.categoryIdUrl,
     'couponIdUrl': API.couponIdUrl,
+    'countryQueryUrl': API.countryQueryUrl,
     'customerIdUrl': API.customerIdUrl,
     'deliveryBoyIdUrl': API.deliveryBoyIdUrl,
     'langUrl': API.langUrl,
@@ -1516,10 +1522,27 @@ void main() {
       // rule. `expectedFragments` does NOT move: the store is resolved
       // server-side and the note id travels in the body like its delete sibling,
       // not as a query fragment. NO money travels (a note is free text).
-      expect(expectedEndpoints.length, 139);
-      expect(expectedFragments.length, 20);
-      expect((published['endpoints'] as Map).length, 139);
-      expect((published['fragments'] as Map).length, 20);
+      //
+      // 139 -> 141 endpoints and 20 -> 21 fragments on 2026-12-18 [TAX-RATES region picker]:
+      //   getCountriesUrl   /countries            GET
+      //   getCitiesUrl      /getCitiesByState     GET
+      //   countryQueryUrl   ?country_id=
+      //
+      // The tax-rate form's jurisdiction picker (country -> state -> city). All THREE geo doors
+      // already exist and are declared in repo A's `Route::prefix('admin')` group with `custom.auth`
+      // (`getCountries`, `getStatesByCountry`, `getCitiesByState`); `getStatesUrl` was ALREADY
+      // contracted (its only caller before this was `customer_repository.dart`), so only the two new
+      // read doors and the shared `?country_id=` fragment move the count. `countryQueryUrl` is the
+      // `?` first-parameter form because every one of these doors takes `country_id` as its sole
+      // query parameter (the cities door filters by country, not state, despite its name). NO money
+      // travels on any of them — a jurisdiction is a policy parameter, and the chosen ids ride the
+      // EXISTING `AddTaxMethod`/`UpdateTaxMethod` writes, where the server enforces the AUD-4 cascade
+      // and the F263 store ownership. Repo A's manifest is regenerated from this file in the same
+      // change (its generator reads these maps), so the server-side jaw moves with the client half.
+      expect(expectedEndpoints.length, 141);
+      expect(expectedFragments.length, 21);
+      expect((published['endpoints'] as Map).length, 141);
+      expect((published['fragments'] as Map).length, 21);
     });
   });
 

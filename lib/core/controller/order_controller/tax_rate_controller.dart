@@ -102,6 +102,9 @@ class TaxRateController extends GetxController {
     required String taxRate,
     required int priority,
     required bool shippingTaxed,
+    int? countryId,
+    int? stateId,
+    int? cityId,
   }) {
     return _write(() => _repository.createMethod(
           taxClassId: taxClassId,
@@ -109,6 +112,9 @@ class TaxRateController extends GetxController {
           taxRate: taxRate,
           priority: priority,
           shippingTaxed: shippingTaxed,
+          countryId: countryId,
+          stateId: stateId,
+          cityId: cityId,
         ));
   }
 

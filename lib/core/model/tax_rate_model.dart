@@ -33,11 +33,12 @@ class TaxMethodView {
   final String? city;
 
   /// THE RAW JURISDICTION IDS, null = everywhere. The [country]/[state]/[city] above are display
-  /// names; these are what the EDIT write door must round-trip, because `UpdateTaxMethod` writes
+  /// names; these are what the WRITE doors round-trip, because `UpdateTaxMethod` writes
   /// `country_id = $request->country_id ?: null` — so an edit form that re-saved without them would
-  /// silently reset a regional rate to "everywhere", a money-path data loss. The app does not yet
-  /// offer a region PICKER, so these are read-only carriers: a rate keeps its jurisdiction across an
-  /// edit, and setting a region stays on the web until a picker slice lands.
+  /// silently reset a regional rate to "everywhere", a money-path data loss. The form now offers a
+  /// country → state → city picker (seeded from these on an edit), so a merchant can both KEEP a
+  /// rate's jurisdiction across an edit and SET one when creating; the server re-checks the AUD-4
+  /// cascade either way.
   final int? countryId;
   final int? stateId;
   final int? cityId;

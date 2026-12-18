@@ -330,6 +330,16 @@ class API {
   static String searchProductUrl = '/searchProductsByName';
   static String updateStoreInfoUrl = '/updateStoreOwnerInfo';
   static String getStatesUrl = '/getStatesByCountry';
+  // `TAX-RATES` REGION PICKER, 2026-12-18 — the geo cascade the rate form reads so a merchant can
+  // SET a tax rate's jurisdiction in-app (country -> state -> city), not just keep the one the web
+  // set. `/countries` lists the platform's countries, `getStatesByCountry?country_id=` a country's
+  // states, `getCitiesByState?country_id=` every city of a country (each carrying its own state_id,
+  // so the client filters to the chosen state — the door filters by country, not state, despite its
+  // name). READS only; the chosen ids ride the existing AddTaxMethod/UpdateTaxMethod writes, which
+  // enforce the AUD-4 cascade (a state needs a country, a city a state) server-side.
+  static String getCountriesUrl = '/countries';
+  static String getCitiesUrl = '/getCitiesByState';
+  static String countryQueryUrl = '?country_id=';
   static String updateCustomerUrl = '/update-customer';
   static String searchCustomerUrl = '/searchCustomerByName';
 

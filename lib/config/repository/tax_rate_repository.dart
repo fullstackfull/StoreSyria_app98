@@ -41,15 +41,19 @@ class TaxRateRepository {
     return NetworkHttps.getRequest(endPoint);
   }
 
-  /// Create a rate under [taxClassId]. Jurisdiction defaults to "everywhere" (null ids); a region
-  /// is set on the web until a picker slice lands. The server resolves [taxClassId] through the
-  /// caller's own store (F263), so a foreign class is refused.
+  /// Create a rate under [taxClassId]. Jurisdiction is chosen in the form; null ids mean
+  /// "everywhere". The server resolves [taxClassId] through the caller's own store (F263) and
+  /// re-checks the AUD-4 cascade (a state needs its country, a city its state), so a foreign class
+  /// or an inconsistent region is refused. The ids are forwarded exactly as the edit door's are.
   Future<Result<Map<String, dynamic>>> createMethod({
     required int taxClassId,
     required String name,
     required String taxRate,
     required int priority,
     required bool shippingTaxed,
+    int? countryId,
+    int? stateId,
+    int? cityId,
   }) {
     String endPoint = API.addTaxMethodUrl;
 
@@ -60,6 +64,9 @@ class TaxRateRepository {
       'tax_rate': taxRate,
       'priority': priority,
       'enable_shipping': shippingTaxed ? '1' : null,
+      'country_id': countryId,
+      'state_id': stateId,
+      'city_id': cityId,
     });
   }
 
