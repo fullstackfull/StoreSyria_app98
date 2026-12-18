@@ -5,6 +5,7 @@ import 'package:store_go_app/core/controller/marketing_controller/membership_tie
 import 'package:store_go_app/core/model/membership_tier_model.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/text_style.dart';
+import 'package:store_go_app/view/screen/marketing_screen/segment_members_screen.dart';
 import 'package:store_go_app/view/widget/error_empty_state.dart';
 import 'package:store_go_app/view/widget/membership_segment_create_sheet.dart';
 import 'package:store_go_app/view/widget/membership_tier_sheet.dart';
@@ -347,9 +348,27 @@ class _MembershipTierScreenState extends State<MembershipTierScreen> {
       onSelected: (String value) {
         if (value == 'delete') {
           _confirmDelete(segment);
+        } else if (value == 'members') {
+          Get.to(() => SegmentMembersScreen(
+                segmentId: segment.id,
+                segmentName: segment.name,
+              ));
         }
       },
       itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+        // MANAGE MEMBERS, for a STATIC segment only — a dynamic one's membership is its rule, which
+        // the server refuses to hand-edit, so offering it here would be a dead end.
+        if (!segment.isDynamic)
+          PopupMenuItem<String>(
+            key: Key('segment-members-${segment.id}'),
+            value: 'members',
+            child: Text(
+              'segment_members_manage'.tr,
+              style: pRegular14.copyWith(
+                color: isDark ? DarkThemeColor.cText : AppColor.cText,
+              ),
+            ),
+          ),
         PopupMenuItem<String>(
           key: Key('segment-delete-${segment.id}'),
           value: 'delete',

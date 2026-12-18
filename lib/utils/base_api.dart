@@ -543,6 +543,17 @@ class API {
   // `AdminApiStore::forPrincipal()` reads `query('store_id')` and the body is never consulted for it.
   static String customerSegmentUrl = '/customer-segments/{segment}';
 
+  // `MKT-004` -- STATIC-SEGMENT MEMBER MANAGEMENT, so a merchant can curate who is in a list segment
+  // from the phone. `customerSegmentMembersUrl` is the LIST (GET) and the ADD (POST) -- one URI, two
+  // verbs, the server keying them apart -- and `customerSegmentMemberUrl` is the REMOVE selector
+  // (DELETE). Both carry the server's `{segment}`/`{customer}` placeholders VERBATIM so
+  // `ContractChecker::resolve()` matches the registered URIs and a rename reddens the cross-repo
+  // check; the ids are substituted with `.replaceFirst` in `segment_member_repository.dart`. The
+  // customer id on an ADD rides the POST BODY (`customer_id`), resolved server-side inside the store;
+  // `store_id`/`lang` ride the query on all three.
+  static String customerSegmentMembersUrl = '/customer-segments/{segment}/members';
+  static String customerSegmentMemberUrl = '/customer-segments/{segment}/members/{customer}';
+
   // THE WAREHOUSE WAVE (`ORD-008`) -- the only order document that is not per order.
   //
   // FOUR SIBLING ORDER DOCUMENTS SHIP ON THE WEB -- the invoice, the shipping label, the per-order

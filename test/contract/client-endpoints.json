@@ -31,6 +31,8 @@
     "customerSegmentTierUrl": "/customer-segments/{segment}/tier",
     "customerSegmentsUrl": "/customer-segments",
     "customerSegmentUrl": "/customer-segments/{segment}",
+    "customerSegmentMembersUrl": "/customer-segments/{segment}/members",
+    "customerSegmentMemberUrl": "/customer-segments/{segment}/members/{customer}",
     "customersUrl": "/customerlist",
     "dashboardUrl": "/dashboard",
     "deductBalanceUrl": "/wallet/deduct-balance",

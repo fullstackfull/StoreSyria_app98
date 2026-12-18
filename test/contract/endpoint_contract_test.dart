@@ -139,6 +139,8 @@ void main() {
     'customerSegmentTierUrl': '/customer-segments/{segment}/tier',
     'customerSegmentsUrl': '/customer-segments',
     'customerSegmentUrl': '/customer-segments/{segment}',
+    'customerSegmentMembersUrl': '/customer-segments/{segment}/members',
+    'customerSegmentMemberUrl': '/customer-segments/{segment}/members/{customer}',
     'orderPickListUrl': '/orders/pick-list',
     // RET-003 / RET-004, 2026-12-17. The exchange doors, added on BOTH sides in the same change:
     // repo A declares `GET api/admin/order-exchanges` and `POST api/admin/order-exchange` inside
@@ -325,6 +327,8 @@ void main() {
     'customerSegmentTierUrl': API.customerSegmentTierUrl,
     'customerSegmentsUrl': API.customerSegmentsUrl,
     'customerSegmentUrl': API.customerSegmentUrl,
+    'customerSegmentMembersUrl': API.customerSegmentMembersUrl,
+    'customerSegmentMemberUrl': API.customerSegmentMemberUrl,
     'orderPickListUrl': API.orderPickListUrl,
     'orderExchangesUrl': API.orderExchangesUrl,
     'recordOrderExchangeUrl': API.recordOrderExchangeUrl,
@@ -1571,9 +1575,24 @@ void main() {
       // NOT move: the store comes from the principal (none sent) and `lang` is an existing fragment.
       // SUMMARY ONLY (no reward ledger row); the two money figures (payout threshold, total granted)
       // travel as STRINGS. READ ONLY — the rule lives in the vendored `affiliate_settings`.
-      expect(expectedEndpoints.length, 143);
+      //
+      // 143 -> 145 endpoints on 2026-12-18 [MKT-004 static-segment member management]:
+      //   customerSegmentMembersUrl   /customer-segments/{segment}/members              GET + POST
+      //   customerSegmentMemberUrl    /customer-segments/{segment}/members/{customer}   DELETE
+      //
+      // Curating a static segment's membership from the phone. The LIST (GET) and ADD (POST) share
+      // `customerSegmentMembersUrl`, the server keying them by method; the REMOVE selector is the
+      // second constant. Both carry the server's `{segment}`/`{customer}` placeholders VERBATIM
+      // (substituted with `.replaceFirst` in `segment_member_repository`), so `ContractChecker` matches
+      // the registered URIs and no path text is contributed at the call site. `expectedFragments` does
+      // NOT move: the add's customer id rides the POST BODY, the remove's is a PATH segment, and
+      // `store_id`/`lang` ride the query. Repo A declared all three routes in the SAME change
+      // (server-api-routes.json 264 -> 266) onto `CustomerSegmentTierApiController::members`/
+      // `addMember`/`removeMember`, faithful ports of the web controller gated on `Manage Customer`.
+      // NO money and NO e-mail travel (the members list is id + name only).
+      expect(expectedEndpoints.length, 145);
       expect(expectedFragments.length, 21);
-      expect((published['endpoints'] as Map).length, 143);
+      expect((published['endpoints'] as Map).length, 145);
       expect((published['fragments'] as Map).length, 21);
     });
   });
