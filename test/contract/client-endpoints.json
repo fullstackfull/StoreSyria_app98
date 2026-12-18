@@ -87,6 +87,7 @@
     "shippingZonesUrl": "/shipping-zones",
     "loyaltyProgrammeUrl": "/loyalty-programme",
     "orderFollowUpUrl": "/order-follow-up",
+    "returnPolicyUrl": "/return-policy",
     "productBrandListUrl": "/productbrandlist",
     "productLabelListUrl": "/productlabellist",
     "productListUrl": "/productlist",

@@ -217,6 +217,14 @@ class Permissions {
   /// this name only decides whether the phone OFFERS the subscription-invoices screen.
   static const String managePlan = 'Manage Plan';
 
+  /// The Settings-screen permission, the SAME seeded name the web Settings menu and the return-policy
+  /// panel require (`StoreSettingsAccess::PERMISSION`) -- spelled exactly as it is seeded into the
+  /// merchant `admin` role. The server (`ReturnPolicyApiController`) is the control, operator first;
+  /// this name only decides whether the phone OFFERS the read-only return-policy screen. Distinct
+  /// from [manageStoreSetting] (`Manage Store Setting`), which is the Store-Setting sub-menu's own
+  /// permission.
+  static const String manageSetting = 'Manage Setting';
+
   /// Reading orders at all: the backend gates the dashboard's order figures on either name.
   static const List<String> readOrders = <String>[manageOrder, showOrder];
 }

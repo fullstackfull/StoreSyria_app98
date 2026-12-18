@@ -696,4 +696,12 @@ class API {
   // are composed server-side (keyed on `lang`). NEVER a 401: every refusal is HTTP 200 with
   // `status: 0` and a `data.outcome`.
   static String orderFollowUpUrl = '/order-follow-up';
+
+  // `RET-02` — the return window, READ ONLY. The web Refund-tab control (Owner Decision 10) WRITES
+  // the figure; this door only reads it, so the app can show a merchant their configured window and
+  // the reasons it can never bound (defective, incorrect or misdescribed goods). READ-ONLY, and the
+  // store comes from the principal so no `store_id` is sent. NO money travels — a window is a number
+  // of days and a policy. NEVER a 401: every refusal is HTTP 200 with `status: 0` and a
+  // `data.outcome`.
+  static String returnPolicyUrl = '/return-policy';
 }

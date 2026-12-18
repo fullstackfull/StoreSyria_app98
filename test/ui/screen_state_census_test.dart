@@ -267,6 +267,12 @@ const Map<String, ScreenKind> kScreenKinds = {
   // balance's value) travels as a string. First classified as a collection, which the census
   // refused for want of an empty state -- it has no list inside the record to be empty of.
   'marketing_screen/loyalty_programme_screen.dart': ScreenKind.form,
+  // RET-02. The return-policy screen: a single record, not a list -- the configured window, the
+  // basis and the statutory carve-out, rendered unconditionally. It owns a loading state and an
+  // error-with-retry on an unreadable/refused read; it has no empty state and nothing to be empty
+  // of (a window of 0 is a legitimate value, not "empty"), which is correct for a form. Read only;
+  // the write stays on the web Refund-tab panel.
+  'order_screen/return_policy_screen.dart': ScreenKind.form,
   'product_screen/add_new_product_screen.dart': ScreenKind.form,
   'product_screen/add_rating_screen.dart': ScreenKind.form,
   'product_screen/product_detail_screen.dart': ScreenKind.form,
@@ -568,7 +574,13 @@ void main() {
         // screen's twin onto the SAME `OrderFollowUp::reasonsFor` authority; reached from an orders
         // app-bar action, it sends no store id, writes nothing, and carries NO money (a reason is a
         // fact about the order's status columns).
-        56,
+        // 56 -> 57 on 2026-12-18: `RET-02`'s return-policy screen (a form -- a single record, not a
+        // list: loading and an error-with-retry on an unreadable/refused read, and otherwise the
+        // window, basis and statutory carve-out; no empty state, nothing to be empty of). Its
+        // admin-API read door `return-policy` is the web Refund-tab panel's READ twin onto the SAME
+        // `ReturnWindowPolicy` authority; reached from the returns worklist's app bar, it sends no
+        // store id, writes nothing, and carries NO money (a window is a number of days and a policy).
+        57,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

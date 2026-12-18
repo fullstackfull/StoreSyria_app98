@@ -156,6 +156,7 @@ void main() {
     'shippingZonesUrl': '/shipping-zones',
     'loyaltyProgrammeUrl': '/loyalty-programme',
     'orderFollowUpUrl': '/order-follow-up',
+    'returnPolicyUrl': '/return-policy',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -320,6 +321,7 @@ void main() {
     'shippingZonesUrl': API.shippingZonesUrl,
     'loyaltyProgrammeUrl': API.loyaltyProgrammeUrl,
     'orderFollowUpUrl': API.orderFollowUpUrl,
+    'returnPolicyUrl': API.returnPolicyUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1337,9 +1339,27 @@ void main() {
       // translated, plus `counts`/`reasons`/the page window/the `max_price` constant and the
       // never-401 refusal (no_store / not_authorised) -- and the NO-MONEY guarantee and the
       // STORE-SCOPED permission gate are pinned in repo A's Ord009FollowUpApiContractTest.
-      expect(expectedEndpoints.length, 127);
+      //
+      // 127 -> 128 on 2026-12-18 [RET-02, the return-window READ door]:
+      //   returnPolicyUrl   /return-policy   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/return-policy` in the SAME change (server-api-routes.json 250 -> 251), so both
+      // manifests move together. The web Refund-tab panel (Owner Decision 10) WRITES the window; this
+      // door only READS it, onto the SAME `ReturnWindowPolicy` authority the storefront refund gate
+      // uses, so the app shows exactly what a shopper's return is measured against; reached from the
+      // returns worklist's app bar.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR -- only `lang` rides
+      // the query and `expectedFragments` does not move. The envelope -- `window_days` (with the
+      // authorised fallback already applied), `default_window_days`, `max_window_days`, `basis`,
+      // `terms_version`, a `protected_reasons` list of the exact stored carve-out strings, plus the
+      // echoed `store_id`/`locale`, the `max_price` constant and the never-401 refusal (no_store /
+      // not_authorised) -- and the NO-MONEY guarantee and the STORE-UNAWARE permission gate (faithful
+      // parity with the web twin's own gate) are pinned in repo A's Ret02ReturnPolicyApiContractTest.
+      expect(expectedEndpoints.length, 128);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 127);
+      expect((published['endpoints'] as Map).length, 128);
       expect((published['fragments'] as Map).length, 19);
     });
   });

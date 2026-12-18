@@ -3,8 +3,10 @@ import 'package:get/get.dart';
 
 import '../../../core/controller/order_controller/order_controller.dart';
 import '../../../core/model/order_returns.dart';
+import '../../../core/permissions/merchant_permissions.dart';
 import '../../../utils/store_syria_brand.dart';
 import '../../widget/error_empty_state.dart';
+import 'return_policy_screen.dart';
 
 /// `RET-002` — THE RETURN-INSPECTION WORKLIST: EVERY RETURNED LINE OF THE STORE, ACROSS ORDERS.
 /// =================================================================================================
@@ -86,6 +88,19 @@ class _OrderReturnsScreenState extends State<OrderReturnsScreen> {
           header: true,
           child: Text('returns_title'.tr, key: const Key('returns-screen-title')),
         ),
+        actions: <Widget>[
+          // RET-02 — the return window, READ ONLY. Offered on `Manage Setting` (the same permission
+          // its server door requires; the server is the control). A merchant inspecting returns can
+          // check the policy each one is measured against. `mayOffer`, not `may`: a client shipped
+          // ahead of its backend receives no permission list and must still offer the screen.
+          if (MerchantPermissions.current.mayOffer(Permissions.manageSetting))
+            IconButton(
+              key: const Key('returns-policy-entry'),
+              tooltip: 'return_policy_entry'.tr,
+              icon: const Icon(Icons.rule_folder_outlined),
+              onPressed: () => Get.to(() => const ReturnPolicyScreen()),
+            ),
+        ],
       ),
       body: Column(
         children: <Widget>[
