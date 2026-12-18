@@ -755,6 +755,15 @@ class API {
   // HTTP 200 with `status: 0` and a `data.outcome`.
   static String loyaltyProgrammeUrl = '/loyalty-programme';
 
+  // `MKT-005(a)` — the FIRST-PARTY referral programme, the sibling of `loyaltyProgrammeUrl`. A
+  // read-only summary of the merchant's referral rule (the commission percentage and payout
+  // threshold, set in the vendored `affiliate_settings` and only REPORTED here) and what the
+  // programme has done (referrers, referred, rewards, granted, reversals). The store comes from the
+  // principal so no `store_id` is sent; the two money figures (payout threshold, total granted)
+  // travel as STRINGS and the percentage as a number. SUMMARY ONLY — no reward ledger row. NEVER a
+  // 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
+  static String referralProgrammeUrl = '/referral-programme';
+
   // `ORD-009` — the "needs follow-up" centre: every order waiting on the merchant grouped by the
   // REASON each one is (a return awaiting a decision, an unconfirmed order, a partially-paid order, a
   // payment that contradicts the status, a status no workflow can read, one confirmed but not yet

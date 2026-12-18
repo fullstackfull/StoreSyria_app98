@@ -163,6 +163,7 @@ void main() {
     'inventoryHistoryUrl': '/inventory-history',
     'shippingZonesUrl': '/shipping-zones',
     'loyaltyProgrammeUrl': '/loyalty-programme',
+    'referralProgrammeUrl': '/referral-programme',
     'orderFollowUpUrl': '/order-follow-up',
     'returnPolicyUrl': '/return-policy',
     'salesChannelsUrl': '/sales-channels',
@@ -344,6 +345,7 @@ void main() {
     'inventoryHistoryUrl': API.inventoryHistoryUrl,
     'shippingZonesUrl': API.shippingZonesUrl,
     'loyaltyProgrammeUrl': API.loyaltyProgrammeUrl,
+    'referralProgrammeUrl': API.referralProgrammeUrl,
     'orderFollowUpUrl': API.orderFollowUpUrl,
     'returnPolicyUrl': API.returnPolicyUrl,
     'salesChannelsUrl': API.salesChannelsUrl,
@@ -1559,9 +1561,19 @@ void main() {
       // `CustomerSegmentTierApiController::store`/`destroy`, faithful ports of the web
       // `CustomerSegmentController` gated on `Manage Customer`. NO money travels (a segment is a name,
       // a kind and a tier label).
-      expect(expectedEndpoints.length, 142);
+      //
+      // 142 -> 143 endpoints on 2026-12-18 [MKT-005(a) referral programme]:
+      //   referralProgrammeUrl   /referral-programme   GET
+      //
+      // The first-party referral programme, the sibling of `loyaltyProgrammeUrl`. The admin-API twin
+      // of the web referral screen, reusing `ReferralProgramme::summaryFor`. Repo A declared the
+      // server route in the SAME change (server-api-routes.json 263 -> 264). `expectedFragments` does
+      // NOT move: the store comes from the principal (none sent) and `lang` is an existing fragment.
+      // SUMMARY ONLY (no reward ledger row); the two money figures (payout threshold, total granted)
+      // travel as STRINGS. READ ONLY — the rule lives in the vendored `affiliate_settings`.
+      expect(expectedEndpoints.length, 143);
       expect(expectedFragments.length, 21);
-      expect((published['endpoints'] as Map).length, 142);
+      expect((published['endpoints'] as Map).length, 143);
       expect((published['fragments'] as Map).length, 21);
     });
   });

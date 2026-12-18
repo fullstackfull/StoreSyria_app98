@@ -7,6 +7,7 @@ import 'package:store_go_app/routes/routes.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/images.dart';
 import 'package:store_go_app/view/screen/marketing_screen/loyalty_programme_screen.dart';
+import 'package:store_go_app/view/screen/marketing_screen/referral_programme_screen.dart';
 import 'package:store_go_app/view/screen/marketing_screen/membership_tier_screen.dart';
 import 'package:store_go_app/view/screen/marketing_screen/recovery_queue_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/backorder_policy_screen.dart';
@@ -342,6 +343,25 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'loyalty_programme_subtitle'.tr,
                         function: () {
                           Get.to(() => const LoyaltyProgrammeScreen());
+                        },
+                      ),
+
+                    // `MKT-005(a)` — the FIRST-PARTY referral programme (read-only summary), the
+                    // sibling of the loyalty card. Offered on `Manage Referrals`, the name the
+                    // server's door gates on through `MarketingScreenAccess` (operator or the
+                    // permission; NO tenant-owner pass). `mayOffer`, not `may`: a client shipped
+                    // ahead of its backend receives no permission list, and gating strictly would
+                    // hide the screen from merchants against a server that does not gate them. The
+                    // server is the control.
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.manageReferrals))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.loyaltyIcn,
+                        title: 'referral_programme_title'.tr,
+                        subtitle: 'referral_programme_rule_note'.tr,
+                        function: () {
+                          Get.to(() => const ReferralProgrammeScreen());
                         },
                       ),
 

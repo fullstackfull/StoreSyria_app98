@@ -93,6 +93,7 @@
     "inventoryHistoryUrl": "/inventory-history",
     "shippingZonesUrl": "/shipping-zones",
     "loyaltyProgrammeUrl": "/loyalty-programme",
+    "referralProgrammeUrl": "/referral-programme",
     "orderFollowUpUrl": "/order-follow-up",
     "returnPolicyUrl": "/return-policy",
     "salesChannelsUrl": "/sales-channels",

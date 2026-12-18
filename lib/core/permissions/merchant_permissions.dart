@@ -215,6 +215,12 @@ class Permissions {
   /// This name only decides whether the phone OFFERS the loyalty screen; the server is the control.
   static const String manageLoyalty = 'Manage Loyalty';
 
+  /// The referral programme's permission, the name the web twin (`ReferralProgrammeController`) and
+  /// the admin-API read door gate on through `MarketingScreenAccess` — like `manageLoyalty`, that
+  /// server gate has NO tenant-owner pass. This name only decides whether the phone OFFERS the
+  /// referral screen; the server is the control.
+  static const String manageReferrals = 'Manage Referrals';
+
   static const String manageTax = 'Manage Tax';
   static const String manageDeliveryboy = 'Manage Deliveryboy';
 

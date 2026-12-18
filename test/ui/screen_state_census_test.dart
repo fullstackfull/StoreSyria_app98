@@ -278,6 +278,13 @@ const Map<String, ScreenKind> kScreenKinds = {
   // balance's value) travels as a string. First classified as a collection, which the census
   // refused for want of an empty state -- it has no list inside the record to be empty of.
   'marketing_screen/loyalty_programme_screen.dart': ScreenKind.form,
+  // MKT-005(a). The first-party referral-programme screen, the sibling of the loyalty one: a single
+  // record, not a list -- the rule (percentage + payout threshold) and a performance summary rendered
+  // unconditionally, with a status banner stating off/active/unavailable in words. It owns a loading
+  // state and an error-with-retry on an unreadable/refused read; it has no empty state and nothing to
+  // be empty of, which is correct for a form. Read only; the rule lives in the vendored
+  // affiliate_settings and the two money figures (payout threshold, total granted) travel as strings.
+  'marketing_screen/referral_programme_screen.dart': ScreenKind.form,
   // RET-02. The return-policy screen: a single record, not a list -- the configured window, the
   // basis and the statutory carve-out, rendered unconditionally, with an edit form that posts the
   // window. It owns a loading state and an error-with-retry on an unreadable/refused read; it has no
@@ -621,7 +628,14 @@ void main() {
         // `TaxController::index`+`::show` screens' READ twin onto the SAME store-scoped `taxes`/
         // `tax_methods` tables; reached from the Settings hub on the `Manage Tax` name, it sends no
         // store id, writes nothing, and carries NO money (a tax rate is a percentage, not currency).
-        60,
+        // 60 -> 61 on 2026-12-18: `MKT-005(a)`'s first-party referral-programme screen (a form -- the
+        // rule (percentage + payout threshold) and a performance summary always rendered, nothing to
+        // be empty of: loading + error-with-retry, no empty state). Its admin-API read door
+        // `referral-programme` is the web referral screen's READ twin onto the SAME
+        // `ReferralProgramme::summaryFor` reader; reached from the Settings hub on the `Manage
+        // Referrals` name, it sends no store id, writes nothing, and carries NO money (the two money
+        // figures are server-composed strings; summary only, no ledger row).
+        61,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

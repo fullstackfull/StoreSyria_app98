@@ -218,6 +218,7 @@ const List<String> coveredUiFiles = <String>[
     'lib/view/screen/product_screen/store_market_screen.dart',
     'lib/view/screen/product_screen/shipping_zone_screen.dart',
     'lib/view/screen/marketing_screen/loyalty_programme_screen.dart',
+    'lib/view/screen/marketing_screen/referral_programme_screen.dart',
     'lib/view/screen/stock_screen/inventory_screen.dart',
     'lib/view/screen/stock_screen/stock_history_screen.dart',
     'lib/view/screen/order_screen/order_follow_up_screen.dart',
@@ -317,6 +318,13 @@ const List<String> coveredUiFiles = <String>[
     // fields take a visible `labelText`, which IS the accessible name a `TextField` announces, so a
     // `semanticLabel` on top of one would say it twice.
     'lib/view/widget/membership_tier_editor_sheet.dart',
+    // `MKT-004` (2026-12-18). The segment CREATE sheet. COVERED: `Semantics(header: true)` on its
+    // heading, the publish toggle is a `SwitchListTile.adaptive` (carries its own label), and its
+    // text fields take a visible `labelText` which IS the accessible name a `TextField` announces.
+    // (Added here on the referral slice: it shipped on MKT-004(b) and this census — outside that
+    // slice's test set — was the one gate that reddened on the new widget, so the disposition is
+    // recorded now.)
+    'lib/view/widget/membership_segment_create_sheet.dart',
     'lib/view/widget/theme_switch_overlay.dart',
     // `INV-001` / `INV-003`. The warehouse write sheet -- SET an allocation, or MOVE stock between
     // two warehouses. COVERED, and it is the clearest case in this list for why a dropdown needs a
