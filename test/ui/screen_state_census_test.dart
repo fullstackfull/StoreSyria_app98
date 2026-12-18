@@ -279,10 +279,11 @@ const Map<String, ScreenKind> kScreenKinds = {
   // refused for want of an empty state -- it has no list inside the record to be empty of.
   'marketing_screen/loyalty_programme_screen.dart': ScreenKind.form,
   // RET-02. The return-policy screen: a single record, not a list -- the configured window, the
-  // basis and the statutory carve-out, rendered unconditionally. It owns a loading state and an
-  // error-with-retry on an unreadable/refused read; it has no empty state and nothing to be empty
-  // of (a window of 0 is a legitimate value, not "empty"), which is correct for a form. Read only;
-  // the write stays on the web Refund-tab panel.
+  // basis and the statutory carve-out, rendered unconditionally, with an edit form that posts the
+  // window. It owns a loading state and an error-with-retry on an unreadable/refused read; it has no
+  // empty state and nothing to be empty of (a window of 0 is a legitimate value, not "empty"), which
+  // is correct for a form. The write (`POST api/admin/return-policy`) mirrors the web Refund-tab
+  // panel's own gate and `integer|min:0|max:365` validator; a refusal flashes the server's sentence.
   'order_screen/return_policy_screen.dart': ScreenKind.form,
 
   // `ANA-SUMMARY`'s merchant analytics headline (2026-12-18). A single record, not a list: the five
@@ -598,9 +599,10 @@ void main() {
         // 56 -> 57 on 2026-12-18: `RET-02`'s return-policy screen (a form -- a single record, not a
         // list: loading and an error-with-retry on an unreadable/refused read, and otherwise the
         // window, basis and statutory carve-out; no empty state, nothing to be empty of). Its
-        // admin-API read door `return-policy` is the web Refund-tab panel's READ twin onto the SAME
-        // `ReturnWindowPolicy` authority; reached from the returns worklist's app bar, it sends no
-        // store id, writes nothing, and carries NO money (a window is a number of days and a policy).
+        // admin-API doors `return-policy` (GET read + POST write) are the web Refund-tab panel's twin
+        // onto the SAME `ReturnWindowPolicy` authority; reached from the returns worklist's app bar,
+        // it sends no store id and carries NO money (a window is a number of days and a policy). The
+        // write posts only the day-count through the web twin's own gate and `0..365` validator.
         // 57 -> 58 on 2026-12-18: `CHAN-001`'s sales-channels screen (a collection: loading, an empty
         // state carrying two sentences -- no channel connected vs the channel tables not installed --
         // and an error-with-retry on an unreadable/refused read). Its admin-API read door

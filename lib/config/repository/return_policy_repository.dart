@@ -32,6 +32,23 @@ class ReturnPolicyRepository {
     return NetworkHttps.getRequest(endPoint);
   }
 
+  /// SET the store's return window — `POST api/admin/return-policy`
+  /// (`ReturnPolicyApiController::update`), the write twin of the web Refund-tab control
+  /// (`ReturnPolicySettingController::update`). [days] is a whole number of calendar days the server
+  /// validates as `0..365`; 0 is a legitimate window (the delivery day itself). The server resolves
+  /// the store from the signed-in principal — never from request input — so no `store_id` is sent,
+  /// and it answers the SAME envelope the read door does with `outcome: saved`, so the caller adopts
+  /// the authoritative figure rather than echoing the posted value. It cannot remove the statutory
+  /// carve-out and cannot move an order already placed; both are properties of the one authority.
+  Future<Result<Map<String, dynamic>>> updateReturnWindow(int days) {
+    // ONE TRACEABLE ENDPOINT EXPRESSION, this app's own idiom (`price_list_repository`): the endpoint
+    // census credits only `API.` fields, so `lang` rides the query here exactly as the read does and
+    // the write shares the read's own `API.returnPolicyUrl` constant — one path, two verbs.
+    final String endPoint = '${API.returnPolicyUrl}${API.langUrl}${_lang()}';
+
+    return NetworkHttps.postRequest(endPoint, <String, dynamic>{'return_window_days': days});
+  }
+
   /// The language this app is rendering in, as a bare two-letter code. The server validates it and
   /// falls back on its own for an unknown one. `en` is the fallback only because `Get.locale` is null
   /// before translations install.
