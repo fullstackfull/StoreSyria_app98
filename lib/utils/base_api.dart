@@ -687,4 +687,13 @@ class API {
   // value and the outstanding balance's value) travels as a STRING. NEVER a 401: every refusal is
   // HTTP 200 with `status: 0` and a `data.outcome`.
   static String loyaltyProgrammeUrl = '/loyalty-programme';
+
+  // `ORD-009` — the "needs follow-up" centre: every order waiting on the merchant grouped by the
+  // REASON each one is (a return awaiting a decision, an unconfirmed order, a partially-paid order, a
+  // payment that contradicts the status, a status no workflow can read, one confirmed but not yet
+  // picked). READ-ONLY, and the store comes from the principal so no `store_id` is sent. NO money
+  // travels — a reason is a fact about the order's status columns. The reason headings and next steps
+  // are composed server-side (keyed on `lang`). NEVER a 401: every refusal is HTTP 200 with
+  // `status: 0` and a `data.outcome`.
+  static String orderFollowUpUrl = '/order-follow-up';
 }

@@ -155,6 +155,7 @@ void main() {
     'inventoryHistoryUrl': '/inventory-history',
     'shippingZonesUrl': '/shipping-zones',
     'loyaltyProgrammeUrl': '/loyalty-programme',
+    'orderFollowUpUrl': '/order-follow-up',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -318,6 +319,7 @@ void main() {
     'inventoryHistoryUrl': API.inventoryHistoryUrl,
     'shippingZonesUrl': API.shippingZonesUrl,
     'loyaltyProgrammeUrl': API.loyaltyProgrammeUrl,
+    'orderFollowUpUrl': API.orderFollowUpUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1317,9 +1319,27 @@ void main() {
       // list whose rows keep movements and corrections distinguishable, with NO balance/total and NO
       // money, plus the `max_price` constant and the never-401 refusal (not_found / foreign_product /
       // no_store / not_authorised) -- is pinned in repo A's Inv003StockHistoryApiContractTest.
-      expect(expectedEndpoints.length, 126);
+      //
+      // 126 -> 127 on 2026-12-18 [ORD-009, the "needs follow-up" centre READ door]:
+      //   orderFollowUpUrl   /order-follow-up   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/order-follow-up` in the SAME change (server-api-routes.json 249 -> 250), so
+      // both manifests move together. Every order waiting on the merchant grouped by the REASON each
+      // one is, onto the SAME `OrderFollowUp::reasonsFor` authority the web screen renders; reached
+      // from an orders app-bar action, and a merchant holding only this app could not see which
+      // orders needed a human or what to do about each.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR -- `lang`, `page`
+      // and `per_page` all ride the query, so `expectedFragments` does not move. The envelope -- an
+      // `orders` list whose rows each carry `reference`/`order_date`/`status`/`state`/
+      // `fulfilment_stage` and a `reasons` list of {key,label,guidance} server-composed and
+      // translated, plus `counts`/`reasons`/the page window/the `max_price` constant and the
+      // never-401 refusal (no_store / not_authorised) -- and the NO-MONEY guarantee and the
+      // STORE-SCOPED permission gate are pinned in repo A's Ord009FollowUpApiContractTest.
+      expect(expectedEndpoints.length, 127);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 126);
+      expect((published['endpoints'] as Map).length, 127);
       expect((published['fragments'] as Map).length, 19);
     });
   });

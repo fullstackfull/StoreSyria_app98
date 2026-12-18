@@ -220,6 +220,7 @@ const List<String> coveredUiFiles = <String>[
     'lib/view/screen/marketing_screen/loyalty_programme_screen.dart',
     'lib/view/screen/stock_screen/inventory_screen.dart',
     'lib/view/screen/stock_screen/stock_history_screen.dart',
+    'lib/view/screen/order_screen/order_follow_up_screen.dart',
     // `G4`, 2026-12-06. The shared wrapper that answered this census's own open question
     // about `add_rating_screen.dart` -- see the residue header below.
     'lib/view/new_widgets/accessible_rating_bar.dart',

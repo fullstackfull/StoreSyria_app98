@@ -86,6 +86,7 @@
     "inventoryHistoryUrl": "/inventory-history",
     "shippingZonesUrl": "/shipping-zones",
     "loyaltyProgrammeUrl": "/loyalty-programme",
+    "orderFollowUpUrl": "/order-follow-up",
     "productBrandListUrl": "/productbrandlist",
     "productLabelListUrl": "/productlabellist",
     "productListUrl": "/productlist",

@@ -179,6 +179,14 @@ const Map<String, ScreenKind> kScreenKinds = {
   // so a merchant never reads a failed fetch as a product that never moved. READ ONLY; no money.
   'stock_screen/stock_history_screen.dart': ScreenKind.collection,
 
+  // `ORD-009`'s "needs follow-up" centre (2026-12-18). A collection: every order waiting on the
+  // merchant, grouped by the REASON each one is. With nothing waiting it IS the blank page this
+  // census is about, and it owes all three states for the reason the rest do -- a merchant told
+  // "nothing needs following up" when the request FAILED stops checking, so the error-with-retry
+  // lands the refusal/read-failure sentence while the empty state is the honest "nothing waiting".
+  // READ ONLY; no money travels (a reason is a fact about the order's status columns).
+  'order_screen/order_follow_up_screen.dart': ScreenKind.collection,
+
   // `MKT-005`/`GAP-191`'s membership tiers (2026-12-13). A collection: the store's customer
   // segments, each with what its tier shows a shopper. With no segments it IS the blank page this
   // census is about -- and the three states mean three different things here, which is why it owes
@@ -554,7 +562,13 @@ void main() {
         // read door `inventory-history` is the web history screen's twin onto the SAME
         // `StockHistory::forProduct` reader; reached from a stock-levels product card, it sends the
         // product id in the query and no store id, writes nothing, and carries NO money.
-        55,
+        // 55 -> 56 on 2026-12-18: `ORD-009`'s "needs follow-up" centre (a collection: loading, a
+        // readable empty "nothing needs following up" state, and an error-with-retry on an
+        // unreadable/refused read). Its admin-API read door `order-follow-up` is the web follow-up
+        // screen's twin onto the SAME `OrderFollowUp::reasonsFor` authority; reached from an orders
+        // app-bar action, it sends no store id, writes nothing, and carries NO money (a reason is a
+        // fact about the order's status columns).
+        56,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

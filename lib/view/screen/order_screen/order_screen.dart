@@ -22,6 +22,7 @@ import 'create_order_screen.dart';
 import 'order_pick_list_screen.dart';
 import 'order_returns_screen.dart';
 import 'order_status_report_screen.dart';
+import 'order_follow_up_screen.dart';
 import 'package:store_go_app/core/permissions/merchant_permissions.dart';
 import 'package:store_go_app/utils/text_style.dart';
 
@@ -215,6 +216,17 @@ class _OrderScreenState extends State<OrderScreen>
           // `Manage Order` permission its server door requires; the server is the control. The
           // worklist is store-level, so it is an app-bar entry rather than a per-order one.
           actions: <Widget>[
+            // ORD-009 — the "needs follow-up" centre, offered on `Manage Order` (the same permission
+            // its server door requires; the server is the control). Store-level, so it is an app-bar
+            // entry rather than a per-order one.
+            if (MerchantPermissions.current.mayOffer(Permissions.manageOrder))
+              IconButton(
+                key: const Key('orders-follow-up-entry'),
+                tooltip: "order_follow_up_entry".tr,
+                icon: const Icon(Icons.flag_outlined),
+                color: AppColor.themeNavyBlueColor,
+                onPressed: () => Get.to(() => const OrderFollowUpScreen()),
+              ),
             // RET-002 — the return-inspection worklist, offered on `Manage Order`.
             if (MerchantPermissions.current.mayOffer(Permissions.manageOrder))
               IconButton(
