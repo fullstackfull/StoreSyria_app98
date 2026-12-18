@@ -168,6 +168,13 @@ class Permissions {
   /// tenant owner whose role predates the name.
   static const String manageOrderReports = 'Manage Order Reports';
 
+  /// The merchant analytics dashboard's permission (`ReportPermission`'s `index`/`REPORTS` action),
+  /// the general `Manage Reports` rather than the narrower `Manage Order Reports` above. Spelled
+  /// exactly as `Utility::addNewData()` seeds it. The analytics-summary screen is offered on this
+  /// name; the server (`ReportAccess::permits`) is the control, and its owner limb still admits a
+  /// tenant owner whose role predates the name.
+  static const String manageReports = 'Manage Reports';
+
   static const String manageProducts = 'Manage Products';
 
   /// THE WRITE HALF OF THE PRODUCT PAIR, AND IT IS NOT `manageProducts`.

@@ -158,6 +158,7 @@ void main() {
     'orderFollowUpUrl': '/order-follow-up',
     'returnPolicyUrl': '/return-policy',
     'salesChannelsUrl': '/sales-channels',
+    'merchantAnalyticsUrl': '/merchant-analytics',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -324,6 +325,7 @@ void main() {
     'orderFollowUpUrl': API.orderFollowUpUrl,
     'returnPolicyUrl': API.returnPolicyUrl,
     'salesChannelsUrl': API.salesChannelsUrl,
+    'merchantAnalyticsUrl': API.merchantAnalyticsUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1380,9 +1382,28 @@ void main() {
       // (no_store / not_authorised) -- and the NO-MONEY guarantee and the STORE-UNAWARE permission gate
       // (faithful parity with the web twin's own `MerchantChannelAccess` gate) are pinned in repo A's
       // Chan001SalesChannelApiContractTest.
-      expect(expectedEndpoints.length, 129);
+      //
+      // 129 -> 130 on 2026-12-18 [ANA-SUMMARY, the merchant-analytics READ door]:
+      //   merchantAnalyticsUrl   /merchant-analytics   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/merchant-analytics` in the SAME change (server-api-routes.json 252 -> 253), so
+      // both manifests move together. A new DOOR, the Flutter READ twin of the web `/analytics`
+      // dashboard (`MerchantAnalyticsController::index`), onto the SAME
+      // `MerchantAnalyticsFigures::forStore` reader; a merchant holding only repo B could not see the
+      // store's headline figures away from a browser.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR -- `lang` and the
+      // opt-in `ss_period` both ride the query, so `expectedFragments` does not move. The envelope --
+      // five operational KPIs (orders/visits/conversion/customers/retention), each a
+      // {value, caveats(machine keys), authoritative} triple, plus the period window and the echoed
+      // `store_id`/`locale` -- is pinned by repo A's AnaSummaryMerchantAnalyticsApiContractTest. NO
+      // money travels (the payments/profit tiles stay on the web dashboard; `max_price` constant
+      // pinned to 0 on the raw body), and the permission gate is STORE-UNAWARE (`ReportAccess::permits`
+      // on `Manage Reports`, faithful parity with the web `ReportPermission` middleware).
+      expect(expectedEndpoints.length, 130);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 129);
+      expect((published['endpoints'] as Map).length, 130);
       expect((published['fragments'] as Map).length, 19);
     });
   });

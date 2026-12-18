@@ -13,6 +13,7 @@ import 'package:store_go_app/view/screen/product_screen/backorder_policy_screen.
 import 'package:store_go_app/view/screen/product_screen/price_list_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/store_market_screen.dart';
 import 'package:store_go_app/view/screen/order_screen/sales_channel_screen.dart';
+import 'package:store_go_app/view/screen/order_screen/merchant_analytics_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/shipping_zone_screen.dart';
 import 'package:store_go_app/view/screen/stock_screen/inventory_screen.dart';
 import 'package:store_go_app/view/screen/plans/subscription_invoices_screen.dart';
@@ -85,6 +86,26 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'view_store_performance'.tr,
                         function: () {
                           Get.toNamed(AppRoutes.statistics);
+                        },
+                      ),
+
+                    // `ANA-SUMMARY` — the merchant analytics headline, offered on `Manage Reports`,
+                    // the SAME name the web `/analytics` dashboard gates its `index` action on
+                    // (operator first, then the tenant owner, then the name). `mayOffer`, not `may`: a
+                    // client shipped ahead of its backend receives no permission list, and gating
+                    // strictly would hide the screen from merchants against a server that does not gate
+                    // them. The server (`ReportAccess::permits`) is the control; this is the courtesy.
+                    // READ ONLY, and NO money travels — the payments/profit tiles stay on the web
+                    // dashboard pending the owner's deferred financial review.
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.manageReports))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.statisticIcn,
+                        title: 'merchant_analytics_title'.tr,
+                        subtitle: 'merchant_analytics_subtitle'.tr,
+                        function: () {
+                          Get.to(() => const MerchantAnalyticsScreen());
                         },
                       ),
 

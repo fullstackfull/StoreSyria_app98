@@ -711,4 +711,13 @@ class API {
   // no `store_id` is sent. NO money travels — a channel is a code, switches, an authority and a sync
   // tally. NEVER a 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
   static String salesChannelsUrl = '/sales-channels';
+
+  // `ANA-SUMMARY` — the merchant analytics headline, READ ONLY. The web `/analytics` screen
+  // (`MerchantAnalyticsController::index`) renders the figures; this door is the READ twin onto the
+  // SAME reader (`MerchantAnalyticsFigures::forStore`) and surfaces ONLY the five operational KPIs
+  // (orders, visits, conversion, customers, retention), each with its caveat machine keys. READ-ONLY,
+  // store from the principal so no `store_id` is sent; an optional `ss_period` chooses the window. NO
+  // money travels — the payments/profit tiles stay on the web dashboard pending the owner's deferred
+  // financial review. NEVER a 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
+  static String merchantAnalyticsUrl = '/merchant-analytics';
 }

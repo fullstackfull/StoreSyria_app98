@@ -284,6 +284,15 @@ const Map<String, ScreenKind> kScreenKinds = {
   // of (a window of 0 is a legitimate value, not "empty"), which is correct for a form. Read only;
   // the write stays on the web Refund-tab panel.
   'order_screen/return_policy_screen.dart': ScreenKind.form,
+
+  // `ANA-SUMMARY`'s merchant analytics headline (2026-12-18). A single record, not a list: the five
+  // operational KPIs always exist as tiles (a figure with no value shows a dash), so there is nothing
+  // to be empty OF — a form, not a collection. It owes loading and an error-with-retry on an
+  // unreadable/refused read. Its admin-API read door `merchant-analytics` is the web `/analytics`
+  // dashboard's READ twin onto the SAME `MerchantAnalyticsFigures::forStore` reader; reached from the
+  // Settings hub on the `Manage Reports` name, it sends no store id, writes nothing, and carries NO
+  // money (the payments/profit tiles stay on the web dashboard).
+  'order_screen/merchant_analytics_screen.dart': ScreenKind.form,
   'product_screen/add_new_product_screen.dart': ScreenKind.form,
   'product_screen/add_rating_screen.dart': ScreenKind.form,
   'product_screen/product_detail_screen.dart': ScreenKind.form,
@@ -597,7 +606,13 @@ void main() {
         // `sales-channels` is the web `MerchantChannelController::index` screen's READ twin onto the
         // SAME channel services through `MerchantChannelAccess`; reached from the Settings hub on the
         // `Manage Products` name, it sends no store id, writes nothing, and carries NO money.
-        58,
+        // 58 -> 59 on 2026-12-18: `ANA-SUMMARY`'s merchant-analytics screen (a form -- the five
+        // operational KPI tiles always exist, nothing to be empty of: loading + error-with-retry, no
+        // empty state). Its admin-API read door `merchant-analytics` is the web `/analytics`
+        // dashboard's READ twin onto the SAME `MerchantAnalyticsFigures::forStore` reader; reached from
+        // the Settings hub on the `Manage Reports` name, it sends no store id, writes nothing, and
+        // carries NO money (the payments/profit tiles stay on the web dashboard).
+        59,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

@@ -89,6 +89,7 @@
     "orderFollowUpUrl": "/order-follow-up",
     "returnPolicyUrl": "/return-policy",
     "salesChannelsUrl": "/sales-channels",
+    "merchantAnalyticsUrl": "/merchant-analytics",
     "productBrandListUrl": "/productbrandlist",
     "productLabelListUrl": "/productlabellist",
     "productListUrl": "/productlist",

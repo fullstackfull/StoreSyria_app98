@@ -167,7 +167,11 @@ void main() {
 
       expect(
         result.dynamicSites.length,
-        14,
+        // 14 -> 15 on 2026-12-18: `ANA-SUMMARY`'s `merchant_analytics_screen.dart` labels its five
+        // KPI tiles by `tile.labelKey.tr`. Human-confirmed: labelKey only ever takes one of
+        // `merchant_analytics_{orders,visits,conversion,customers,retention}`, and all five are in
+        // both en.dart and ar.dart (added in the same change).
+        15,
         reason: 'The number of `.tr` calls on a non-literal changed. These cannot be checked by '
             'reading the source, so each new one needs a human to confirm every value it can '
             'take is in both maps.\n${result.dynamicSites.join('\n')}',
