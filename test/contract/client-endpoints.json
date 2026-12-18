@@ -81,6 +81,7 @@
     "priceExplanationUrl": "/product-price-explanation",
     "backorderPolicyUrl": "/backorder-policy",
     "priceListsUrl": "/price-lists",
+    "priceListRowUrl": "/price-lists/{priceList}",
     "storeMarketsUrl": "/store-markets",
     "inventoryUrl": "/inventory",
     "inventoryHistoryUrl": "/inventory-history",

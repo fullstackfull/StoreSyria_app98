@@ -151,6 +151,7 @@ void main() {
     'priceExplanationUrl': '/product-price-explanation',
     'backorderPolicyUrl': '/backorder-policy',
     'priceListsUrl': '/price-lists',
+    'priceListRowUrl': '/price-lists/{priceList}',
     'storeMarketsUrl': '/store-markets',
     'inventoryUrl': '/inventory',
     'inventoryHistoryUrl': '/inventory-history',
@@ -324,6 +325,7 @@ void main() {
     'priceExplanationUrl': API.priceExplanationUrl,
     'backorderPolicyUrl': API.backorderPolicyUrl,
     'priceListsUrl': API.priceListsUrl,
+    'priceListRowUrl': API.priceListRowUrl,
     'storeMarketsUrl': API.storeMarketsUrl,
     'inventoryUrl': API.inventoryUrl,
     'inventoryHistoryUrl': API.inventoryHistoryUrl,
@@ -1466,9 +1468,26 @@ void main() {
       // convention. `expectedFragments` does NOT move: the store id rides the existing `storeIdUrl`
       // and the warehouse id is a PATH placeholder, not a query fragment. NO money travels (a place
       // answers WHERE it is; the success envelope is the warehouse LIST shape, `max_price` constant 0).
-      expect(expectedEndpoints.length, 135);
+      //
+      // 135 -> 136 on 2026-12-18 [PRICE-002 WRITE, the price-list write doors]:
+      //   priceListRowUrl   /price-lists/{priceList}   POST (re-price), DELETE (remove)
+      //
+      // ONE new endpoint field for TWO verbs on one path, plus the CREATE which reuses the existing
+      // `priceListsUrl` (POST to the same path the GET list reads) -- the same shape as the warehouse
+      // place doors above. The app could read the store's price lists but not create, re-price or
+      // remove one. Repo A declared the routes in the SAME change (server-api-routes.json 258 -> 259:
+      // the one new path is `price-lists/{priceList}`; `price-lists` already existed for the GET and
+      // now also carries the create POST) onto `Api\PriceListApiController::store`/`update`/`destroy`,
+      // which reuse the web twin's own store-scoped `PriceListDirectory::create/update/delete` and its
+      // product/segment/market ownership checks; the client invents no pricing rule. RENAME is a POST
+      // not a PUT, the `api/admin` write convention. `expectedFragments` does NOT move: the store id is
+      // resolved server-side (none sent) and the row id is a PATH placeholder, not a query fragment. A
+      // `unit_price` travels (a merchant re-prices by typing one) but the server rounds it to 2 dp and
+      // its `where('store_id')` is the whole tenancy control; customer-segment targeting stays on the
+      // web (no segment catalogue on the admin API), so a row created in-app is every-customer.
+      expect(expectedEndpoints.length, 136);
       expect(expectedFragments.length, 20);
-      expect((published['endpoints'] as Map).length, 135);
+      expect((published['endpoints'] as Map).length, 136);
       expect((published['fragments'] as Map).length, 20);
     });
   });

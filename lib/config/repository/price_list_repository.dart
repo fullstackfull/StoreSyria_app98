@@ -47,6 +47,78 @@ class PriceListRepository {
     return NetworkHttps.getRequest(endPoint);
   }
 
+  /// CREATE a price-list row — `POST api/admin/price-lists` (`PriceListApiController::store`), the
+  /// write twin of the web `PriceListController::store`. [productId] must be one of the store's own
+  /// products and [unitPrice] must be greater than zero; the server rounds it to 2 dp. [marketId] is
+  /// sent only when the merchant chose a market, so an omitted market means "every market". The
+  /// customer segment is NOT set here — the admin API exposes no segment catalogue, so a row created
+  /// in the app applies to every customer; segment targeting stays on the web panel. The server
+  /// resolves the store from the principal, so no store id is sent.
+  Future<Result<Map<String, dynamic>>> createPriceList({
+    required int productId,
+    required String unitPrice,
+    int? marketId,
+    required int priority,
+    required bool isActive,
+  }) {
+    // ONE TRACEABLE ENDPOINT EXPRESSION (`API.` field + `+=`), this app's own idiom: the endpoint
+    // census credits only `API.` fields, so `lang` rides the query here exactly as the read does.
+    final String endPoint = '${API.priceListsUrl}${API.langUrl}${_lang()}';
+
+    final Map<String, dynamic> body = <String, dynamic>{
+      'product_id': productId,
+      'unit_price': unitPrice,
+      'priority': priority,
+      'is_active': isActive ? 1 : 0,
+    };
+    if (marketId != null) {
+      body['market_id'] = marketId;
+    }
+
+    return NetworkHttps.postRequest(endPoint, body);
+  }
+
+  /// RE-PRICE / RE-TARGET a row — `POST api/admin/price-lists/{priceList}`
+  /// (`PriceListApiController::update`), the write twin of the web `PriceListController::update`. The
+  /// web handler changes only the price, market, priority and active flag — never the product or
+  /// segment — so this does the same.
+  ///
+  /// [marketId] IS ALWAYS PRESENT IN THE BODY, and that is deliberate: the server reads the key with
+  /// `has()`, so a present key (even the empty string for "every market") CLEARS the market, while an
+  /// absent key would leave it alone. Passing null here posts an empty string, which the merchant
+  /// reads as "every market"; the server's `false` sentinel distinguishes that from "untouched". The
+  /// shipped app always sends the field, so the merchant's choice always takes effect.
+  Future<Result<Map<String, dynamic>>> updatePriceList({
+    required int id,
+    required String unitPrice,
+    required int? marketId,
+    required int priority,
+    required bool isActive,
+  }) {
+    final String endPoint =
+        '${API.priceListRowUrl.replaceFirst('{priceList}', '$id')}${API.langUrl}${_lang()}';
+
+    final Map<String, dynamic> body = <String, dynamic>{
+      'unit_price': unitPrice,
+      // Always present: the empty string is "every market" and clears it; a real id targets it.
+      'market_id': marketId ?? '',
+      'priority': priority,
+      'is_active': isActive ? 1 : 0,
+    };
+
+    return NetworkHttps.postRequest(endPoint, body);
+  }
+
+  /// REMOVE a row — `DELETE api/admin/price-lists/{priceList}` (`PriceListApiController::destroy`).
+  /// The id is the path segment; the server's `where('store_id', ...)` is the whole tenancy control,
+  /// so a foreign or missing id removes nothing and comes back "not found", never success.
+  Future<Result<Map<String, dynamic>>> deletePriceList({required int id}) {
+    final String endPoint =
+        '${API.priceListRowUrl.replaceFirst('{priceList}', '$id')}${API.langUrl}${_lang()}';
+
+    return NetworkHttps.deleteRequest(endPoint);
+  }
+
   /// The language this app is rendering in, as a bare two-letter code. The server validates it and
   /// falls back on its own for an unknown one, so a locale this installation has no file for costs
   /// nothing. `en` is the fallback only because `Get.locale` is null before translations install.

@@ -686,6 +686,17 @@ class API {
   // priced in. A `unit_price` travels (a merchant must see their price) but this door writes nothing
   // and re-prices nothing. NEVER A 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
   static String priceListsUrl = '/price-lists';
+
+  // `PRICE-002` WRITE — the row selector for re-price (POST) and remove (DELETE). The CREATE reuses
+  // `priceListsUrl` (`POST api/admin/price-lists`, `PriceListApiController::store`); this is the one
+  // traceable path for `POST api/admin/price-lists/{priceList}` (`::update`, re-price / re-target) and
+  // `DELETE api/admin/price-lists/{priceList}` (`::destroy`), the `{priceList}` id substituted inline
+  // with `.replaceFirst`. RENAME is POST not PUT per the admin-API convention every sibling write
+  // follows. The store is resolved server-side from the principal, so no store id is sent — the whole
+  // price-list surface, read and write, is store-id-free. The writer reuses the web screen's own
+  // `PriceListDirectory::create/update/delete`; `unit_price` is rounded to 2 dp server-side and a
+  // present-but-empty `market_id` clears the market (absent leaves it). NEVER a 401.
+  static String priceListRowUrl = '/price-lists/{priceList}';
   static String storeMarketsUrl = '/store-markets';
   static String inventoryUrl = '/inventory';
 
