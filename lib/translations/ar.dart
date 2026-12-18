@@ -1362,6 +1362,25 @@ const Map<String, String> ar = {
   "pick_two_different_warehouses": "اختر مستودعين مختلفين.",
   "no_warehouse_to_set":
       "لديك مستودع افتراضي فقط، لذلك لا يوجد رقم يمكن تحديده يدويًا بعد.",
+  // `INV-001` إدارة المستودعات نفسها (لا المخزون فيها).
+  "warehouse_add": "إضافة مستودع",
+  "warehouse_edit": "تعديل المستودع",
+  "warehouse_remove": "إزالة",
+  "warehouse_remove_confirm":
+      "إزالة @name؟ ينتقل أي مخزون مسجَّل فيه إلى مستودعك الافتراضي.",
+  "warehouse_name": "الاسم",
+  "warehouse_code_optional": "الرمز (اختياري)",
+  "warehouse_address_optional": "العنوان (اختياري)",
+  "warehouse_priority": "الأولوية (الأقل يُستخدم أولًا)",
+  "warehouse_active": "نشط",
+  "warehouse_make_default": "اجعل هذا المستودع الافتراضي",
+  "warehouse_name_required": "يحتاج المستودع إلى اسم.",
+  "warehouse_priority_invalid": "يجب أن تكون الأولوية رقمًا صحيحًا من 0 إلى 9999.",
+  "warehouse_place_created": "تم إنشاء المستودع.",
+  "warehouse_place_updated": "تم تحديث المستودع.",
+  "warehouse_place_removed": "تمت إزالة المستودع.",
+  "warehouse_place_save_failed": "تعذّر حفظ هذا المستودع.",
+  "warehouse_place_remove_failed": "تعذّر إزالة هذا المستودع.",
   // `INV-003` — مفردات الجرد. أسباب التسوية الخمسة منقولة حرفيًا من
   // `resources/lang/ar.json` في لوحة الويب، لأن الرمز المرسل إلى الخادم هو نفسه
   // الذي يُسجَّل في سجل التصحيحات، فلا يصحّ أن يحمل السبب الواحد اسمين. بقية

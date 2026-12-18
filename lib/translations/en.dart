@@ -1470,6 +1470,25 @@ const Map<String, String> en = {
   "pick_two_different_warehouses": "Pick two different warehouses.",
   "no_warehouse_to_set":
       "You have only a default warehouse, so there is no figure to set by hand yet.",
+  // `INV-001` PLACE CRUD — managing the warehouses themselves (not the stock).
+  "warehouse_add": "Add warehouse",
+  "warehouse_edit": "Edit warehouse",
+  "warehouse_remove": "Remove",
+  "warehouse_remove_confirm":
+      "Remove @name? Any stock recorded there moves to your default warehouse.",
+  "warehouse_name": "Name",
+  "warehouse_code_optional": "Code (optional)",
+  "warehouse_address_optional": "Address (optional)",
+  "warehouse_priority": "Priority (lower is used first)",
+  "warehouse_active": "Active",
+  "warehouse_make_default": "Make this the default warehouse",
+  "warehouse_name_required": "A warehouse needs a name.",
+  "warehouse_priority_invalid": "Priority must be a whole number from 0 to 9,999.",
+  "warehouse_place_created": "Warehouse created.",
+  "warehouse_place_updated": "Warehouse updated.",
+  "warehouse_place_removed": "Warehouse removed.",
+  "warehouse_place_save_failed": "This warehouse could not be saved.",
+  "warehouse_place_remove_failed": "This warehouse could not be removed.",
   // `INV-003` — THE STOCKTAKE VOCABULARY.
   //
   // THE FIVE `adjustment_*` LABELS ARE THE WEB PANEL'S OWN WORDS, COPIED RATHER THAN

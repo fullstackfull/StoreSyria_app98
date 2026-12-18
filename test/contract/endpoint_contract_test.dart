@@ -129,6 +129,7 @@ void main() {
     'warehouseStockUrl': '/warehouses/stock',
     'warehouseAllocateUrl': '/warehouses/stock/{product}',
     'warehouseTransferUrl': '/warehouses/transfer/{product}',
+    'warehousePlaceUrl': '/warehouses/{warehouse}',
     'stocktakeUrl': '/stocktake',
     'stocktakeCountUrl': '/stocktake/count',
     'stocktakeAdjustUrl': '/stocktake/adjust',
@@ -305,6 +306,7 @@ void main() {
     'warehouseStockUrl': API.warehouseStockUrl,
     'warehouseAllocateUrl': API.warehouseAllocateUrl,
     'warehouseTransferUrl': API.warehouseTransferUrl,
+    'warehousePlaceUrl': API.warehousePlaceUrl,
     'stocktakeUrl': API.stocktakeUrl,
     'stocktakeCountUrl': API.stocktakeCountUrl,
     'stocktakeAdjustUrl': API.stocktakeAdjustUrl,
@@ -1448,9 +1450,25 @@ void main() {
       // DELETE's row selector, built inline in the repository beside the existing `storeIdUrl`. NO
       // money travels on any of the three (a rate is a percentage; the POST bodies carry name, rate,
       // priority, a shipping flag and the round-tripped jurisdiction ids, never a currency amount).
-      expect(expectedEndpoints.length, 134);
+      //
+      // 134 -> 135 on 2026-12-18 [INV-001 PLACE CRUD, the warehouse-place write doors]:
+      //   warehousePlaceUrl   /warehouses/{warehouse}   POST (rename), DELETE (remove)
+      //
+      // ONE new endpoint field for TWO verbs on one path, plus the CREATE which reuses the existing
+      // `warehousesUrl` (POST to the same path the GET list reads). The app could list warehouses and
+      // move stock between them, but not add, rename or remove the PLACES themselves -- the remaining
+      // write parity with the web `warehouses` resource. Repo A declared the route in the SAME change
+      // (server-api-routes.json 257 -> 258: the one new path is `warehouses/{warehouse}`; `warehouses`
+      // already existed for the GET and now also carries the create POST) onto
+      // `Api\WarehouseApiController::storePlace`/`updatePlace`/`destroyPlace`, which share the read
+      // door's resolver and the web twin's own `WarehouseController::permits()` gate and field rules;
+      // the client invents none of it. RENAME is a POST and not a PUT, the `api/admin` write
+      // convention. `expectedFragments` does NOT move: the store id rides the existing `storeIdUrl`
+      // and the warehouse id is a PATH placeholder, not a query fragment. NO money travels (a place
+      // answers WHERE it is; the success envelope is the warehouse LIST shape, `max_price` constant 0).
+      expect(expectedEndpoints.length, 135);
       expect(expectedFragments.length, 20);
-      expect((published['endpoints'] as Map).length, 134);
+      expect((published['endpoints'] as Map).length, 135);
       expect((published['fragments'] as Map).length, 20);
     });
   });

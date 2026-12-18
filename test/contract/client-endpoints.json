@@ -136,6 +136,7 @@
     "viewUsedCouponUrl": "/view-used-coupon",
     "walletUrl": "/wallet/transactions",
     "warehouseAllocateUrl": "/warehouses/stock/{product}",
+    "warehousePlaceUrl": "/warehouses/{warehouse}",
     "warehouseStockUrl": "/warehouses/stock",
     "warehouseTransferUrl": "/warehouses/transfer/{product}",
     "warehousesUrl": "/warehouses"

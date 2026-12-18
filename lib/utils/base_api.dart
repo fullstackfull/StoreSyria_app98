@@ -152,6 +152,24 @@ class API {
 
   static String warehouseTransferUrl = '/warehouses/transfer/{product}';
 
+  // `INV-001` PLACE CRUD, 2026-12-18 — CREATE, RENAME AND REMOVE A WAREHOUSE
+  // (the PLACE, not the stock in it). The app could list warehouses and move
+  // stock between them, but not add a second warehouse or rename one — the
+  // remaining write parity with the web `warehouses` resource.
+  //
+  // CREATE IS A `POST` TO `warehousesUrl` ITSELF, the same path the GET list
+  // reads, so there is no separate "add" constant: one path, two verbs, which is
+  // the web resource's own shape. RENAME is a `POST` and REMOVE a `DELETE` to
+  // this `{warehouse}` path — `{warehouse}` is a path placeholder in the
+  // `warehouseAllocateUrl` style. RENAME is a POST and NOT a PUT because the
+  // whole `api/admin` write surface uses POST (allocate/transfer/stocktake), so
+  // a client needs no method override and one verb covers every admin write.
+  //
+  // THESE MANAGE THE PLACES AND TOUCH NO STOCK: a success answers the warehouse
+  // LIST envelope (the same shape `warehousesUrl` returns), so the screen
+  // repaints its list from the write and never refetches.
+  static String warehousePlaceUrl = '/warehouses/{warehouse}';
+
   // `INV-003` — THE STOCKTAKE AND THE ADJUSTMENT, 2026-12-15. «حركات مخزنية وجرد
   // وتحويلات وتسويات» names four things; the movements are recorded on every
   // order path and the transfer went up with the warehouse doors above, and these
