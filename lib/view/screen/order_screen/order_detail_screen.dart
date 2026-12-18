@@ -3366,6 +3366,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 primaryText: primaryText,
                 secondaryText: secondaryText,
                 accentColor: accentColor,
+                onEdit: () =>
+                    _showEditNoteBottomSheet(context, detail, note),
                 onDelete: () =>
                     AppDialog.showCustomDialog(
                       context: context,
@@ -3733,6 +3735,107 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       backgroundColor: Colors.transparent,
     );
   }
+
+// ═══════════════════════════════════════════
+// EDIT NOTE (ORD-005)
+// ═══════════════════════════════════════════
+
+  /// Correct a note's wording. Only the text is editable — the type is fixed,
+  /// matching the server, which rewrites the text column alone. The server is
+  /// author-only, so a non-author sees its refusal sentence and the note is
+  /// left as it was; on success the order is re-read so the screen shows the
+  /// authoritative text.
+  void _showEditNoteBottomSheet(
+    BuildContext context,
+    OrderDetailData detail,
+    Note note,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final editController =
+        TextEditingController(text: note.note ?? '');
+    final Color cardBg =
+        isDark ? DarkThemeColor.cCardBackground : Colors.white;
+    final Color primaryText =
+        isDark ? DarkThemeColor.cText : const Color(0xFF1A1A2E);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(ctx).viewInsets.bottom,
+        ),
+        child: Container(
+          padding: EdgeInsets.all(20.w),
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'edit_note'.tr,
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  color: primaryText,
+                ),
+              ),
+              SizedBox(height: 14.h),
+              TextField(
+                key: const Key('edit-note-field'),
+                controller: editController,
+                maxLines: 4,
+                maxLength: 5000,
+                style: TextStyle(fontSize: 13.sp, color: primaryText),
+                decoration: InputDecoration(
+                  hintText: 'write_note_here'.tr,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(11.r),
+                  ),
+                ),
+              ),
+              SizedBox(height: 14.h),
+              Obx(
+                () => AppButton(
+                  key: const Key('edit-note-save'),
+                  text: 'save'.tr,
+                  isLoading: orderController.isUpdatingOrderNote.value,
+                  onPressed: orderController.isUpdatingOrderNote.value
+                      ? null
+                      : () async {
+                          if (editController.text.trim().isEmpty) {
+                            commonToast(
+                              type: AppSnackBarType.info,
+                              'note_cannot_be_empty'.tr,
+                            );
+                            return;
+                          }
+
+                          Get.back();
+
+                          final success =
+                              await orderController.updateOrderNote(
+                            noteId: note.id!,
+                            note: editController.text.trim(),
+                          );
+
+                          if (success) {
+                            getData();
+                          }
+                        },
+                ),
+              ),
+              SizedBox(height: MediaQuery.of(ctx).padding.bottom),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 // ═══════════════════════════════════════════════
@@ -3748,6 +3851,7 @@ class _NoteCard extends StatelessWidget {
   final Color secondaryText;
   final Color accentColor;
   final VoidCallback onDelete;
+  final VoidCallback onEdit;
 
   const _NoteCard({
     required this.note,
@@ -3758,6 +3862,7 @@ class _NoteCard extends StatelessWidget {
     required this.secondaryText,
     required this.accentColor,
     required this.onDelete,
+    required this.onEdit,
   });
 
   @override
@@ -3874,6 +3979,32 @@ class _NoteCard extends StatelessWidget {
                   ],
                 ),
               ),
+
+              // ORD-005: CORRECT THE WORDING. Shown on human notes only (a system
+              // note has no author and is uneditable); the server is author-only,
+              // so a non-author who taps this gets its refusal sentence back.
+              if (!isSystemNote)
+                Semantics(
+                  button: true,
+                  label: 'edit_note'.tr,
+                  child: GestureDetector(
+                    onTap: onEdit,
+                    child: Container(
+                      width: 32.w,
+                      height: 32.w,
+                      margin: EdgeInsetsDirectional.only(end: 8.w),
+                      decoration: BoxDecoration(
+                        color: accentColor.withValues(alpha: .10),
+                        borderRadius: BorderRadius.circular(9.r),
+                      ),
+                      child: Icon(
+                        Icons.edit_outlined,
+                        size: 17.sp,
+                        color: accentColor,
+                      ),
+                    ),
+                  ),
+                ),
 
               // THE ONE DESTRUCTIVE CONTROL ON A NOTE, and it was icon-only with no name --
               // a screen-reader user was offered an unnamed button beside each of their own

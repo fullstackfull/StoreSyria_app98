@@ -45,6 +45,7 @@
     "deleteStoreUrl": "/deletestore",
     "deleteTaxUrl": "/deletetax",
     "deliveryBoysUrl": "/deliveryboysIndex",
+    "editOrderNoteUrl": "/orders/notes/update",
     "editProfileUrl": "/editprofile",
     "emailSettingUrl": "/emailsetting",
     "fcmTokenUrl": "/store/fcm-token",

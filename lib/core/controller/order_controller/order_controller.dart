@@ -147,6 +147,7 @@ class OrderController extends GetxController implements StoreAware {
 
   RxBool isCreatingOrderNote = false.obs;
   RxBool isDeletingOrderNote = false.obs;
+  RxBool isUpdatingOrderNote = false.obs;
   RxBool isDeletingOrder = false.obs;
   RxBool isCreatingOrder = false.obs;
 
@@ -1631,6 +1632,63 @@ class OrderController extends GetxController implements StoreAware {
       AppLog.d('❌ deleteOrderNote Error: $e');
     } finally {
       isDeletingOrderNote.value = false;
+    }
+
+    return success;
+  }
+
+  // ==================== Update Order Note (ORD-005) ====================
+
+  /// Correct the wording of a note the merchant typed. The server rewrites only
+  /// the text — note_type is not sent — and refuses anyone but the author, so a
+  /// refusal carries the server's own sentence.
+  Future<bool> updateOrderNote({
+    required int noteId,
+    required String note,
+  }) async {
+    isUpdatingOrderNote.value = true;
+    bool success = false;
+
+    try {
+      final result = await orderRepository.updateNote(
+        noteId: noteId,
+        note: note,
+      );
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            success = false;
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'failed_to_update_order_note'.tr),
+            );
+            return;
+          }
+
+          success = true;
+          commonToast(
+            type: AppSnackBarType.success,
+            'order_note_updated_successfully'.tr,
+          );
+        },
+        onFailure: (reason, message, validationErrors) {
+          success = false;
+          commonToast(
+            type: AppSnackBarType.error,
+            'failed_to_update_order_note'.tr,
+          );
+        },
+      );
+    } catch (e) {
+      success = false;
+      commonToast(
+        type: AppSnackBarType.error,
+        'failed_to_update_order_note'.tr,
+      );
+      AppLog.d('❌ updateOrderNote Error: $e');
+    } finally {
+      isUpdatingOrderNote.value = false;
     }
 
     return success;

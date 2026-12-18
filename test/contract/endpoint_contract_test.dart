@@ -95,6 +95,7 @@ void main() {
     'deleteStoreUrl': '/deletestore',
     'deleteTaxUrl': '/deletetax',
     'deliveryBoysUrl': '/deliveryboysIndex',
+    'editOrderNoteUrl': '/orders/notes/update',
     'editProfileUrl': '/editprofile',
     'emailSettingUrl': '/emailsetting',
     'fcmTokenUrl': '/store/fcm-token',
@@ -275,6 +276,7 @@ void main() {
     'deleteStoreUrl': API.deleteStoreUrl,
     'deleteTaxUrl': API.deleteTaxUrl,
     'deliveryBoysUrl': API.deliveryBoysUrl,
+    'editOrderNoteUrl': API.editOrderNoteUrl,
     'editProfileUrl': API.editProfileUrl,
     'emailSettingUrl': API.emailSettingUrl,
     'fcmTokenUrl': API.fcmTokenUrl,
@@ -1506,9 +1508,17 @@ void main() {
       // contributed at the call site. `expectedFragments` does NOT move: the store is resolved
       // server-side (none sent) and the product id is a PATH placeholder, not a query fragment. NO
       // money travels (a backorder is a permission and a date, not a figure).
-      expect(expectedEndpoints.length, 138);
+      // ORD-005 (2026-12-18): +1 endpoint, `editOrderNoteUrl`
+      // (`/orders/notes/update`, server-api-routes.json 261 -> 262) onto
+      // `Api\DashboardController::UpdateOrderNote`, the EDIT twin of the existing
+      // create/delete note doors. The server reproduces OrderNotePolicy::update()
+      // (author-only, both Create+Delete Order Note, text-only), inventing no
+      // rule. `expectedFragments` does NOT move: the store is resolved
+      // server-side and the note id travels in the body like its delete sibling,
+      // not as a query fragment. NO money travels (a note is free text).
+      expect(expectedEndpoints.length, 139);
       expect(expectedFragments.length, 20);
-      expect((published['endpoints'] as Map).length, 138);
+      expect((published['endpoints'] as Map).length, 139);
       expect((published['fragments'] as Map).length, 20);
     });
   });

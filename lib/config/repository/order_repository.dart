@@ -386,6 +386,28 @@ class OrderRepository {
     AppLog.d("deleteNote response==========>$response");
     return response;
   }
+
+  // ORD-005: correct a note's wording. The server accepts only note_id and the
+  // new text (note_type/order_id/store_id/created_by are ignored), is author-
+  // only and needs both Create+Delete Order Note.
+  updateNote({
+    required int noteId,
+    required String note,
+  }) async {
+    String endPoint = API.editOrderNoteUrl;
+
+    var body = {
+      'store_id': Prefs.getStoreID(),
+      'note_id': noteId,
+      'note': note,
+    };
+
+    AppLog.d("updateNote body==========>$body");
+
+    var response = await NetworkHttps.postRequest(endPoint, body);
+    AppLog.d("updateNote response==========>$response");
+    return response;
+  }
 }
 
 class OrderDetailRepository {

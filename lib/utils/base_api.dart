@@ -354,6 +354,9 @@ class API {
   static String updateOrderStatusUrl = '/orders/update-status';
   static String createOrderNoteUrl = '/orders/notes/create';
   static String deleteOrderNoteUrl = '/orders/notes/delete';
+  // ORD-005: correct a note's wording (text only). Author-only, both
+  // Create+Delete Order Note; the server rewrites only the notes column.
+  static String editOrderNoteUrl = '/orders/notes/update';
 
   // ORD-008 -- the picked/packed fulfilment stage write.
   //
