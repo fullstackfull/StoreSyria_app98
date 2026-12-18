@@ -214,6 +214,7 @@ const List<String> coveredUiFiles = <String>[
     // in a warning sentence, never signalled by colour alone (WCAG 1.4.1).
     'lib/view/screen/product_screen/price_explanation_screen.dart',
     'lib/view/screen/product_screen/backorder_policy_screen.dart',
+    'lib/view/screen/product_screen/price_list_screen.dart',
     // `G4`, 2026-12-06. The shared wrapper that answered this census's own open question
     // about `add_rating_screen.dart` -- see the residue header below.
     'lib/view/new_widgets/accessible_rating_bar.dart',

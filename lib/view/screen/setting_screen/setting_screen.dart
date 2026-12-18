@@ -9,6 +9,7 @@ import 'package:store_go_app/utils/images.dart';
 import 'package:store_go_app/view/screen/marketing_screen/membership_tier_screen.dart';
 import 'package:store_go_app/view/screen/marketing_screen/recovery_queue_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/backorder_policy_screen.dart';
+import 'package:store_go_app/view/screen/product_screen/price_list_screen.dart';
 import 'package:store_go_app/view/screen/plans/subscription_invoices_screen.dart';
 import 'package:store_go_app/view/screen/setting_screen/store_setting_screen.dart';
 import 'package:store_go_app/view/widget/app_dialog.dart';
@@ -161,6 +162,26 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'backorder_policy_subtitle'.tr,
                         function: () {
                           Get.to(() => const BackorderPolicyScreen());
+                        },
+                      ),
+
+                    // `PRICE-002(b)` — the configured price lists (READ-ONLY), offered on `Manage
+                    // Products`. The server's read door gates operator first, then the tenant owner,
+                    // then `Manage Product` (singular, which `Utility` seeds for NOBODY) — so the
+                    // practical reachable principal is the tenant owner, who holds the seeded plural
+                    // `Manage Products` the app reports. Offering on that name shows the tile to the
+                    // merchant who can open the door; a non-owner staffer who slips through sees the
+                    // server's own `not_authorised` sentence, which `mayOffer`'s contract allows. The
+                    // server is the control; this is the courtesy.
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.manageProducts))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.productIcn,
+                        title: 'price_lists_title'.tr,
+                        subtitle: 'price_lists_subtitle'.tr,
+                        function: () {
+                          Get.to(() => const PriceListScreen());
                         },
                       ),
 

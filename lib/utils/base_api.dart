@@ -658,4 +658,14 @@ class API {
   // (a status and a date, not a figure). A GET writes NOTHING -- not a `stock_order_status`, not a
   // settings row. NEVER A 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
   static String backorderPolicyUrl = '/backorder-policy';
+
+  // `PRICE-002(b)` — the store's configured price lists, READ-ONLY. `GET api/admin/price-lists`
+  // (`PriceListApiController::index`), the admin twin of the web `PriceListController::index`, onto
+  // the same `PriceListDirectory::forStore()` reader: per-product base prices, each with its customer
+  // segment, market, priority and active flag, so the phone shows the price lists the web panel shows.
+  // The store is resolved server-side from the signed-in principal, so no store id is sent — and NO
+  // `market_id` and NO segment id either, so the caller cannot steer which rows or market a basket is
+  // priced in. A `unit_price` travels (a merchant must see their price) but this door writes nothing
+  // and re-prices nothing. NEVER A 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
+  static String priceListsUrl = '/price-lists';
 }

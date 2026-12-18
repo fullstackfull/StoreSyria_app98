@@ -149,6 +149,7 @@ void main() {
     'subscriptionInvoiceUrl': '/subscription-invoice',
     'priceExplanationUrl': '/product-price-explanation',
     'backorderPolicyUrl': '/backorder-policy',
+    'priceListsUrl': '/price-lists',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -306,6 +307,7 @@ void main() {
     'subscriptionInvoiceUrl': API.subscriptionInvoiceUrl,
     'priceExplanationUrl': API.priceExplanationUrl,
     'backorderPolicyUrl': API.backorderPolicyUrl,
+    'priceListsUrl': API.priceListsUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1197,9 +1199,27 @@ void main() {
       // move. The envelope -- `store_default`, `choices`, `products` with their four keys, the page
       // window, the `max_price` constant and the never-401 refusal -- plus the NO-MONEY guarantee (a
       // backorder is a permission and a date) are pinned in repo A's BackorderPolicyApiContractTest.
-      expect(expectedEndpoints.length, 120);
+      //
+      // 120 -> 121 on 2026-12-18 [PRICE-002(b), the price-lists READ door]:
+      //   priceListsUrl   /price-lists   GET
+      //
+      // A NEW CALLER OF A DOOR THAT ALREADY EXISTED, not a new surface: repo A declared
+      // `GET api/admin/price-lists` under PRICE-002(a) with the note that no installed copy of the
+      // app called it yet, so the server route and its server-api-routes.json entry (243 -> 244)
+      // predate this constant. The web panel has shown the price-list screen since PRICE-002; a
+      // merchant holding only this app could not see the configured prices their shoppers are charged
+      // against. So repo A's flutter-endpoints.json moves (121 -> 122, a client gap closing against an
+      // existing door) while server-api-routes.json does NOT -- the pair of counts says which kind of
+      // change this was.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. `per_page`, `page`
+      // and `lang` all ride the query, built inline in the repository, so `expectedFragments` does not
+      // move. The envelope -- `rows` with their eleven keys, the page window, the trimmed `unit_price`
+      // string, the `max_price` constant and the never-401 refusal -- plus the no-steering guarantee
+      // (no store/market/segment id is sent) are pinned in repo A's PriceListApiContractTest.
+      expect(expectedEndpoints.length, 121);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 120);
+      expect((published['endpoints'] as Map).length, 121);
       expect((published['fragments'] as Map).length, 19);
     });
   });
