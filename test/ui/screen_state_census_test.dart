@@ -170,6 +170,15 @@ const Map<String, ScreenKind> kScreenKinds = {
   // real empty store, distinct from the error the refusal sentence lands in.
   'stock_screen/inventory_screen.dart': ScreenKind.collection,
 
+  // `INV-003` — one product's stock-movement history (2026-12-18), the admin-app twin of the web
+  // `InventoryController::history` screen, reached from a stock-levels product card. A collection: a
+  // time-ordered list of movements and corrections, and with nothing recorded it IS the blank page
+  // this census is about. It owns all three states, and the EMPTY state is two distinct sentences by
+  // design -- "nothing recorded yet" when the record tables exist, "no record is kept" when they do
+  // not (`records_available`) -- while the error-with-retry lands the refusal/read-failure sentence,
+  // so a merchant never reads a failed fetch as a product that never moved. READ ONLY; no money.
+  'stock_screen/stock_history_screen.dart': ScreenKind.collection,
+
   // `MKT-005`/`GAP-191`'s membership tiers (2026-12-13). A collection: the store's customer
   // segments, each with what its tier shows a shopper. With no segments it IS the blank page this
   // census is about -- and the three states mean three different things here, which is why it owes
@@ -539,7 +548,13 @@ void main() {
         // Its admin-API read door `loyalty-programme` is the web loyalty screen's twin onto the SAME
         // `LoyaltyProgramme` authority; it sends no store id and writes nothing, and the only money
         // (the point value and the outstanding balance's value) travels as a server-composed string.
-        54,
+        // 54 -> 55 on 2026-12-18: `INV-003`'s stock-history screen (a collection: loading, a readable
+        // empty state -- two sentences, "nothing recorded yet" vs "no record kept", by the server's
+        // `records_available` -- and an error-with-retry on an unreadable/refused read). Its admin-API
+        // read door `inventory-history` is the web history screen's twin onto the SAME
+        // `StockHistory::forProduct` reader; reached from a stock-levels product card, it sends the
+        // product id in the query and no store id, writes nothing, and carries NO money.
+        55,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

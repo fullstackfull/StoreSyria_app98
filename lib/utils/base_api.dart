@@ -670,6 +670,15 @@ class API {
   static String priceListsUrl = '/price-lists';
   static String storeMarketsUrl = '/store-markets';
   static String inventoryUrl = '/inventory';
+
+  // `INV-003` — ONE PRODUCT'S STOCK-MOVEMENT HISTORY. The time-ordered record of what orders took
+  // and gave back interleaved with what a person or an import set; the product id rides the query
+  // (`?product=`), the store comes from the principal so no `store_id` is sent, and NO money travels
+  // (a movement is a direction and a count, a correction a pair of counts). NEVER a 401: every
+  // refusal is HTTP 200 with `status: 0` and a `data.outcome` (`not_found` / `foreign_product` /
+  // `no_store` / `not_authorised`).
+  static String inventoryHistoryUrl = '/inventory-history';
+
   static String shippingZonesUrl = '/shipping-zones';
 
   // `MKT-005(a)` — the FIRST-PARTY loyalty programme (NOT the vendored reward-club settings at

@@ -152,6 +152,7 @@ void main() {
     'priceListsUrl': '/price-lists',
     'storeMarketsUrl': '/store-markets',
     'inventoryUrl': '/inventory',
+    'inventoryHistoryUrl': '/inventory-history',
     'shippingZonesUrl': '/shipping-zones',
     'loyaltyProgrammeUrl': '/loyalty-programme',
     'productListUrl': '/productlist',
@@ -314,6 +315,7 @@ void main() {
     'priceListsUrl': API.priceListsUrl,
     'storeMarketsUrl': API.storeMarketsUrl,
     'inventoryUrl': API.inventoryUrl,
+    'inventoryHistoryUrl': API.inventoryHistoryUrl,
     'shippingZonesUrl': API.shippingZonesUrl,
     'loyaltyProgrammeUrl': API.loyaltyProgrammeUrl,
     'productListUrl': API.productListUrl,
@@ -1297,9 +1299,27 @@ void main() {
       // plus the `max_price` constant and the never-401 refusal -- and the NO-TENANT-OWNER-PASS gate
       // and the two money figures travelling as strings are pinned in repo A's
       // LoyaltyProgrammeApiContractTest.
-      expect(expectedEndpoints.length, 125);
+      //
+      // 125 -> 126 on 2026-12-18 [INV-003, the product stock-movement history READ door]:
+      //   inventoryHistoryUrl   /inventory-history   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/inventory-history` in the SAME change (server-api-routes.json 248 -> 249), so
+      // both manifests move together. The time-ordered answer to "why is this 7 and not 9" -- what
+      // orders took and gave back interleaved with what a person or an import set -- reached from a
+      // stock-levels product card; the web panel has shown it since INV-003 and a merchant holding
+      // only this app could not read a product's history at all.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR -- the product id
+      // rides the query (`?product=`), like the stock-holds door's own `?product=`, not the path.
+      // `lang` and `limit` ride the query too, so `expectedFragments` does not move. The envelope --
+      // a `product` header, a `variants` list, a `records_available` three-state flag, a `history`
+      // list whose rows keep movements and corrections distinguishable, with NO balance/total and NO
+      // money, plus the `max_price` constant and the never-401 refusal (not_found / foreign_product /
+      // no_store / not_authorised) -- is pinned in repo A's Inv003StockHistoryApiContractTest.
+      expect(expectedEndpoints.length, 126);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 125);
+      expect((published['endpoints'] as Map).length, 126);
       expect((published['fragments'] as Map).length, 19);
     });
   });

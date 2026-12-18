@@ -6,6 +6,7 @@ import '../../../core/model/inventory_model.dart';
 import '../../../core/model/stock_hold_model.dart';
 import '../../../utils/store_syria_brand.dart';
 import '../../widget/error_empty_state.dart';
+import 'stock_history_screen.dart';
 
 /// `INV-002` / `INV-009` — THE STOCK-LEVELS CATALOGUE: the store's products and variants, each with
 /// the three quantities a reorder decision needs.
@@ -204,6 +205,25 @@ class _InventoryScreenState extends State<InventoryScreen> {
               Text('inventory_variants'.tr, style: TextStyle(color: subtle, fontSize: 12, fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
               ...row.variants.map((variant) => _variantRow(variant, primaryText, accent, subtle)),
+            ],
+            // `INV-003`: drill into this product's stock-movement history — the time-ordered answer
+            // to "why is this 7 and not 9". A read-only drill-down; it changes no figure here.
+            if (line.productId > 0) ...<Widget>[
+              const SizedBox(height: 10),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton.icon(
+                  key: Key('inventory-history-${line.productId}'),
+                  onPressed: () => Get.to(
+                    () => StockHistoryScreen(productId: line.productId, productName: line.name),
+                  ),
+                  icon: Icon(Icons.history_outlined, size: 18, color: accent),
+                  label: Text(
+                    'inventory_view_history'.tr,
+                    style: TextStyle(color: accent, fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
             ],
           ],
         ),
