@@ -650,4 +650,12 @@ class API {
   // hidden. A GET writes NOTHING. NEVER A 401: every refusal is HTTP 200 with `status: 0` and a
   // `data.outcome`.
   static String priceExplanationUrl = '/product-price-explanation';
+
+  // `INV-006(b)` — the backorder-policy read door. Lists the store's products that already permit a
+  // backorder (`notify_customer`/`allow`) with each one's promised-restock date, the store default
+  // choice and the choice vocabulary, so the phone shows the policy the web panel shows. The store is
+  // resolved server-side from the signed-in principal, so no store id is sent. NO MONEY travels on it
+  // (a status and a date, not a figure). A GET writes NOTHING -- not a `stock_order_status`, not a
+  // settings row. NEVER A 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
+  static String backorderPolicyUrl = '/backorder-policy';
 }

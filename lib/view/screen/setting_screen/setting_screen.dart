@@ -8,6 +8,7 @@ import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/images.dart';
 import 'package:store_go_app/view/screen/marketing_screen/membership_tier_screen.dart';
 import 'package:store_go_app/view/screen/marketing_screen/recovery_queue_screen.dart';
+import 'package:store_go_app/view/screen/product_screen/backorder_policy_screen.dart';
 import 'package:store_go_app/view/screen/plans/subscription_invoices_screen.dart';
 import 'package:store_go_app/view/screen/setting_screen/store_setting_screen.dart';
 import 'package:store_go_app/view/widget/app_dialog.dart';
@@ -142,6 +143,24 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'membership_tiers_subtitle'.tr,
                         function: () {
                           Get.to(() => const MembershipTierScreen());
+                        },
+                      ),
+
+                    // `INV-006(b)` — the backorder policy, offered on `Manage Products`, the same
+                    // permission the server's read door gates on (operator first, then the tenant
+                    // owner, then the name). `mayOffer`, not `may`: a client shipped ahead of its
+                    // backend receives no permission list, and gating strictly would hide the policy
+                    // from merchants against a server that does not gate them. The server is the
+                    // control; this is the courtesy.
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.manageProducts))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.productIcn,
+                        title: 'backorder_policy_title'.tr,
+                        subtitle: 'backorder_policy_subtitle'.tr,
+                        function: () {
+                          Get.to(() => const BackorderPolicyScreen());
                         },
                       ),
 

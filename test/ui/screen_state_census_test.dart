@@ -206,6 +206,7 @@ const Map<String, ScreenKind> kScreenKinds = {
   // breakdown. A loading spinner, a readable-but-unpriced empty state (the engine could not price
   // the line) and an error-with-retry on an unreadable/refused read -- the strict collection triad.
   'product_screen/price_explanation_screen.dart': ScreenKind.collection,
+  'product_screen/backorder_policy_screen.dart': ScreenKind.collection,
 
   'order_screen/order_detail_screen.dart': ScreenKind.collection,
 
@@ -482,7 +483,11 @@ void main() {
         // admin-API read door `product-price-explanation` is the web price-preview's twin, and it is
         // the one read screen that shows the money, because a breakdown with the figures removed
         // explains nothing.
-        48,
+        // 48 -> 49 on 2026-12-18: `INV-006`(b)'s backorder-policy screen (a collection: loading, a
+        // readable-but-empty "no products accept backorders" state, and an error-with-retry on an
+        // unreadable read). Its admin-API read door `backorder-policy` is the web backorder-policy
+        // screen's twin; it carries NO money (a backorder is a permission and a date, not a figure).
+        49,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

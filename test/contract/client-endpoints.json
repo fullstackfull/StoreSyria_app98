@@ -79,6 +79,7 @@
     "subscriptionInvoiceUrl": "/subscription-invoice",
     "paymentTypesUrl": "/getActivePaymentMethods",
     "priceExplanationUrl": "/product-price-explanation",
+    "backorderPolicyUrl": "/backorder-policy",
     "productBrandListUrl": "/productbrandlist",
     "productLabelListUrl": "/productlabellist",
     "productListUrl": "/productlist",

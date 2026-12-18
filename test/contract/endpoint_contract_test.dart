@@ -148,6 +148,7 @@ void main() {
     'subscriptionInvoicesUrl': '/subscription-invoices',
     'subscriptionInvoiceUrl': '/subscription-invoice',
     'priceExplanationUrl': '/product-price-explanation',
+    'backorderPolicyUrl': '/backorder-policy',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -304,6 +305,7 @@ void main() {
     'subscriptionInvoicesUrl': API.subscriptionInvoicesUrl,
     'subscriptionInvoiceUrl': API.subscriptionInvoiceUrl,
     'priceExplanationUrl': API.priceExplanationUrl,
+    'backorderPolicyUrl': API.backorderPolicyUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1177,9 +1179,27 @@ void main() {
       // keys, `notes`, the money that legitimately travels, the `reconciled` flag and the never-401
       // refusal -- is pinned in repo A's ProductPriceExplanationApiContractTest, the same division the
       // stocktake, warehouse, exchange and return doors took.
-      expect(expectedEndpoints.length, 119);
+      //
+      // 119 -> 120 on 2026-12-18 [INV-006(b), the backorder-policy READ door]:
+      //   backorderPolicyUrl   /backorder-policy   GET
+      //
+      // A NEW CALLER OF A DOOR THAT ALREADY EXISTED, not a new surface: repo A declared
+      // `GET api/admin/backorder-policy` under INV-006(a) with the note that no installed copy of the
+      // app called it yet, so the server route and its server-api-routes.json entry (242 -> 243)
+      // predate this constant. The web panel has shown the backorder policy since INV-006; a merchant
+      // holding only this app could not see which products accept backorders or when they restock. So
+      // repo A's flutter-endpoints.json moves (120 -> 121, a client gap closing against an existing
+      // door) while server-api-routes.json does NOT -- the pair of counts says which kind of change
+      // this was.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. `per_page`, `page`
+      // and `lang` all ride the query, built inline in the repository, so `expectedFragments` does not
+      // move. The envelope -- `store_default`, `choices`, `products` with their four keys, the page
+      // window, the `max_price` constant and the never-401 refusal -- plus the NO-MONEY guarantee (a
+      // backorder is a permission and a date) are pinned in repo A's BackorderPolicyApiContractTest.
+      expect(expectedEndpoints.length, 120);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 119);
+      expect((published['endpoints'] as Map).length, 120);
       expect((published['fragments'] as Map).length, 19);
     });
   });
