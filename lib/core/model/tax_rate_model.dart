@@ -32,6 +32,16 @@ class TaxMethodView {
   final String? state;
   final String? city;
 
+  /// THE RAW JURISDICTION IDS, null = everywhere. The [country]/[state]/[city] above are display
+  /// names; these are what the EDIT write door must round-trip, because `UpdateTaxMethod` writes
+  /// `country_id = $request->country_id ?: null` — so an edit form that re-saved without them would
+  /// silently reset a regional rate to "everywhere", a money-path data loss. The app does not yet
+  /// offer a region PICKER, so these are read-only carriers: a rate keeps its jurisdiction across an
+  /// edit, and setting a region stays on the web until a picker slice lands.
+  final int? countryId;
+  final int? stateId;
+  final int? cityId;
+
   const TaxMethodView({
     required this.id,
     required this.name,
@@ -41,6 +51,9 @@ class TaxMethodView {
     required this.country,
     required this.state,
     required this.city,
+    required this.countryId,
+    required this.stateId,
+    required this.cityId,
   });
 
   factory TaxMethodView.fromJson(Map<String, dynamic> json) {
@@ -53,6 +66,9 @@ class TaxMethodView {
       country: _nullableString(json['country']),
       state: _nullableString(json['state']),
       city: _nullableString(json['city']),
+      countryId: _int(json['country_id']),
+      stateId: _int(json['state_id']),
+      cityId: _int(json['city_id']),
     );
   }
 }

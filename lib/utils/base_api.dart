@@ -724,8 +724,17 @@ class API {
   // `TAX-RATES` — the store's tax classes and their RATES, READ ONLY. The web panel shows these over
   // two screens (`TaxController::index` lists the classes, `::show` one class's methods); this door
   // returns both in one payload, onto the SAME store-scoped `taxes`/`tax_methods` tables. NO money
-  // travels — a tax rate is a percentage, a policy parameter, not a currency amount. READ-ONLY, store
-  // from the principal so no `store_id` is sent; every write stays on the web panel. NEVER a 401:
-  // every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
+  // travels — a tax rate is a percentage, a policy parameter, not a currency amount. The READ sends
+  // no `store_id` (resolved from the principal); the WRITES below send one, the admin-API write
+  // convention `DashboardController::AddTaxMethod` validates by ownership. NEVER a 401: every refusal
+  // is HTTP 200 with `status: 0` and a `data.outcome`.
   static String taxRatesUrl = '/tax-rates';
+
+  // TAX-RATES(b) — the tax-METHOD (rate) WRITE doors, the admin-API twin of the web TaxMethodController.
+  // POSTs carry a body (store_id, tax_id / tax_method_id, name, tax_rate, priority, enable_shipping,
+  // and the jurisdiction ids round-tripped from the read); DELETE carries them in the query string.
+  static String addTaxMethodUrl = '/addtaxmethod';
+  static String updateTaxMethodUrl = '/updatetaxmethod';
+  static String deleteTaxMethodUrl = '/deletetaxmethod';
+  static String taxMethodIdUrl = '&tax_method_id=';
 }

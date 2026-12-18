@@ -160,6 +160,9 @@ void main() {
     'salesChannelsUrl': '/sales-channels',
     'merchantAnalyticsUrl': '/merchant-analytics',
     'taxRatesUrl': '/tax-rates',
+    'addTaxMethodUrl': '/addtaxmethod',
+    'updateTaxMethodUrl': '/updatetaxmethod',
+    'deleteTaxMethodUrl': '/deletetaxmethod',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -224,6 +227,7 @@ void main() {
     'shippingIdUrl': '&shipping_id=',
     'storeIdUrl': '?store_id=',
     'taxIdUrl': '&tax_id=',
+    'taxMethodIdUrl': '&tax_method_id=',
   };
 
   // Mirrors the map above onto the real fields. Written out rather than
@@ -328,6 +332,9 @@ void main() {
     'salesChannelsUrl': API.salesChannelsUrl,
     'merchantAnalyticsUrl': API.merchantAnalyticsUrl,
     'taxRatesUrl': API.taxRatesUrl,
+    'addTaxMethodUrl': API.addTaxMethodUrl,
+    'updateTaxMethodUrl': API.updateTaxMethodUrl,
+    'deleteTaxMethodUrl': API.deleteTaxMethodUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -384,6 +391,7 @@ void main() {
     'shippingIdUrl': API.shippingIdUrl,
     'storeIdUrl': API.storeIdUrl,
     'taxIdUrl': API.taxIdUrl,
+    'taxMethodIdUrl': API.taxMethodIdUrl,
   };
 
   group('endpoint paths are pinned', () {
@@ -1423,10 +1431,27 @@ void main() {
       // a currency amount; `max_price` constant pinned to 0 plus a money-key regex over the body),
       // and the permission gate is `Manage Tax`, the web `TaxController::index`'s own (faithful
       // parity, operator-first, tenant-owner limb, store from the principal).
-      expect(expectedEndpoints.length, 131);
-      expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 131);
-      expect((published['fragments'] as Map).length, 19);
+      //
+      // 131 -> 134 on 2026-12-18 [TAX-RATES, the tax-method WRITE doors]:
+      //   addTaxMethodUrl      /addtaxmethod      POST
+      //   updateTaxMethodUrl   /updatetaxmethod   POST
+      //   deleteTaxMethodUrl   /deletetaxmethod   DELETE
+      //
+      // The WRITE half of the same surface: the read door above surfaced the classes and their rates;
+      // these three let the merchant create, edit and delete a RATE (a tax method) in the app. The tax
+      // CLASSES themselves are still managed on the web. Repo A declared all three server routes in the
+      // SAME change (server-api-routes.json 254 -> 257) onto `DashboardController::AddTaxMethod` /
+      // `UpdateTaxMethod` / `DeleteTaxMethod`, which re-check ownership (`resolveOwnedStore`), the F263
+      // `tax_id`-through-store rule and the AUD-4 jurisdiction rule; the client invents none of that.
+      //
+      // expectedFragments 19 -> 20: `taxMethodIdUrl` (`&tax_method_id=`) is the one new fragment, the
+      // DELETE's row selector, built inline in the repository beside the existing `storeIdUrl`. NO
+      // money travels on any of the three (a rate is a percentage; the POST bodies carry name, rate,
+      // priority, a shipping flag and the round-tripped jurisdiction ids, never a currency amount).
+      expect(expectedEndpoints.length, 134);
+      expect(expectedFragments.length, 20);
+      expect((published['endpoints'] as Map).length, 134);
+      expect((published['fragments'] as Map).length, 20);
     });
   });
 
