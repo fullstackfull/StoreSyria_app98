@@ -293,6 +293,7 @@ const Map<String, ScreenKind> kScreenKinds = {
   // Settings hub on the `Manage Reports` name, it sends no store id, writes nothing, and carries NO
   // money (the payments/profit tiles stay on the web dashboard).
   'order_screen/merchant_analytics_screen.dart': ScreenKind.form,
+  'order_screen/tax_rate_screen.dart': ScreenKind.collection,
   'product_screen/add_new_product_screen.dart': ScreenKind.form,
   'product_screen/add_rating_screen.dart': ScreenKind.form,
   'product_screen/product_detail_screen.dart': ScreenKind.form,
@@ -612,7 +613,13 @@ void main() {
         // dashboard's READ twin onto the SAME `MerchantAnalyticsFigures::forStore` reader; reached from
         // the Settings hub on the `Manage Reports` name, it sends no store id, writes nothing, and
         // carries NO money (the payments/profit tiles stay on the web dashboard).
-        59,
+        // 59 -> 60 on 2026-12-18: `TAX-RATES`'s tax-rates screen (a collection -- the store's tax
+        // classes, each with its rate methods: loading + a readable-but-empty state (no class
+        // configured) + error-with-retry). Its admin-API read door `tax-rates` is the web
+        // `TaxController::index`+`::show` screens' READ twin onto the SAME store-scoped `taxes`/
+        // `tax_methods` tables; reached from the Settings hub on the `Manage Tax` name, it sends no
+        // store id, writes nothing, and carries NO money (a tax rate is a percentage, not currency).
+        60,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

@@ -90,6 +90,7 @@
     "returnPolicyUrl": "/return-policy",
     "salesChannelsUrl": "/sales-channels",
     "merchantAnalyticsUrl": "/merchant-analytics",
+    "taxRatesUrl": "/tax-rates",
     "productBrandListUrl": "/productbrandlist",
     "productLabelListUrl": "/productlabellist",
     "productListUrl": "/productlist",

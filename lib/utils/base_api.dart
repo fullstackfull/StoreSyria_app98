@@ -720,4 +720,12 @@ class API {
   // money travels — the payments/profit tiles stay on the web dashboard pending the owner's deferred
   // financial review. NEVER a 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
   static String merchantAnalyticsUrl = '/merchant-analytics';
+
+  // `TAX-RATES` — the store's tax classes and their RATES, READ ONLY. The web panel shows these over
+  // two screens (`TaxController::index` lists the classes, `::show` one class's methods); this door
+  // returns both in one payload, onto the SAME store-scoped `taxes`/`tax_methods` tables. NO money
+  // travels — a tax rate is a percentage, a policy parameter, not a currency amount. READ-ONLY, store
+  // from the principal so no `store_id` is sent; every write stays on the web panel. NEVER a 401:
+  // every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
+  static String taxRatesUrl = '/tax-rates';
 }

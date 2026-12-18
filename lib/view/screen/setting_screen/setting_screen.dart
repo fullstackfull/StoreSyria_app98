@@ -14,6 +14,7 @@ import 'package:store_go_app/view/screen/product_screen/price_list_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/store_market_screen.dart';
 import 'package:store_go_app/view/screen/order_screen/sales_channel_screen.dart';
 import 'package:store_go_app/view/screen/order_screen/merchant_analytics_screen.dart';
+import 'package:store_go_app/view/screen/order_screen/tax_rate_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/shipping_zone_screen.dart';
 import 'package:store_go_app/view/screen/stock_screen/inventory_screen.dart';
 import 'package:store_go_app/view/screen/plans/subscription_invoices_screen.dart';
@@ -267,6 +268,25 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'sales_channels_subtitle'.tr,
                         function: () {
                           Get.to(() => const SalesChannelScreen());
+                        },
+                      ),
+
+                    // `TAX-RATES` — the store's tax classes and their rates, READ ONLY, offered on
+                    // the web tax screen's own `Manage Tax` gate. The server (`TaxRateApiController`)
+                    // gates operator first, then the tenant owner, then `Manage Tax`; `mayOffer`
+                    // shows the tile to the merchant who can open the door, and a staffer who slips
+                    // through sees the server's own `not_authorised`. The server is the control; this
+                    // is the courtesy. The screen edits nothing — every tax write stays on the web
+                    // panel.
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.manageTax))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.taxIcn,
+                        title: 'tax_rates_title'.tr,
+                        subtitle: 'tax_rates_subtitle'.tr,
+                        function: () {
+                          Get.to(() => const TaxRateScreen());
                         },
                       ),
 

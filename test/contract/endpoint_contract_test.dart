@@ -159,6 +159,7 @@ void main() {
     'returnPolicyUrl': '/return-policy',
     'salesChannelsUrl': '/sales-channels',
     'merchantAnalyticsUrl': '/merchant-analytics',
+    'taxRatesUrl': '/tax-rates',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -326,6 +327,7 @@ void main() {
     'returnPolicyUrl': API.returnPolicyUrl,
     'salesChannelsUrl': API.salesChannelsUrl,
     'merchantAnalyticsUrl': API.merchantAnalyticsUrl,
+    'taxRatesUrl': API.taxRatesUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1401,9 +1403,29 @@ void main() {
       // money travels (the payments/profit tiles stay on the web dashboard; `max_price` constant
       // pinned to 0 on the raw body), and the permission gate is STORE-UNAWARE (`ReportAccess::permits`
       // on `Manage Reports`, faithful parity with the web `ReportPermission` middleware).
-      expect(expectedEndpoints.length, 130);
+      //
+      // 130 -> 131 on 2026-12-18 [TAX-RATES, the tax-rates READ door]:
+      //   taxRatesUrl   /tax-rates   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/tax-rates` in the SAME change (server-api-routes.json 253 -> 254), so both
+      // manifests move together. A new DOOR, the Flutter READ twin of the web `TaxController::index`
+      // (the classes) + `::show` (one class's rate methods) rendered in one list, onto the SAME
+      // store-scoped `taxes`/`tax_methods` tables; the admin API exposed only the bare class names
+      // (`taxlist`) and never the rates, so a merchant holding only repo B saw a "VAT" class existed
+      // but not what percentage it charges or where it applies.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR -- only `lang` rides
+      // the query, so `expectedFragments` does not move. The envelope -- `tax_enabled`, a `classes`
+      // list each carrying its `methods` (rate, priority, shipping flag, country/state/city
+      // jurisdiction), the page window and `store_id`/`locale` -- is pinned by repo A's
+      // TaxRateApiContractTest. NO money travels (a tax rate is a percentage, a policy parameter, not
+      // a currency amount; `max_price` constant pinned to 0 plus a money-key regex over the body),
+      // and the permission gate is `Manage Tax`, the web `TaxController::index`'s own (faithful
+      // parity, operator-first, tenant-owner limb, store from the principal).
+      expect(expectedEndpoints.length, 131);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 130);
+      expect((published['endpoints'] as Map).length, 131);
       expect((published['fragments'] as Map).length, 19);
     });
   });
