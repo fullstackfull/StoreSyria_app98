@@ -242,6 +242,14 @@ const Map<String, ScreenKind> kScreenKinds = {
   // no empty state, which is correct for a form. It arrived unclassified on `ca41dbc` and this
   // PREMISE is what named it.
   'order_screen/order_exchange_screen.dart': ScreenKind.form,
+  // MKT-005(a). The first-party loyalty-programme screen: a single record, not a list -- the
+  // merchant's rules and a performance summary rendered unconditionally, with a status banner that
+  // states (off/active/vendored/unavailable) in words. It owns a loading state and an
+  // error-with-retry on an unreadable/refused read; it has no empty state and nothing to be empty
+  // of, which is correct for a form. Read only; the only money (the point value and the outstanding
+  // balance's value) travels as a string. First classified as a collection, which the census
+  // refused for want of an empty state -- it has no list inside the record to be empty of.
+  'marketing_screen/loyalty_programme_screen.dart': ScreenKind.form,
   'product_screen/add_new_product_screen.dart': ScreenKind.form,
   'product_screen/add_rating_screen.dart': ScreenKind.form,
   'product_screen/product_detail_screen.dart': ScreenKind.form,
@@ -524,7 +532,14 @@ void main() {
         // refused read). Its admin-API read door `shipping-zones` is the web zones screen's twin; it
         // carries NO money (a zone is a name, a region and a list of method names; the only figure is
         // the method count) and sends no store/zone id, so the caller cannot name or steer anything.
-        53,
+        // 53 -> 54 on 2026-12-18: `MKT-005(a)`'s first-party loyalty-programme screen (a form -- a
+        // single record, not a list: loading and an error-with-retry on an unreadable or refused
+        // read, and otherwise the rules and performance cards under a status banner stating
+        // off/active/vendored/unavailable in words; no empty state, nothing to be empty of).
+        // Its admin-API read door `loyalty-programme` is the web loyalty screen's twin onto the SAME
+        // `LoyaltyProgramme` authority; it sends no store id and writes nothing, and the only money
+        // (the point value and the outstanding balance's value) travels as a server-composed string.
+        54,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

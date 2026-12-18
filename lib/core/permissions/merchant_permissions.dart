@@ -201,6 +201,13 @@ class Permissions {
   /// predates the name; this name only decides whether the phone OFFERS the shipping-zones screen.
   static const String manageShippingZone = 'Manage Shipping Zone';
 
+  /// The loyalty programme's permission, the name the web twin (`LoyaltyProgrammeController`) and the
+  /// admin-API read door gate on through `MarketingScreenAccess`. UNLIKE the other marketing/commerce
+  /// screens, that server gate has NO tenant-owner pass (an owner decision pinned by
+  /// `SavedViewPolicy`): the server admits the operator or a holder of this permission, nothing more.
+  /// This name only decides whether the phone OFFERS the loyalty screen; the server is the control.
+  static const String manageLoyalty = 'Manage Loyalty';
+
   static const String manageTax = 'Manage Tax';
   static const String manageDeliveryboy = 'Manage Deliveryboy';
 

@@ -671,4 +671,11 @@ class API {
   static String storeMarketsUrl = '/store-markets';
   static String inventoryUrl = '/inventory';
   static String shippingZonesUrl = '/shipping-zones';
+
+  // `MKT-005(a)` — the FIRST-PARTY loyalty programme (NOT the vendored reward-club settings at
+  // `loyaltySettingUrl`). A read-only summary of the merchant's own rules and what the programme has
+  // done; the store comes from the principal so no `store_id` is sent, and the only money (the point
+  // value and the outstanding balance's value) travels as a STRING. NEVER a 401: every refusal is
+  // HTTP 200 with `status: 0` and a `data.outcome`.
+  static String loyaltyProgrammeUrl = '/loyalty-programme';
 }

@@ -153,6 +153,7 @@ void main() {
     'storeMarketsUrl': '/store-markets',
     'inventoryUrl': '/inventory',
     'shippingZonesUrl': '/shipping-zones',
+    'loyaltyProgrammeUrl': '/loyalty-programme',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -314,6 +315,7 @@ void main() {
     'storeMarketsUrl': API.storeMarketsUrl,
     'inventoryUrl': API.inventoryUrl,
     'shippingZonesUrl': API.shippingZonesUrl,
+    'loyaltyProgrammeUrl': API.loyaltyProgrammeUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1277,9 +1279,27 @@ void main() {
       // and the NO-MONEY guarantee (a zone is a name, a region and a list of method names; no
       // `shipping_methods.cost` is ever read, asserted by the absence of any `cost` key in the body)
       // are pinned in repo A's ShippingZoneApiContractTest.
-      expect(expectedEndpoints.length, 124);
+      //
+      // 124 -> 125 on 2026-12-18 [MKT-005(a), the first-party loyalty-programme READ door]:
+      //   loyaltyProgrammeUrl   /loyalty-programme   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/loyalty-programme` in the SAME change (server-api-routes.json 247 -> 248), so
+      // both manifests move together. This is the FIRST-PARTY programme, distinct from the vendored
+      // reward-point settings the legacy `loyaltySettingUrl` targets; the web panel has shown it since
+      // MKT-005, and a merchant holding only this app could not read their own loyalty rules or how the
+      // programme was performing.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. `lang` is the only
+      // input and rides the query, so `expectedFragments` does not move. The envelope -- a `programme`
+      // block (the merchant's rules), a `summary` block (members/earned/redeemed/reversed/outstanding/
+      // redemptions), the `substrate_available`/`vendored_installed` flags and an `availability` word,
+      // plus the `max_price` constant and the never-401 refusal -- and the NO-TENANT-OWNER-PASS gate
+      // and the two money figures travelling as strings are pinned in repo A's
+      // LoyaltyProgrammeApiContractTest.
+      expect(expectedEndpoints.length, 125);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 124);
+      expect((published['endpoints'] as Map).length, 125);
       expect((published['fragments'] as Map).length, 19);
     });
   });

@@ -6,6 +6,7 @@ import 'package:store_go_app/core/controller/setting_controller/theme_controller
 import 'package:store_go_app/routes/routes.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/images.dart';
+import 'package:store_go_app/view/screen/marketing_screen/loyalty_programme_screen.dart';
 import 'package:store_go_app/view/screen/marketing_screen/membership_tier_screen.dart';
 import 'package:store_go_app/view/screen/marketing_screen/recovery_queue_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/backorder_policy_screen.dart';
@@ -260,6 +261,24 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'recovery_queue_subtitle'.tr,
                         function: () {
                           Get.to(() => const RecoveryQueueScreen());
+                        },
+                      ),
+
+                    // `MKT-005(a)` — the FIRST-PARTY loyalty programme (read-only summary), offered on
+                    // `Manage Loyalty`, the name the server's door gates on through
+                    // `MarketingScreenAccess` (operator or the permission; NO tenant-owner pass, an
+                    // owner decision). `mayOffer`, not `may`: a client shipped ahead of its backend
+                    // receives no permission list, and gating strictly would hide the screen from
+                    // merchants against a server that does not gate them. The server is the control.
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.manageLoyalty))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.loyaltyIcn,
+                        title: 'loyalty_programme_title'.tr,
+                        subtitle: 'loyalty_programme_subtitle'.tr,
+                        function: () {
+                          Get.to(() => const LoyaltyProgrammeScreen());
                         },
                       ),
 

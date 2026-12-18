@@ -84,6 +84,7 @@
     "storeMarketsUrl": "/store-markets",
     "inventoryUrl": "/inventory",
     "shippingZonesUrl": "/shipping-zones",
+    "loyaltyProgrammeUrl": "/loyalty-programme",
     "productBrandListUrl": "/productbrandlist",
     "productLabelListUrl": "/productlabellist",
     "productListUrl": "/productlist",
