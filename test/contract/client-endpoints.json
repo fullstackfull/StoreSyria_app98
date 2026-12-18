@@ -78,6 +78,7 @@
     "subscriptionInvoicesUrl": "/subscription-invoices",
     "subscriptionInvoiceUrl": "/subscription-invoice",
     "paymentTypesUrl": "/getActivePaymentMethods",
+    "priceExplanationUrl": "/product-price-explanation",
     "productBrandListUrl": "/productbrandlist",
     "productLabelListUrl": "/productlabellist",
     "productListUrl": "/productlist",

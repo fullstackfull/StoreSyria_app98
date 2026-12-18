@@ -639,4 +639,15 @@ class API {
   static String subscriptionInvoicesUrl = '/subscription-invoices';
 
   static String subscriptionInvoiceUrl = '/subscription-invoice';
+
+  // PRICE-006 -- explain how a product's price is calculated, read-only, mirroring the web panel's
+  // price-explanation preview. `product-price-explanation?id=` returns the list price, every discount
+  // and tax band by name and rate, and the figure the engine will actually charge, each component
+  // reconciled to that charge SERVER-SIDE (`PriceExplanation::forProduct()`, the same engine the web
+  // twin and the checkout use). `variant_id` and `qty` are optional inputs to the price; the store is
+  // resolved server-side from the signed-in principal, so no store id is sent. Money IS present -- it
+  // is what the breakdown explains -- and a `reconciled:false` payload is shown as incomplete, never
+  // hidden. A GET writes NOTHING. NEVER A 401: every refusal is HTTP 200 with `status: 0` and a
+  // `data.outcome`.
+  static String priceExplanationUrl = '/product-price-explanation';
 }

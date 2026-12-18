@@ -147,6 +147,7 @@ void main() {
     'recoveryQueueUrl': '/recovery-queue',
     'subscriptionInvoicesUrl': '/subscription-invoices',
     'subscriptionInvoiceUrl': '/subscription-invoice',
+    'priceExplanationUrl': '/product-price-explanation',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -302,6 +303,7 @@ void main() {
     'recoveryQueueUrl': API.recoveryQueueUrl,
     'subscriptionInvoicesUrl': API.subscriptionInvoicesUrl,
     'subscriptionInvoiceUrl': API.subscriptionInvoiceUrl,
+    'priceExplanationUrl': API.priceExplanationUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1156,9 +1158,28 @@ void main() {
       // move. The list/single envelopes, the money-IS-present guarantee (an invoice is a
       // statement, quoted as a two-place string) and the never-401 refusal are pinned in
       // repo A's Saas001SubscriptionInvoicesApiContractTest.
-      expect(expectedEndpoints.length, 118);
+      //
+      // 118 -> 119 on 2026-12-18 [PRICE-006, the price-explanation READ door]:
+      //   priceExplanationUrl   /product-price-explanation   GET
+      //
+      // A NEW CALLER OF A DOOR THAT ALREADY EXISTED, not a new surface: repo A declared
+      // `GET api/admin/product-price-explanation` under PRICE-006 with the note that no installed
+      // copy of the app called it yet, so the server route and its server-api-routes.json entry
+      // predate this constant. The web panel has shown the price-explanation preview since PRICE-006;
+      // a merchant holding only this app could not ask a product why it costs what it costs. So repo
+      // A's flutter-endpoints.json moves (119 -> 120, a client gap closing against an existing door)
+      // while server-api-routes.json does NOT -- the pair of counts says which kind of change this
+      // was, the division this file's own deltas record.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. `id`, the optional
+      // `variant_id`/`qty` and `lang` all ride the query, built inline in the repository, so
+      // `expectedFragments` does not move. The envelope -- `product`, `explanation` with its eleven
+      // keys, `notes`, the money that legitimately travels, the `reconciled` flag and the never-401
+      // refusal -- is pinned in repo A's ProductPriceExplanationApiContractTest, the same division the
+      // stocktake, warehouse, exchange and return doors took.
+      expect(expectedEndpoints.length, 119);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 118);
+      expect((published['endpoints'] as Map).length, 119);
       expect((published['fragments'] as Map).length, 19);
     });
   });

@@ -202,6 +202,11 @@ const Map<String, ScreenKind> kScreenKinds = {
 
   'coupon_screen/coupon_detail_screen.dart': ScreenKind.collection,
 
+  // PRICE-006(b). The price-explanation screen: a data-backed read of one product's price
+  // breakdown. A loading spinner, a readable-but-unpriced empty state (the engine could not price
+  // the line) and an error-with-retry on an unreadable/refused read -- the strict collection triad.
+  'product_screen/price_explanation_screen.dart': ScreenKind.collection,
+
   'order_screen/order_detail_screen.dart': ScreenKind.collection,
 
   'setting_screen/store_info_screen.dart': ScreenKind.collection,
@@ -472,7 +477,12 @@ void main() {
         // 46 -> 47 on 2026-12-17: `SAAS-001`'s subscription invoices (a collection: loading, a
         // readable-but-empty "no invoices yet" state, and an error-with-retry; a row opens the full
         // invoice in a sheet). Its admin-API read doors are the web billing screen's twin.
-        47,
+        // 47 -> 48 on 2026-12-18: `PRICE-006`(b)'s price-explanation screen (a collection: loading,
+        // a readable-but-unpriced empty state, and an error-with-retry on an unreadable read). Its
+        // admin-API read door `product-price-explanation` is the web price-preview's twin, and it is
+        // the one read screen that shows the money, because a breakdown with the figures removed
+        // explains nothing.
+        48,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

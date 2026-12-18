@@ -206,6 +206,13 @@ const List<String> coveredUiFiles = <String>[
     // information row rather than a button, and without a name it reaches TalkBack as an unlabelled
     // tappable.
     'lib/view/screen/product_screen/product_detail_screen.dart',
+    // `PRICE-006`(b) (2026-12-18). The price-explanation screen. COVERED: it draws its own Material
+    // AppBar (not `simpleAppBar`) and marks its title with `Semantics(header: true)` so the screen's
+    // name is reachable by the next-heading gesture. This is the one read screen in the app that
+    // shows the money, because a price breakdown with the figures stripped explains nothing; every
+    // component carries its label as a WORD beside the amount, and an unreconciled breakdown is named
+    // in a warning sentence, never signalled by colour alone (WCAG 1.4.1).
+    'lib/view/screen/product_screen/price_explanation_screen.dart',
     // `G4`, 2026-12-06. The shared wrapper that answered this census's own open question
     // about `add_rating_screen.dart` -- see the residue header below.
     'lib/view/new_widgets/accessible_rating_bar.dart',
