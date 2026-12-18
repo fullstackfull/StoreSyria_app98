@@ -677,6 +677,15 @@ class API {
   // settings row. NEVER A 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
   static String backorderPolicyUrl = '/backorder-policy';
 
+  // `INV-006(c)` — the two backorder-policy WRITE doors, twins of the web `Edit Products`-gated
+  // handlers. `POST backorder-policy/default` sets the store default (applies to products created
+  // from here on, touches no existing row); `POST backorder-policy/products/{product}/promise`
+  // promises or clears one product's restock date, the product id in the ROUTE so a body key can
+  // never redirect it. Store resolved server-side from the principal, so no store id is sent; each
+  // answers the read envelope with `outcome: saved`. NEVER a 401.
+  static String backorderPolicyDefaultUrl = '/backorder-policy/default';
+  static String backorderPolicyPromiseUrl = '/backorder-policy/products/{product}/promise';
+
   // `PRICE-002(b)` — the store's configured price lists, READ-ONLY. `GET api/admin/price-lists`
   // (`PriceListApiController::index`), the admin twin of the web `PriceListController::index`, onto
   // the same `PriceListDirectory::forStore()` reader: per-product base prices, each with its customer

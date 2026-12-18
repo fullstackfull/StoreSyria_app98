@@ -57,9 +57,10 @@ class BackorderProduct {
   bool get hasPromisedDate => promisedDate.isNotEmpty;
 }
 
-/// The merchant-language label for a backorder choice value, shared by the row label and the
-/// store-default line so the two cannot drift.
-String _choiceLabel(String choice) {
+/// The merchant-language label for a backorder choice value, shared by the row label, the
+/// store-default line AND the write screen's choice selector, so the three cannot drift. Public so the
+/// edit dialog labels each option through the one map rather than a second copy of it.
+String backorderChoiceLabel(String choice) {
   switch (choice) {
     case 'not_allow':
       return 'backorder_choice_not_allow'.tr;
@@ -71,6 +72,9 @@ String _choiceLabel(String choice) {
       return choice;
   }
 }
+
+/// Backwards-compatible private alias retained so existing call sites in this file are unchanged.
+String _choiceLabel(String choice) => backorderChoiceLabel(choice);
 
 /// The whole backorder-policy payload: the store default, the listed products, and the page window.
 class BackorderPolicyPage {

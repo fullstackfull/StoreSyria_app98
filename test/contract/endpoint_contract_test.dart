@@ -150,6 +150,8 @@ void main() {
     'subscriptionInvoiceUrl': '/subscription-invoice',
     'priceExplanationUrl': '/product-price-explanation',
     'backorderPolicyUrl': '/backorder-policy',
+    'backorderPolicyDefaultUrl': '/backorder-policy/default',
+    'backorderPolicyPromiseUrl': '/backorder-policy/products/{product}/promise',
     'priceListsUrl': '/price-lists',
     'priceListRowUrl': '/price-lists/{priceList}',
     'storeMarketsUrl': '/store-markets',
@@ -324,6 +326,8 @@ void main() {
     'subscriptionInvoiceUrl': API.subscriptionInvoiceUrl,
     'priceExplanationUrl': API.priceExplanationUrl,
     'backorderPolicyUrl': API.backorderPolicyUrl,
+    'backorderPolicyDefaultUrl': API.backorderPolicyDefaultUrl,
+    'backorderPolicyPromiseUrl': API.backorderPolicyPromiseUrl,
     'priceListsUrl': API.priceListsUrl,
     'priceListRowUrl': API.priceListRowUrl,
     'storeMarketsUrl': API.storeMarketsUrl,
@@ -1485,9 +1489,26 @@ void main() {
       // `unit_price` travels (a merchant re-prices by typing one) but the server rounds it to 2 dp and
       // its `where('store_id')` is the whole tenancy control; customer-segment targeting stays on the
       // web (no segment catalogue on the admin API), so a row created in-app is every-customer.
-      expect(expectedEndpoints.length, 136);
+      //
+      // 136 -> 138 on 2026-12-18 [INV-006 WRITE, the backorder-policy write doors]:
+      //   backorderPolicyDefaultUrl   /backorder-policy/default                      POST
+      //   backorderPolicyPromiseUrl   /backorder-policy/products/{product}/promise   POST
+      //
+      // TWO new endpoint fields for the two write doors beside the existing `backorderPolicyUrl` read.
+      // The app could read the store's backorder policy but not set the store default or promise a
+      // product's restock date. Repo A declared both routes in the SAME change
+      // (server-api-routes.json 259 -> 261: two new paths, `backorder-policy/default` and
+      // `backorder-policy/products/{product}/promise`) onto
+      // `Api\BackorderPolicyApiController::storeDefault`/`promise`, which reuse the web twin's own
+      // `Edit Products`-gated `BackorderPromises::rememberDefault`/`rememberPromise` and its store +
+      // product-ownership checks; the client invents no rule. The promise id is a PATH placeholder
+      // resolved by `.replaceFirst`, the `membership_tier_repository` idiom, so no path text is
+      // contributed at the call site. `expectedFragments` does NOT move: the store is resolved
+      // server-side (none sent) and the product id is a PATH placeholder, not a query fragment. NO
+      // money travels (a backorder is a permission and a date, not a figure).
+      expect(expectedEndpoints.length, 138);
       expect(expectedFragments.length, 20);
-      expect((published['endpoints'] as Map).length, 136);
+      expect((published['endpoints'] as Map).length, 138);
       expect((published['fragments'] as Map).length, 20);
     });
   });

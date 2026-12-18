@@ -3,16 +3,18 @@ import 'package:store_go_app/network/network.dart';
 import 'package:store_go_app/network/result.dart';
 import 'package:store_go_app/utils/base_api.dart';
 
-/// `INV-006(b)` — the backorder-policy read door, which this app had no client for at all.
+/// `INV-006(b)`/`INV-006(c)` — the backorder-policy client: a read the app had none for, and the two
+/// writes that set the store default and promise a product's restock date.
 ///
 /// -----------------------------------------------------------------------------------------------
-/// A GET THAT SENDS NO STORE ID AND NO BODY
+/// THE STORE IS ALWAYS THE PRINCIPAL'S, SO NO CLIENT EVER SENDS A STORE ID
 /// -----------------------------------------------------------------------------------------------
 ///
-/// `BackorderPolicyApiController::index` resolves the store from the signed-in principal, never from
-/// request input, so this client sends no `store_id`. It writes nothing — not a `stock_order_status`,
-/// not a settings row — so there is no body at all. `per_page` and `page` page the read and are the
-/// only inputs; the server clamps `per_page` to [1, 100] and floors `page` at 1.
+/// `BackorderPolicyApiController` resolves the store from the signed-in principal on every door,
+/// never from request input, so none of these methods sends a `store_id`. The read
+/// ({@link policy}) writes nothing and takes only `per_page`/`page` (the server clamps `per_page` to
+/// [1, 100] and floors `page` at 1); the writes ({@link setDefault}, {@link promiseDate}) carry only
+/// the one field each changes, and the product id of a promise rides the ROUTE, never the body.
 ///
 /// -----------------------------------------------------------------------------------------------
 /// `lang` IS SENT BECAUSE THE ADMIN API NEVER RUNS `SetLocate`
@@ -43,6 +45,44 @@ class BackorderPolicyRepository {
     }
 
     return NetworkHttps.getRequest(endPoint);
+  }
+
+  /// SET the store's default backorder choice — `POST api/admin/backorder-policy/default`
+  /// (`BackorderPolicyApiController::storeDefault`), the write twin of the web screen's own
+  /// `Edit Products`-gated control. [choice] is one of the server's own vocabulary
+  /// (`not_allow` | `notify_customer` | `allow`); the server refuses anything else as
+  /// `invalid_choice`. The default applies to products CREATED FROM HERE ON and touches no existing
+  /// product's permission. The store is resolved from the signed-in principal — never request input —
+  /// so no `store_id` is sent, and the door answers the SAME envelope the read does with
+  /// `outcome: saved`, so the caller adopts the authoritative state.
+  Future<Result<Map<String, dynamic>>> setDefault(String choice) {
+    // ONE TRACEABLE ENDPOINT EXPRESSION whose whole PATH is the `API.backorderPolicyDefaultUrl`
+    // constant — no path text is contributed at the call site (`lang` is a query param, not a path),
+    // which the endpoint-call-site census requires: a `/default` literal here would read as a route
+    // this repository alone knew.
+    final String endPoint = '${API.backorderPolicyDefaultUrl}${API.langUrl}${_lang()}';
+
+    return NetworkHttps.postRequest(endPoint, <String, dynamic>{'choice': choice});
+  }
+
+  /// PROMISE a restock date for one product, or clear it with an empty [date] —
+  /// `POST api/admin/backorder-policy/products/{product}/promise`
+  /// (`BackorderPolicyApiController::promise`). [productId] is the ROUTE segment, never a body key, so
+  /// a posted id cannot redirect the write; the server re-checks the product's own store and refuses a
+  /// foreign one AS foreign. [date] is `Y-m-d`; an empty string removes the promise (the screen's one
+  /// control is a date field, and clearing it is how a merchant says "I no longer know when"). A date
+  /// is information about an already-permitted sale, never a permission. No `store_id` is sent; the
+  /// door answers the read envelope with `outcome: saved`.
+  Future<Result<Map<String, dynamic>>> promiseDate(int productId, String date) {
+    // The whole PATH is the `API.backorderPolicyPromiseUrl` constant with its `{product}` placeholder
+    // resolved — the `membership_tier_repository` idiom — so the call site contributes no path text of
+    // its own (the id substitutes a placeholder INSIDE the field, it does not append a segment) and
+    // the endpoint census credits the `API.` field.
+    final String endPoint =
+        '${API.backorderPolicyPromiseUrl.replaceFirst('{product}', productId.toString())}'
+        '${API.langUrl}${_lang()}';
+
+    return NetworkHttps.postRequest(endPoint, <String, dynamic>{'available_from': date});
   }
 
   /// The language this app is rendering in, as a bare two-letter code. The server validates it and

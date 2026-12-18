@@ -33,6 +33,13 @@ class BackorderPolicyController extends GetxController {
   final RxBool isLoading = false.obs;
   final RxString errorMessage = ''.obs;
 
+  /// Write state, kept apart from [isLoading]/[errorMessage] so a save's progress and its outcome
+  /// never overwrite the read's own loading/error signals. [writeMessage] carries the server's own
+  /// sentence (the `saved` confirmation or a refusal) for a snackbar; [writeSuccess] says which.
+  final RxBool isSaving = false.obs;
+  final RxString writeMessage = ''.obs;
+  final RxBool writeSuccess = false.obs;
+
   bool get hasAnything => page.value.products.isNotEmpty;
 
   @override
@@ -82,6 +89,75 @@ class BackorderPolicyController extends GetxController {
       }
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  /// SET the store's default backorder choice. Returns true only when the server confirmed the write;
+  /// [page] then holds the state the server read back through the one authority, and [writeMessage]
+  /// carries the `saved` sentence. A refusal (HTTP 200 + `status: 0`, most often `invalid_choice`,
+  /// `not_authorised` or `no_store`) is checked at `onSuccess` because this door never sends a 401.
+  /// [fallback] is ALREADY TRANSLATED by the caller (`'...'.tr`), not a key — so every `.tr` on this
+  /// surface stays a literal at its call site, which the `.tr`-on-non-literal census pins.
+  Future<bool> setDefault(String choice, String fallback) async {
+    return _write(() => _repository.setDefault(choice), fallback);
+  }
+
+  /// PROMISE a restock date for one product, or clear it with an empty [date]. Returns true only on a
+  /// confirmed write; [page] then carries the refreshed policy. The product id rides the route, never
+  /// the body. Refusals (`date_in_past`, `date_too_far`, `invalid_date`, `product_not_in_store`,
+  /// `unknown_product`, `not_authorised`, `no_store`) arrive at `onSuccess`. [fallback] is already
+  /// translated by the caller.
+  Future<bool> promise(int productId, String date, String fallback) async {
+    return _write(() => _repository.promiseDate(productId, date), fallback);
+  }
+
+  /// The shared write flow for both doors: run the request, adopt the refreshed policy on a confirmed
+  /// write, and surface the server's sentence either way. The two doors differ only in the request
+  /// they send, so the refusal handling, the envelope adoption and the write-state signals live here.
+  Future<bool> _write(Future<Result<Map<String, dynamic>>> Function() request, String fallback) async {
+    if (isSaving.value) {
+      return false;
+    }
+    isSaving.value = true;
+    writeMessage.value = '';
+    writeSuccess.value = false;
+
+    try {
+      final result = await request();
+
+      // `fold<bool>` is pinned so the result's static type is `bool`, not the `FutureOr<bool>` the
+      // async context would otherwise widen it to inside this `try` (which the analyzer flags as an
+      // unawaited Future). The callbacks are synchronous.
+      final bool outcome = result.fold<bool>(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            writeSuccess.value = false;
+            writeMessage.value = apiMessage(data, fallback: fallback);
+            return false;
+          }
+
+          // The write door answers the read envelope, so adopt it — the screen then shows the state
+          // the gate will enforce, read back through the one authority, not what was posted.
+          page.value = BackorderPolicyPage.fromData(jsonMap(apiValueAt(data, ['data'])));
+          writeSuccess.value = true;
+          writeMessage.value = apiMessage(data, fallback: fallback);
+          return true;
+        },
+        onFailure: (reason, message, validationErrors) {
+          AppLog.d('❌ writeBackorderPolicy onFailure: $reason $message');
+          writeSuccess.value = false;
+          writeMessage.value = failureMessage(reason, message, fallback);
+          return false;
+        },
+      );
+      return outcome;
+    } catch (e) {
+      AppLog.d('❌ writeBackorderPolicy Error: $e');
+      writeSuccess.value = false;
+      writeMessage.value = fallback;
+      return false;
+    } finally {
+      isSaving.value = false;
     }
   }
 }

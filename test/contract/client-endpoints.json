@@ -80,6 +80,8 @@
     "paymentTypesUrl": "/getActivePaymentMethods",
     "priceExplanationUrl": "/product-price-explanation",
     "backorderPolicyUrl": "/backorder-policy",
+    "backorderPolicyDefaultUrl": "/backorder-policy/default",
+    "backorderPolicyPromiseUrl": "/backorder-policy/products/{product}/promise",
     "priceListsUrl": "/price-lists",
     "priceListRowUrl": "/price-lists/{priceList}",
     "storeMarketsUrl": "/store-markets",
