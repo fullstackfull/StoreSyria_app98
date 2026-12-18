@@ -12,6 +12,7 @@ import 'package:store_go_app/view/screen/marketing_screen/recovery_queue_screen.
 import 'package:store_go_app/view/screen/product_screen/backorder_policy_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/price_list_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/store_market_screen.dart';
+import 'package:store_go_app/view/screen/order_screen/sales_channel_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/shipping_zone_screen.dart';
 import 'package:store_go_app/view/screen/stock_screen/inventory_screen.dart';
 import 'package:store_go_app/view/screen/plans/subscription_invoices_screen.dart';
@@ -224,6 +225,27 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'store_markets_subtitle'.tr,
                         function: () {
                           Get.to(() => const StoreMarketScreen());
+                        },
+                      ),
+
+                    // `CHAN-001` — the sales channels, offered on the SAME `Manage Products` name as
+                    // the catalogue tiles above and for the same reason: the web twin's
+                    // `MerchantChannelAccess` gates operator-first, then the tenant owner, then
+                    // `Manage Products`, so the practical reachable principal is the tenant owner, who
+                    // holds the seeded plural the app reports. `mayOffer` shows the tile to the merchant
+                    // who can open the door; a non-owner staffer who slips through sees the server's own
+                    // `not_authorised`. The server is the control; this is the courtesy. The screen is
+                    // READ ONLY — every channel write stays on the web panel behind
+                    // `OperatorCatalogueWrite`.
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.manageProducts))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.productIcn,
+                        title: 'sales_channels_title'.tr,
+                        subtitle: 'sales_channels_subtitle'.tr,
+                        function: () {
+                          Get.to(() => const SalesChannelScreen());
                         },
                       ),
 

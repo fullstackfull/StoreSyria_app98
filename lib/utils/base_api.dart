@@ -704,4 +704,11 @@ class API {
   // of days and a policy. NEVER a 401: every refusal is HTTP 200 with `status: 0` and a
   // `data.outcome`.
   static String returnPolicyUrl = '/return-policy';
+
+  // `CHAN-001` — the sales-channel list, READ ONLY. The web panel
+  // (`MerchantChannelController::index`) renders channels, their sync state and the import ledger;
+  // every write stays there behind `OperatorCatalogueWrite`. READ-ONLY, store from the principal so
+  // no `store_id` is sent. NO money travels — a channel is a code, switches, an authority and a sync
+  // tally. NEVER a 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
+  static String salesChannelsUrl = '/sales-channels';
 }

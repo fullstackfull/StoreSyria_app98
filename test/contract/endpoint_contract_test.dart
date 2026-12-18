@@ -157,6 +157,7 @@ void main() {
     'loyaltyProgrammeUrl': '/loyalty-programme',
     'orderFollowUpUrl': '/order-follow-up',
     'returnPolicyUrl': '/return-policy',
+    'salesChannelsUrl': '/sales-channels',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -322,6 +323,7 @@ void main() {
     'loyaltyProgrammeUrl': API.loyaltyProgrammeUrl,
     'orderFollowUpUrl': API.orderFollowUpUrl,
     'returnPolicyUrl': API.returnPolicyUrl,
+    'salesChannelsUrl': API.salesChannelsUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1357,9 +1359,30 @@ void main() {
       // echoed `store_id`/`locale`, the `max_price` constant and the never-401 refusal (no_store /
       // not_authorised) -- and the NO-MONEY guarantee and the STORE-UNAWARE permission gate (faithful
       // parity with the web twin's own gate) are pinned in repo A's Ret02ReturnPolicyApiContractTest.
-      expect(expectedEndpoints.length, 128);
+      //
+      // 128 -> 129 on 2026-12-18 [CHAN-001, the sales-channels READ door]:
+      //   salesChannelsUrl   /sales-channels   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/sales-channels` in the SAME change (server-api-routes.json 251 -> 252), so both
+      // manifests move together. The web `MerchantChannelController::index` screen WRITES channels
+      // (register, the switches, the rules, the imports) behind `OperatorCatalogueWrite`; this door
+      // only READS them, onto the SAME channel services through `MerchantChannelAccess`, so the app
+      // shows exactly what the web panel shows; reached from the Settings hub on `Manage Products`.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR -- only `lang` rides
+      // the query and `expectedFragments` does not move. The envelope -- a `channels` list whose rows
+      // each carry id/code/name/is_enabled/is_ready/catalogue_authority/default_publication/rule_count
+      // and a `sync` tally {synced,failed,refused}, an `imports` list projected to
+      // channel_code/channel_store_id/external_order_id/first_seen_at/last_seen_at, the server's
+      // `authorities`/`publication_states`/`sync_states` vocabularies, `available`/`sync_available`,
+      // plus the echoed `store_id`/`locale`, the `max_price` constant and the never-401 refusal
+      // (no_store / not_authorised) -- and the NO-MONEY guarantee and the STORE-UNAWARE permission gate
+      // (faithful parity with the web twin's own `MerchantChannelAccess` gate) are pinned in repo A's
+      // Chan001SalesChannelApiContractTest.
+      expect(expectedEndpoints.length, 129);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 128);
+      expect((published['endpoints'] as Map).length, 129);
       expect((published['fragments'] as Map).length, 19);
     });
   });

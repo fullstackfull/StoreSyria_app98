@@ -187,6 +187,17 @@ const Map<String, ScreenKind> kScreenKinds = {
   // READ ONLY; no money travels (a reason is a fact about the order's status columns).
   'order_screen/order_follow_up_screen.dart': ScreenKind.collection,
 
+  // `CHAN-001`'s sales channels (2026-12-18). A collection: every channel the store registered,
+  // whether each is in step or failing, and the orders imported. It owes all three states, and the
+  // empty state carries TWO sentences for two different facts -- the read succeeded but no channel
+  // is connected (`available` true) vs the channel tables are not installed on this store
+  // (`available` false) -- which is why a collection and not a form. Its admin-API read door
+  // `sales-channels` is the web `MerchantChannelController::index` screen's READ twin onto the SAME
+  // channel services through `MerchantChannelAccess`; reached from the Settings hub on the
+  // `Manage Products` name, it sends no store id, writes nothing (every channel write stays on the
+  // web panel behind `OperatorCatalogueWrite`), and carries NO money.
+  'order_screen/sales_channel_screen.dart': ScreenKind.collection,
+
   // `MKT-005`/`GAP-191`'s membership tiers (2026-12-13). A collection: the store's customer
   // segments, each with what its tier shows a shopper. With no segments it IS the blank page this
   // census is about -- and the three states mean three different things here, which is why it owes
@@ -580,7 +591,13 @@ void main() {
         // admin-API read door `return-policy` is the web Refund-tab panel's READ twin onto the SAME
         // `ReturnWindowPolicy` authority; reached from the returns worklist's app bar, it sends no
         // store id, writes nothing, and carries NO money (a window is a number of days and a policy).
-        57,
+        // 57 -> 58 on 2026-12-18: `CHAN-001`'s sales-channels screen (a collection: loading, an empty
+        // state carrying two sentences -- no channel connected vs the channel tables not installed --
+        // and an error-with-retry on an unreadable/refused read). Its admin-API read door
+        // `sales-channels` is the web `MerchantChannelController::index` screen's READ twin onto the
+        // SAME channel services through `MerchantChannelAccess`; reached from the Settings hub on the
+        // `Manage Products` name, it sends no store id, writes nothing, and carries NO money.
+        58,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );
