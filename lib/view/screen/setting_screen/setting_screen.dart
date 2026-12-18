@@ -11,6 +11,7 @@ import 'package:store_go_app/view/screen/marketing_screen/recovery_queue_screen.
 import 'package:store_go_app/view/screen/product_screen/backorder_policy_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/price_list_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/store_market_screen.dart';
+import 'package:store_go_app/view/screen/product_screen/shipping_zone_screen.dart';
 import 'package:store_go_app/view/screen/stock_screen/inventory_screen.dart';
 import 'package:store_go_app/view/screen/plans/subscription_invoices_screen.dart';
 import 'package:store_go_app/view/screen/setting_screen/store_setting_screen.dart';
@@ -94,6 +95,25 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'manage_shipping'.tr,
                         function: () {
                           Get.toNamed(AppRoutes.shipping);
+                        },
+                      ),
+
+                    // `SHIP-ZONES(a)` — the store's shipping ZONES, read-only, offered on the SAME
+                    // seeded `Manage Shipping Zone` name the web zones screen and the admin-API door
+                    // gate on (operator first, then the tenant owner, then the name). Distinct from
+                    // the shipping tile above (the per-address `shipping` resource). `mayOffer`: a
+                    // client shipped ahead of its backend receives no permission list, and gating
+                    // strictly would hide the zones from merchants against a server that does not gate
+                    // them. The server is the control; this is the courtesy.
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.manageShippingZone))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.shippingIcn,
+                        title: 'shipping_zones_title'.tr,
+                        subtitle: 'shipping_zones_subtitle'.tr,
+                        function: () {
+                          Get.to(() => const ShippingZoneScreen());
                         },
                       ),
 

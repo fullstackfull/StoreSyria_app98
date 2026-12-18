@@ -670,4 +670,5 @@ class API {
   static String priceListsUrl = '/price-lists';
   static String storeMarketsUrl = '/store-markets';
   static String inventoryUrl = '/inventory';
+  static String shippingZonesUrl = '/shipping-zones';
 }

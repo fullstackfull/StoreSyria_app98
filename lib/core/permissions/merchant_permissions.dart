@@ -193,6 +193,14 @@ class Permissions {
   static const String manageStoreAnalytics = 'Manage Store Analytics';
   static const String manageStoreSetting = 'Manage Store Setting';
   static const String manageShipping = 'Manage Shipping';
+
+  /// The shipping-zones permission, spelled exactly as `Utility::addNewData()` seeds it into the
+  /// merchant `admin` role. Distinct from [manageShipping], which is the navigation-GROUP permission;
+  /// this is the handler-level one `ShippingZoneController` and the admin-API read door gate on. The
+  /// server is the control, operator first, with the tenant-owner limb admitting an owner whose role
+  /// predates the name; this name only decides whether the phone OFFERS the shipping-zones screen.
+  static const String manageShippingZone = 'Manage Shipping Zone';
+
   static const String manageTax = 'Manage Tax';
   static const String manageDeliveryboy = 'Manage Deliveryboy';
 

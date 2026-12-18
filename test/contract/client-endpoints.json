@@ -83,6 +83,7 @@
     "priceListsUrl": "/price-lists",
     "storeMarketsUrl": "/store-markets",
     "inventoryUrl": "/inventory",
+    "shippingZonesUrl": "/shipping-zones",
     "productBrandListUrl": "/productbrandlist",
     "productLabelListUrl": "/productlabellist",
     "productListUrl": "/productlist",

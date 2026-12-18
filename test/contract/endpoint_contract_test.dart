@@ -152,6 +152,7 @@ void main() {
     'priceListsUrl': '/price-lists',
     'storeMarketsUrl': '/store-markets',
     'inventoryUrl': '/inventory',
+    'shippingZonesUrl': '/shipping-zones',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -312,6 +313,7 @@ void main() {
     'priceListsUrl': API.priceListsUrl,
     'storeMarketsUrl': API.storeMarketsUrl,
     'inventoryUrl': API.inventoryUrl,
+    'shippingZonesUrl': API.shippingZonesUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1258,9 +1260,26 @@ void main() {
       // `max_price` constant and the never-401 refusal -- plus the INV-009 clamp (a negative recorded
       // reads as zero available) and the no-steering guarantee (no store id is sent) are pinned in
       // repo A's InventoryApiContractTest. It REUSES StockHoldLine, not a second line parser.
-      expect(expectedEndpoints.length, 123);
+      //
+      // 123 -> 124 on 2026-12-18 [SHIP-ZONES(a), the shipping-zones READ door]:
+      //   shippingZonesUrl   /shipping-zones   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/shipping-zones` in the SAME change (server-api-routes.json 246 -> 247), so
+      // both manifests move together. The web panel has shown the shipping-zones screen since the
+      // platform shipped; a merchant holding only this app could not see which regions their store
+      // ships to or which methods each region offers.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. `per_page`, `page`
+      // and `lang` all ride the query, built inline in the repository, so `expectedFragments` does not
+      // move. The envelope -- `zones` each carrying `zone_name`, the region (country/state names) and
+      // the `method_names` list + `method_count`, plus the page window and the `max_price` constant --
+      // and the NO-MONEY guarantee (a zone is a name, a region and a list of method names; no
+      // `shipping_methods.cost` is ever read, asserted by the absence of any `cost` key in the body)
+      // are pinned in repo A's ShippingZoneApiContractTest.
+      expect(expectedEndpoints.length, 124);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 123);
+      expect((published['endpoints'] as Map).length, 124);
       expect((published['fragments'] as Map).length, 19);
     });
   });

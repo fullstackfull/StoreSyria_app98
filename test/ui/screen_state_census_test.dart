@@ -219,6 +219,10 @@ const Map<String, ScreenKind> kScreenKinds = {
   // readable empty state (the store has no markets) and an error-with-retry on an
   // unreadable/refused read.
   'product_screen/store_market_screen.dart': ScreenKind.collection,
+  // SHIP-ZONES(a). The shipping-zones screen: a collection of the store's shipping zones — loading,
+  // a readable empty state (no zones configured) and an error-with-retry on an unreadable/refused
+  // read. Read only and NO money: a zone is a name, a region and a list of method NAMES.
+  'product_screen/shipping_zone_screen.dart': ScreenKind.collection,
 
   'order_screen/order_detail_screen.dart': ScreenKind.collection,
 
@@ -515,7 +519,12 @@ void main() {
         // and shares the one figure engine the stock-holds screen reads, so the three surfaces
         // cannot disagree; it writes no stock column and sends no store id, so the caller cannot
         // name or steer a store.
-        52,
+        // 52 -> 53 on 2026-12-18: `SHIP-ZONES(a)`'s shipping-zones screen (a collection: loading, a
+        // readable-but-empty "no zones configured" state, and an error-with-retry on an unreadable or
+        // refused read). Its admin-API read door `shipping-zones` is the web zones screen's twin; it
+        // carries NO money (a zone is a name, a region and a list of method names; the only figure is
+        // the method count) and sends no store/zone id, so the caller cannot name or steer anything.
+        53,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );
