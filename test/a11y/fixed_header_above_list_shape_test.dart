@@ -348,13 +348,21 @@ void main() {
   /// `sourceWithoutComments` keeps string CONTENTS, so a literal `'['` or `')'` would unbalance
   /// it. `codeOnly` blanks comments and string literals both and preserves line numbers.
   group("the shape's population", () {
-    /// A `Column` whose `children:` is NOT a literal list cannot be read this way. FOUR exist in
+    /// A `Column` whose `children:` is NOT a literal list cannot be read this way. FIVE exist in
     /// `lib/view/`, and each was read once: two are `List.generate` over a rate or currency list
     /// inside a decorated card (`exchange_currency_widget`, `lang_widget`), and two are a
     /// `children: children` list built in a loop -- `my_plan_widget`'s inside a `Container`, and
     /// `announcement_screen`'s inside a `SingleChildScrollView` with `mainAxisSize.min`. None can
     /// hold a flexible child: `List.generate` returns `Padding`s, and the two loops append only
     /// rows and spacers.
+    ///
+    /// **5 SINCE 2026-12-18**: `backorder_policy_screen.dart` (`INV-006(b)`) arrived in the scan --
+    /// its default-choice `RadioGroup` builds `children: widget.choices.map(...).toList()`, a
+    /// `.map().toList()` over a FIXED, bounded `List<String>` of policy choices. Read once and it
+    /// CANNOT hold a flexible child: every element is a `RadioListTile`, the `Column` carries
+    /// `mainAxisSize: MainAxisSize.min`, there is no `Expanded` in the map body, and the whole
+    /// `RadioGroup` sits inside an `AlertDialog` `content:` whose height the keyboard does not
+    /// squeeze. So it is the harmless half of this shape, declared rather than driven.
     ///
     /// They are a DECLARED SET rather than ignored, because a loop that one day appends an
     /// `Expanded` is this shape and is invisible to the scan below. The eight other non-literal
@@ -366,6 +374,7 @@ void main() {
       'lib/view/new_widgets/lang_widget.dart',
       'lib/view/new_widgets/my_plan_widget.dart',
       'lib/view/screen/announcement_screen/announcement_screen.dart',
+      'lib/view/screen/product_screen/backorder_policy_screen.dart',
     };
 
     /// The balanced `( ... )` beginning at [open].
