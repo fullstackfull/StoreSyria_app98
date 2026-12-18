@@ -208,6 +208,10 @@ const Map<String, ScreenKind> kScreenKinds = {
   'product_screen/price_explanation_screen.dart': ScreenKind.collection,
   'product_screen/backorder_policy_screen.dart': ScreenKind.collection,
   'product_screen/price_list_screen.dart': ScreenKind.collection,
+  // PRICE-002(c). The store-markets screen: a collection of the store's markets — loading, a
+  // readable empty state (the store has no markets) and an error-with-retry on an
+  // unreadable/refused read.
+  'product_screen/store_market_screen.dart': ScreenKind.collection,
 
   'order_screen/order_detail_screen.dart': ScreenKind.collection,
 
@@ -493,7 +497,12 @@ void main() {
         // unreadable read). Its admin-API read door `price-lists` is the web price-list screen's twin;
         // a `unit_price` shows (a merchant must see their price) but the screen writes and re-prices
         // nothing, and it sends no store/market/segment id so the caller cannot steer the pricing.
-        50,
+        // 50 -> 51 on 2026-12-18: `PRICE-002`(c)'s store-markets screen (a collection: loading, a
+        // readable-but-empty "no markets configured" state, and an error-with-retry on an unreadable
+        // read). Its admin-API read door `store-markets` is the web markets screen's twin; it carries
+        // NO money (a market is a name, a handle and two flags; the only number is a price-row count)
+        // and sends no `market_id`, so the caller cannot name or steer a market.
+        51,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

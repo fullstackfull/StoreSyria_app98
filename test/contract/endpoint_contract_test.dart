@@ -150,6 +150,7 @@ void main() {
     'priceExplanationUrl': '/product-price-explanation',
     'backorderPolicyUrl': '/backorder-policy',
     'priceListsUrl': '/price-lists',
+    'storeMarketsUrl': '/store-markets',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -308,6 +309,7 @@ void main() {
     'priceExplanationUrl': API.priceExplanationUrl,
     'backorderPolicyUrl': API.backorderPolicyUrl,
     'priceListsUrl': API.priceListsUrl,
+    'storeMarketsUrl': API.storeMarketsUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -1217,9 +1219,27 @@ void main() {
       // move. The envelope -- `rows` with their eleven keys, the page window, the trimmed `unit_price`
       // string, the `max_price` constant and the never-401 refusal -- plus the no-steering guarantee
       // (no store/market/segment id is sent) are pinned in repo A's PriceListApiContractTest.
-      expect(expectedEndpoints.length, 121);
+      //
+      // 121 -> 122 on 2026-12-18 [PRICE-002(c), the store-markets READ door]:
+      //   storeMarketsUrl   /store-markets   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/store-markets` in the SAME change (server-api-routes.json 244 -> 245), so both
+      // manifests move together here, unlike the two steps above where only the client half moved.
+      // The web panel has shown the markets screen since PRICE-002; a merchant holding only this app
+      // could not see the regions their price lists target. So repo A's flutter-endpoints.json moves
+      // (122 -> 123) alongside the server manifest -- the pair of counts says this was a brand-new
+      // door, not a client catching up to an existing one.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. `per_page`, `page`
+      // and `lang` all ride the query, built inline in the repository, so `expectedFragments` does not
+      // move. The envelope -- `markets` with their six keys, `default_market_id`, the page window, the
+      // `max_price` constant and the never-401 refusal -- plus the NO-MONEY guarantee (a market is a
+      // name, a handle and two flags; the only number is a price-row count) and the no-naming
+      // guarantee (no `market_id` is sent) are pinned in repo A's StoreMarketApiContractTest.
+      expect(expectedEndpoints.length, 122);
       expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 121);
+      expect((published['endpoints'] as Map).length, 122);
       expect((published['fragments'] as Map).length, 19);
     });
   });

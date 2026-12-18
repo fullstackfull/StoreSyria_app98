@@ -668,4 +668,5 @@ class API {
   // priced in. A `unit_price` travels (a merchant must see their price) but this door writes nothing
   // and re-prices nothing. NEVER A 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
   static String priceListsUrl = '/price-lists';
+  static String storeMarketsUrl = '/store-markets';
 }
