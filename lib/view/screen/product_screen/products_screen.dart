@@ -834,7 +834,16 @@ class _ProductsScreenState extends State<ProductsScreen> with AutomaticKeepAlive
                         // Header
                         SliverToBoxAdapter(
                           child: Padding(
-                            padding: EdgeInsets.only(bottom: 15.h),
+                            // GAP-1080: same flush-heading defect as the orders screen — the
+                            // products list's own heading sat at x=0 with its first glyph clipped,
+                            // because `sectionHeaderWithFilterWidget` carries no horizontal inset
+                            // and `allProductsListItemWidget` supplies its own x=20.w gutter. Match
+                            // it at the call site (not the shared widget) so no caller doubles.
+                            padding: EdgeInsets.only(
+                              left: 20.w,
+                              right: 20.w,
+                              bottom: 15.h,
+                            ),
                             child: sectionHeaderWithFilterWidget(
                               isFilter: false,
                               num: productController.listMode.value == ProductListMode.search
