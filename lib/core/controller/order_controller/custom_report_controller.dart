@@ -91,6 +91,31 @@ class CustomReportController extends GetxController {
     }
   }
 
+  /// RUN the definition named [name] and return its result. A refusal (status 0) comes back as a
+  /// [CustomReportResult] with `readable == false` and the server's sentence in `error`.
+  Future<CustomReportResult> runReport(String name) async {
+    try {
+      final result = await _repository.run(name);
+
+      final CustomReportResult out = result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            return CustomReportResult.failed(apiMessage(data, fallback: 'custom_reports_run_failed'.tr));
+          }
+          return CustomReportResult.fromData(jsonMap(apiValueAt(data, ['data'])));
+        },
+        onFailure: (reason, message, validationErrors) {
+          AppLog.d('❌ custom report run: $reason $message');
+          return CustomReportResult.failed(failureMessage(reason, message, 'custom_reports_run_failed'.tr));
+        },
+      );
+      return out;
+    } catch (e) {
+      AppLog.d('❌ custom report run threw: $e');
+      return CustomReportResult.failed('custom_reports_run_failed'.tr);
+    }
+  }
+
   /// DELETE the definition named [name]. Returns the outcome; on success the caller reloads the list.
   Future<CustomReportWriteResult> remove(String name) async {
     isSaving.value = true;

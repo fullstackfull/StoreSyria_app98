@@ -172,6 +172,7 @@ void main() {
     'salesChannelsUrl': '/sales-channels',
     'merchantAnalyticsUrl': '/merchant-analytics',
     'analyticsCustomReportsUrl': '/analytics-custom-reports',
+    'analyticsCustomReportRunUrl': '/analytics-custom-report-run',
     'taxRatesUrl': '/tax-rates',
     'addTaxMethodUrl': '/addtaxmethod',
     'updateTaxMethodUrl': '/updatetaxmethod',
@@ -358,6 +359,7 @@ void main() {
     'salesChannelsUrl': API.salesChannelsUrl,
     'merchantAnalyticsUrl': API.merchantAnalyticsUrl,
     'analyticsCustomReportsUrl': API.analyticsCustomReportsUrl,
+    'analyticsCustomReportRunUrl': API.analyticsCustomReportRunUrl,
     'taxRatesUrl': API.taxRatesUrl,
     'addTaxMethodUrl': API.addTaxMethodUrl,
     'updateTaxMethodUrl': API.updateTaxMethodUrl,
@@ -1617,9 +1619,19 @@ void main() {
       // existing/non-parameterised fragments. A definition is METADATA — one grouping, one-to-five
       // measures, an optional order-state filter and a name — so NO figure is computed and NO money or
       // PII travels; the figures a definition produces stay on the web dashboard.
-      expect(expectedEndpoints.length, 147);
+      //
+      // 147 -> 148 endpoints on 2026-12-19 [ANA-003 run door]:
+      //   analyticsCustomReportRunUrl   /analytics-custom-report-run   GET
+      //
+      // The COMPLETION of the ANA-003 journey: run a saved definition and get its result table.
+      // Repo A declared the server route in the SAME change (server-api-routes.json 269 -> 270). THE
+      // ONE door of this family that carries money — a report result with its figures removed
+      // explains nothing — and it carries it as a SERVER-COMPOSED STRING, never a float; counts as
+      // integers. `expectedFragments` does NOT move: the store comes from the principal, and `lang`,
+      // `report` and the opt-in `ss_period` all ride the query as existing/non-parameterised fragments.
+      expect(expectedEndpoints.length, 148);
       expect(expectedFragments.length, 21);
-      expect((published['endpoints'] as Map).length, 147);
+      expect((published['endpoints'] as Map).length, 148);
       expect((published['fragments'] as Map).length, 21);
     });
   });

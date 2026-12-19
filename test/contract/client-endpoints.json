@@ -102,6 +102,7 @@
     "salesChannelsUrl": "/sales-channels",
     "merchantAnalyticsUrl": "/merchant-analytics",
     "analyticsCustomReportsUrl": "/analytics-custom-reports",
+    "analyticsCustomReportRunUrl": "/analytics-custom-report-run",
     "taxRatesUrl": "/tax-rates",
     "addTaxMethodUrl": "/addtaxmethod",
     "updateTaxMethodUrl": "/updatetaxmethod",

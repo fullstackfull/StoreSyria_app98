@@ -45,5 +45,17 @@ class CustomReportRepository {
     return NetworkHttps.deleteRequest(endPoint);
   }
 
+  /// RUN a saved definition by name over the default window. The name is URL-encoded onto the query;
+  /// the server resolves it inside the principal's own store and computes the result. Money comes
+  /// back as composed strings and counts as integers.
+  Future<Result<Map<String, dynamic>>> run(String name) {
+    final String encoded = Uri.encodeQueryComponent(name);
+    final String endPoint =
+        '${API.analyticsCustomReportRunUrl}${API.storeIdUrl}${Prefs.getStoreID()}'
+        '&lang=${_lang()}&report=$encoded';
+
+    return NetworkHttps.getRequest(endPoint);
+  }
+
   String _lang() => Get.locale?.languageCode ?? 'en';
 }

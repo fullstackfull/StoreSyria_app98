@@ -170,45 +170,74 @@ class _CustomReportScreenState extends State<CustomReportScreen> {
     final String filter =
         d.orderState == null ? 'custom_reports_filter_any'.tr : (stateLabels[d.orderState] ?? '');
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? DarkThemeColor.cCardBackground : Colors.white,
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(color: isDark ? DarkThemeColor.cBorder : AppColor.cBorder),
-      ),
-      padding: EdgeInsets.all(12.r),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(
-                child: Text(d.name, style: pSemiBold14.copyWith(color: primaryText)),
-              ),
-              SizedBox(width: 8.w),
-              InkWell(
-                key: Key('custom-report-delete-${d.name}'),
-                onTap: () => _confirmDelete(d.name),
-                borderRadius: BorderRadius.circular(6.r),
-                child: Padding(
-                  padding: EdgeInsets.all(4.r),
-                  child: Semantics(
-                    button: true,
-                    label: 'custom_reports_delete'.tr,
-                    child: Icon(Icons.delete_outline, size: 20.r, color: AppColor.cRed),
+    return InkWell(
+      key: Key('custom-report-open-${d.name}'),
+      onTap: () => _openResults(d.name),
+      borderRadius: BorderRadius.circular(10.r),
+      child: Container(
+        decoration: BoxDecoration(
+          color: isDark ? DarkThemeColor.cCardBackground : Colors.white,
+          borderRadius: BorderRadius.circular(10.r),
+          border: Border.all(color: isDark ? DarkThemeColor.cBorder : AppColor.cBorder),
+        ),
+        padding: EdgeInsets.all(12.r),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: Text(d.name, style: pSemiBold14.copyWith(color: primaryText)),
+                ),
+                SizedBox(width: 8.w),
+                InkWell(
+                  key: Key('custom-report-delete-${d.name}'),
+                  onTap: () => _confirmDelete(d.name),
+                  borderRadius: BorderRadius.circular(6.r),
+                  child: Padding(
+                    padding: EdgeInsets.all(4.r),
+                    child: Semantics(
+                      button: true,
+                      label: 'custom_reports_delete'.tr,
+                      child: Icon(Icons.delete_outline, size: 20.r, color: AppColor.cRed),
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          SizedBox(height: 6.h),
-          _line('custom_reports_rows_label'.tr, grouping, subtle, primaryText),
-          SizedBox(height: 4.h),
-          _line('custom_reports_columns_label'.tr, columns, subtle, primaryText),
-          SizedBox(height: 4.h),
-          _line('custom_reports_filter_label'.tr, filter, subtle, primaryText),
-        ],
+              ],
+            ),
+            SizedBox(height: 6.h),
+            _line('custom_reports_rows_label'.tr, grouping, subtle, primaryText),
+            SizedBox(height: 4.h),
+            _line('custom_reports_columns_label'.tr, columns, subtle, primaryText),
+            SizedBox(height: 4.h),
+            _line('custom_reports_filter_label'.tr, filter, subtle, primaryText),
+            SizedBox(height: 6.h),
+            Row(
+              children: <Widget>[
+                Icon(Icons.bar_chart, size: 14.r, color: subtle),
+                SizedBox(width: 4.w),
+                Text('custom_reports_tap_to_run'.tr, style: pRegular12.copyWith(color: subtle)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openResults(String name) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? DarkThemeColor.cCardBackground : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
+      ),
+      builder: (BuildContext ctx) => _CustomReportResultSheet(
+        reportName: name,
+        run: () => controller.runReport(name),
       ),
     );
   }
@@ -528,5 +557,173 @@ class _CustomReportBuildSheetState extends State<_CustomReportBuildSheet> {
         _errorMessage = result.message.isEmpty ? 'custom_reports_failed'.tr : result.message;
       }
     });
+  }
+}
+
+/// THE RESULT SHEET — runs a saved definition and shows its table. Money cells arrive as composed
+/// strings and counts as integers, both ready to print; a partial bucket is flagged; the totals row
+/// carries each column's own meaning, and the server's caveats and notes are listed below, already
+/// worded for the merchant. Read-only.
+class _CustomReportResultSheet extends StatefulWidget {
+  const _CustomReportResultSheet({required this.reportName, required this.run});
+
+  final String reportName;
+  final Future<CustomReportResult> Function() run;
+
+  @override
+  State<_CustomReportResultSheet> createState() => _CustomReportResultSheetState();
+}
+
+class _CustomReportResultSheetState extends State<_CustomReportResultSheet> {
+  bool _loading = true;
+  CustomReportResult? _result;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final CustomReportResult r = await widget.run();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _result = r;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color primaryText = isDark ? DarkThemeColor.cText : AppColor.cText;
+    final Color subtle = primaryText.withValues(alpha: 0.6);
+
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 16.w,
+        right: 16.w,
+        top: 16.h,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 16.h,
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .85),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Semantics(
+                header: true,
+                child: Text(widget.reportName, style: pSemiBold18.copyWith(color: primaryText)),
+              ),
+              SizedBox(height: 14.h),
+              if (_loading)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40.h),
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppColor.themeNavyBlueColor),
+                  ),
+                )
+              else if (_result == null || !_result!.readable)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24.h),
+                  child: Text(
+                    (_result?.error.isNotEmpty ?? false) ? _result!.error : 'custom_reports_run_failed'.tr,
+                    style: pRegular14.copyWith(color: AppColor.cRed),
+                  ),
+                )
+              else
+                ..._body(_result!, isDark, primaryText, subtle),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _body(CustomReportResult r, bool isDark, Color primaryText, Color subtle) {
+    if (r.columns.isEmpty || r.rows.isEmpty) {
+      return <Widget>[
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 24.h),
+          child: Text('custom_reports_run_empty'.tr, style: pRegular14.copyWith(color: subtle)),
+        ),
+      ];
+    }
+
+    return <Widget>[
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DataTable(
+          columnSpacing: 20.w,
+          headingTextStyle: pSemiBold12.copyWith(color: primaryText),
+          dataTextStyle: pRegular12.copyWith(color: primaryText),
+          columns: <DataColumn>[
+            const DataColumn(label: Text('')),
+            ...r.columns.map((c) => DataColumn(
+                  label: Text(c.isMoney && r.currency.isNotEmpty ? '${c.label} (${r.currency})' : c.label),
+                  numeric: true,
+                )),
+          ],
+          rows: <DataRow>[
+            ...r.rows.map((row) => DataRow(cells: <DataCell>[
+                  DataCell(Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(row.label),
+                      if (row.partial) ...<Widget>[
+                        SizedBox(width: 4.w),
+                        Icon(Icons.timelapse, size: 12.r, color: subtle),
+                      ],
+                    ],
+                  )),
+                  ...r.columns.map((c) => DataCell(Text(row.display(c.key)))),
+                ])),
+            DataRow(
+              color: WidgetStateProperty.all(
+                (isDark ? DarkThemeColor.cPrimary : AppColor.themeNavyBlueColor).withValues(alpha: 0.08),
+              ),
+              cells: <DataCell>[
+                DataCell(Text('custom_reports_total'.tr, style: pSemiBold12.copyWith(color: primaryText))),
+                ...r.columns.map((c) => DataCell(
+                      Text(r.totalDisplay(c.key), style: pSemiBold12.copyWith(color: primaryText)),
+                    )),
+              ],
+            ),
+          ],
+        ),
+      ),
+      if (r.rows.any((row) => row.partial)) ...<Widget>[
+        SizedBox(height: 8.h),
+        Row(
+          children: <Widget>[
+            Icon(Icons.timelapse, size: 12.r, color: subtle),
+            SizedBox(width: 4.w),
+            Expanded(child: Text('custom_reports_partial_note'.tr, style: pRegular12.copyWith(color: subtle))),
+          ],
+        ),
+      ],
+      SizedBox(height: 14.h),
+      // The server's own disclosures, already worded for the merchant.
+      ...r.caveats.map((s) => _note(s, subtle)),
+      ...r.notes.map((s) => _note(s, subtle)),
+      if (r.populationNote.isNotEmpty) _note(r.populationNote, subtle),
+    ];
+  }
+
+  Widget _note(String text, Color subtle) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 6.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('•  ', style: pRegular12.copyWith(color: subtle)),
+          Expanded(child: Text(text, style: pRegular12.copyWith(color: subtle))),
+        ],
+      ),
+    );
   }
 }

@@ -209,6 +209,160 @@ class CustomReportWriteResult {
   );
 }
 
+/// A column of a run result: the measure key, its label, whether it is money, and the sentence that
+/// says what its foot MEANS (not always "the column added up").
+class CustomReportColumn {
+  final String key;
+  final String label;
+  final bool isMoney;
+  final String totalMeaning;
+
+  const CustomReportColumn({
+    required this.key,
+    required this.label,
+    required this.isMoney,
+    required this.totalMeaning,
+  });
+
+  factory CustomReportColumn.fromJson(Map<String, dynamic> json) {
+    return CustomReportColumn(
+      key: (json['key'] ?? '').toString(),
+      label: (json['label'] ?? '').toString(),
+      isMoney: json['is_money'] == true,
+      totalMeaning: (json['total_meaning'] ?? '').toString(),
+    );
+  }
+}
+
+/// One row of a run result. `values` maps a measure key to its DISPLAY value — a composed string for
+/// a money measure, an integer for a count, null for "could not be read". `partial` flags a bucket
+/// (a part-month at either end of the window) that is only partly inside the period.
+class CustomReportRow {
+  final String key;
+  final String label;
+  final bool partial;
+  final Map<String, dynamic> values;
+
+  const CustomReportRow({
+    required this.key,
+    required this.label,
+    required this.partial,
+    required this.values,
+  });
+
+  factory CustomReportRow.fromJson(Map<String, dynamic> json) {
+    final v = json['values'];
+    return CustomReportRow(
+      key: (json['key'] ?? '').toString(),
+      label: (json['label'] ?? '').toString(),
+      partial: json['partial'] == true,
+      values: v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{},
+    );
+  }
+
+  /// The display text for a measure — money strings and counts arrive ready to show; a null reads
+  /// as a dash so a merchant is never shown a confident zero for a figure that could not be read.
+  String display(String measureKey) {
+    final raw = values[measureKey];
+    if (raw == null) {
+      return '—';
+    }
+    return raw.toString();
+  }
+}
+
+/// The whole run payload: the definition echoed, the columns, the rows, the totals, the currency,
+/// and the caveats/notes already worded for the merchant by the server.
+class CustomReportResult {
+  final CustomReportDefinition report;
+  final List<CustomReportColumn> columns;
+  final List<CustomReportRow> rows;
+  final Map<String, dynamic> totals;
+  final String currency;
+  final List<String> caveats;
+  final List<String> notes;
+  final String populationNote;
+
+  /// True once a readable payload was parsed; a refusal (status 0) leaves this false with [error] set.
+  final bool readable;
+  final String error;
+
+  const CustomReportResult({
+    required this.report,
+    required this.columns,
+    required this.rows,
+    required this.totals,
+    required this.currency,
+    required this.caveats,
+    required this.notes,
+    required this.populationNote,
+    required this.readable,
+    required this.error,
+  });
+
+  static CustomReportResult failed(String message) => CustomReportResult(
+        report: const CustomReportDefinition(name: '', dimension: '', measures: <String>[], orderState: null),
+        columns: <CustomReportColumn>[],
+        rows: <CustomReportRow>[],
+        totals: <String, dynamic>{},
+        currency: '',
+        caveats: <String>[],
+        notes: <String>[],
+        populationNote: '',
+        readable: false,
+        error: message,
+      );
+
+  String totalDisplay(String measureKey) {
+    final raw = totals[measureKey];
+    return raw == null ? '—' : raw.toString();
+  }
+
+  factory CustomReportResult.fromData(Map<String, dynamic>? data) {
+    if (data == null) {
+      return failed('');
+    }
+
+    final reportMap = data['report'];
+    final cols = data['columns'];
+    final rowList = data['rows'];
+    final tot = data['totals'];
+
+    return CustomReportResult(
+      report: reportMap is Map
+          ? CustomReportDefinition.fromJson(Map<String, dynamic>.from(reportMap))
+          : const CustomReportDefinition(name: '', dimension: '', measures: <String>[], orderState: null),
+      columns: cols is List
+          ? cols
+              .whereType<Map>()
+              .map((m) => CustomReportColumn.fromJson(Map<String, dynamic>.from(m)))
+              .where((c) => c.key.isNotEmpty)
+              .toList()
+          : <CustomReportColumn>[],
+      rows: rowList is List
+          ? rowList
+              .whereType<Map>()
+              .map((m) => CustomReportRow.fromJson(Map<String, dynamic>.from(m)))
+              .toList()
+          : <CustomReportRow>[],
+      totals: tot is Map ? Map<String, dynamic>.from(tot) : <String, dynamic>{},
+      currency: (data['currency'] ?? '').toString(),
+      caveats: _stringList(data['caveats']),
+      notes: _stringList(data['notes']),
+      populationNote: (data['population_note'] ?? '').toString(),
+      readable: true,
+      error: '',
+    );
+  }
+
+  static List<String> _stringList(dynamic rows) {
+    if (rows is! List) {
+      return <String>[];
+    }
+    return rows.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+  }
+}
+
 int _int(dynamic value) {
   if (value is int) {
     return value;

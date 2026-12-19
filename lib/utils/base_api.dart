@@ -825,6 +825,15 @@ class API {
   // (and, for a bad save, a `data.field` naming which input to fix: name, dimension or measures).
   static String analyticsCustomReportsUrl = '/analytics-custom-reports';
 
+  // `ANA-003` (run) — RUN a saved definition and return its result table. GET with `report=<name>`
+  // and an optional `ss_period`. THE ONE door of this family that carries money — a report result
+  // with its figures removed explains nothing — so it carries it as a SERVER-COMPOSED STRING, never
+  // a float; counts travel as integers. Reuses the web screen's own computation. Store from the
+  // principal (none sent); labels/caveats/notes come back in the requested `lang`. NEVER a 401:
+  // every refusal is HTTP 200 with `status: 0` and a `data.outcome` (report_not_found / no_store /
+  // not_authorised).
+  static String analyticsCustomReportRunUrl = '/analytics-custom-report-run';
+
   // `TAX-RATES` — the store's tax classes and their RATES, READ ONLY. The web panel shows these over
   // two screens (`TaxController::index` lists the classes, `::show` one class's methods); this door
   // returns both in one payload, onto the SAME store-scoped `taxes`/`tax_methods` tables. NO money
