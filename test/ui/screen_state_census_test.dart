@@ -235,6 +235,12 @@ const Map<String, ScreenKind> kScreenKinds = {
   // an unreadable read -- the strict collection triad.
   'order_screen/order_status_report_screen.dart': ScreenKind.collection,
 
+  // `ANA-003` custom report definitions (2026-12-19). A collection: with no saved reports it IS a
+  // blank page, so it owes the strict triad -- a shimmer while loading, an empty state that still
+  // offers the build control, and an error-with-retry on an unreadable read. The build sheet in the
+  // same file is a form, but the FILE is a collection and the census keys on the file.
+  'order_screen/custom_report_screen.dart': ScreenKind.collection,
+
   'coupon_screen/coupon_detail_screen.dart': ScreenKind.collection,
 
   // PRICE-006(b). The price-explanation screen: a data-backed read of one product's price
@@ -654,7 +660,14 @@ void main() {
         // 62 -> 63 on 2026-12-19: `MKT-camp`'s marketing-campaigns list (a collection: loading, an
         // empty state that says "no campaigns yet" or "not available on this store" by the server's
         // `available` flag, and error-with-retry). READ ONLY (sending stays on the web); no body, no money.
-        63,
+        // 63 -> 64 on 2026-12-19: `ANA-003`'s custom-report definitions (a collection: loading, a
+        // readable "no saved reports yet" empty state that still offers the build control, and an
+        // error-with-retry on an unreadable read). A FULL JOURNEY -- list, a build sheet (a form in
+        // the same file), and delete. Its admin-API doors `analytics-custom-reports` (GET/POST/DELETE)
+        // are the web `analytics/reports` journey's twin onto the SAME `CustomReportDefinitions`
+        // store; reached from the Settings hub on the `Manage Reports` name, it sends no store id, and
+        // carries NO money or PII (a definition is metadata; the figures it produces stay on the web).
+        64,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

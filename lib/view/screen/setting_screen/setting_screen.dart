@@ -16,6 +16,7 @@ import 'package:store_go_app/view/screen/product_screen/price_list_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/store_market_screen.dart';
 import 'package:store_go_app/view/screen/order_screen/sales_channel_screen.dart';
 import 'package:store_go_app/view/screen/order_screen/merchant_analytics_screen.dart';
+import 'package:store_go_app/view/screen/order_screen/custom_report_screen.dart';
 import 'package:store_go_app/view/screen/order_screen/tax_rate_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/shipping_zone_screen.dart';
 import 'package:store_go_app/view/screen/stock_screen/inventory_screen.dart';
@@ -109,6 +110,25 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'merchant_analytics_subtitle'.tr,
                         function: () {
                           Get.to(() => const MerchantAnalyticsScreen());
+                        },
+                      ),
+
+                    // `ANA-003` — custom report DEFINITIONS, offered on the SAME seeded `Manage
+                    // Reports` name the analytics summary above and the admin-API door gate on
+                    // (operator first, then the tenant owner, then the name). A merchant builds and
+                    // keeps report definitions here; the figures a definition produces stay on the
+                    // web dashboard. `mayOffer`: the server (`ReportAccess::permits`) is the control,
+                    // this is the courtesy, so a client ahead of its backend is not locked out. NO
+                    // money travels — a definition is metadata.
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.manageReports))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.statisticIcn,
+                        title: 'custom_reports_title'.tr,
+                        subtitle: 'custom_reports_card_subtitle'.tr,
+                        function: () {
+                          Get.to(() => const CustomReportScreen());
                         },
                       ),
 

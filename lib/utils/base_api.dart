@@ -815,6 +815,16 @@ class API {
   // financial review. NEVER a 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
   static String merchantAnalyticsUrl = '/merchant-analytics';
 
+  // `ANA-003` — CUSTOM REPORT DEFINITIONS, the admin-API twin of the web `analytics/reports` journey
+  // (`MerchantAnalyticsController::customReports`/`storeCustomReport`/`destroyCustomReport`). GET lists
+  // this store's saved definitions plus the closed vocabulary (dimensions, measures, order states);
+  // POST saves or replaces one (name + one grouping + one-to-five measures + optional order-state
+  // filter); DELETE removes one by name in the BODY. METADATA ONLY — a definition is choices and a
+  // name, no figure is computed, so NO money and NO PII travel. Store from the principal so no
+  // `store_id` is sent. NEVER a 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`
+  // (and, for a bad save, a `data.field` naming which input to fix: name, dimension or measures).
+  static String analyticsCustomReportsUrl = '/analytics-custom-reports';
+
   // `TAX-RATES` — the store's tax classes and their RATES, READ ONLY. The web panel shows these over
   // two screens (`TaxController::index` lists the classes, `::show` one class's methods); this door
   // returns both in one payload, onto the SAME store-scoped `taxes`/`tax_methods` tables. NO money

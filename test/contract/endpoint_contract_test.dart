@@ -171,6 +171,7 @@ void main() {
     'returnPolicyUrl': '/return-policy',
     'salesChannelsUrl': '/sales-channels',
     'merchantAnalyticsUrl': '/merchant-analytics',
+    'analyticsCustomReportsUrl': '/analytics-custom-reports',
     'taxRatesUrl': '/tax-rates',
     'addTaxMethodUrl': '/addtaxmethod',
     'updateTaxMethodUrl': '/updatetaxmethod',
@@ -356,6 +357,7 @@ void main() {
     'returnPolicyUrl': API.returnPolicyUrl,
     'salesChannelsUrl': API.salesChannelsUrl,
     'merchantAnalyticsUrl': API.merchantAnalyticsUrl,
+    'analyticsCustomReportsUrl': API.analyticsCustomReportsUrl,
     'taxRatesUrl': API.taxRatesUrl,
     'addTaxMethodUrl': API.addTaxMethodUrl,
     'updateTaxMethodUrl': API.updateTaxMethodUrl,
@@ -1602,9 +1604,22 @@ void main() {
       // comes from the principal (none sent) and `lang` is an existing fragment. READ ONLY — sending
       // stays on the web (consent-gated) — so NO message body travels, and NO money (send counts are
       // integers). `status` travels as a machine key + an English label so the app owns its label.
-      expect(expectedEndpoints.length, 146);
+      //
+      // 146 -> 147 endpoints on 2026-12-19 [ANA-003 custom report definitions]:
+      //   analyticsCustomReportsUrl   /analytics-custom-reports   GET + POST + DELETE
+      //
+      // ONE endpoint constant, THREE verbs on the one path (list / save-or-replace / delete) — so the
+      // endpoint count moves by one, not three. The admin-API twin of the web `analytics/reports`
+      // journey, reusing `CustomReportDefinition`/`CustomReportDefinitions`. Repo A declared the three
+      // server routes in the SAME change (server-api-routes.json 266 -> 269; they collapse to one
+      // admin path plus its storefront mirror). `expectedFragments` does NOT move: the store comes
+      // from the principal (none sent), and `lang` and the DELETE's `name` both ride the query as
+      // existing/non-parameterised fragments. A definition is METADATA — one grouping, one-to-five
+      // measures, an optional order-state filter and a name — so NO figure is computed and NO money or
+      // PII travels; the figures a definition produces stay on the web dashboard.
+      expect(expectedEndpoints.length, 147);
       expect(expectedFragments.length, 21);
-      expect((published['endpoints'] as Map).length, 146);
+      expect((published['endpoints'] as Map).length, 147);
       expect((published['fragments'] as Map).length, 21);
     });
   });
