@@ -173,6 +173,7 @@ void main() {
     'merchantAnalyticsUrl': '/merchant-analytics',
     'analyticsCustomReportsUrl': '/analytics-custom-reports',
     'analyticsCustomReportRunUrl': '/analytics-custom-report-run',
+    'storeStaffUrl': '/store-staff',
     'taxRatesUrl': '/tax-rates',
     'addTaxMethodUrl': '/addtaxmethod',
     'updateTaxMethodUrl': '/updatetaxmethod',
@@ -360,6 +361,7 @@ void main() {
     'merchantAnalyticsUrl': API.merchantAnalyticsUrl,
     'analyticsCustomReportsUrl': API.analyticsCustomReportsUrl,
     'analyticsCustomReportRunUrl': API.analyticsCustomReportRunUrl,
+    'storeStaffUrl': API.storeStaffUrl,
     'taxRatesUrl': API.taxRatesUrl,
     'addTaxMethodUrl': API.addTaxMethodUrl,
     'updateTaxMethodUrl': API.updateTaxMethodUrl,
@@ -1629,9 +1631,17 @@ void main() {
       // explains nothing — and it carries it as a SERVER-COMPOSED STRING, never a float; counts as
       // integers. `expectedFragments` does NOT move: the store comes from the principal, and `lang`,
       // `report` and the opt-in `ss_period` all ride the query as existing/non-parameterised fragments.
-      expect(expectedEndpoints.length, 148);
+      //
+      // 148 -> 149 endpoints on 2026-12-19 [STAFF-001 store-staff roster]:
+      //   storeStaffUrl   /store-staff   GET
+      //
+      // The merchant's own team roster, READ ONLY (inviting/editing stay on the web). Repo A
+      // declared the server route in the SAME change (server-api-routes.json 270 -> 271).
+      // `expectedFragments` does NOT move: the store comes from the principal, `lang` is existing.
+      // NO contact PII travels — name, role names, type and two status flags, never email or phone.
+      expect(expectedEndpoints.length, 149);
       expect(expectedFragments.length, 21);
-      expect((published['endpoints'] as Map).length, 148);
+      expect((published['endpoints'] as Map).length, 149);
       expect((published['fragments'] as Map).length, 21);
     });
   });

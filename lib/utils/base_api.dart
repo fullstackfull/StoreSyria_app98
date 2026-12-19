@@ -834,6 +834,14 @@ class API {
   // not_authorised).
   static String analyticsCustomReportRunUrl = '/analytics-custom-report-run';
 
+  // `STAFF-001` — the merchant's own TEAM, the READ twin of the web `users` roster. Lists this
+  // store's colleagues with their role names and status. READ ONLY — inviting/editing/enabling a
+  // login stay on the web. NO contact PII travels: name, role names, type and two status flags,
+  // never email or phone. Store from the principal (none sent). NEVER a 401: every refusal is HTTP
+  // 200 with `status: 0` and a `data.outcome` (not_authorised / no_store). The server gate mirrors
+  // the web (`Manage User`) with a tenant-owner pass that excludes the platform operator.
+  static String storeStaffUrl = '/store-staff';
+
   // `TAX-RATES` — the store's tax classes and their RATES, READ ONLY. The web panel shows these over
   // two screens (`TaxController::index` lists the classes, `::show` one class's methods); this door
   // returns both in one payload, onto the SAME store-scoped `taxes`/`tax_methods` tables. NO money

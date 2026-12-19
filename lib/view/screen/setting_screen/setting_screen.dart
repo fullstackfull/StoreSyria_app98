@@ -17,6 +17,7 @@ import 'package:store_go_app/view/screen/product_screen/store_market_screen.dart
 import 'package:store_go_app/view/screen/order_screen/sales_channel_screen.dart';
 import 'package:store_go_app/view/screen/order_screen/merchant_analytics_screen.dart';
 import 'package:store_go_app/view/screen/order_screen/custom_report_screen.dart';
+import 'package:store_go_app/view/screen/setting_screen/store_staff_screen.dart';
 import 'package:store_go_app/view/screen/order_screen/tax_rate_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/shipping_zone_screen.dart';
 import 'package:store_go_app/view/screen/stock_screen/inventory_screen.dart';
@@ -129,6 +130,23 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'custom_reports_card_subtitle'.tr,
                         function: () {
                           Get.to(() => const CustomReportScreen());
+                        },
+                      ),
+
+                    // `STAFF-001` — the merchant's own team, read-only, offered on the seeded
+                    // `Manage User` name the web roster and the admin-API door gate on. `mayOffer`:
+                    // the server (`StoreStaffApiController`) is the control, this is the courtesy, so
+                    // a client ahead of its backend is not locked out, and the server's tenant-owner
+                    // limb still admits a type-admin owner whose role predates the name.
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.manageUser))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.userIcn,
+                        title: 'store_staff_title'.tr,
+                        subtitle: 'store_staff_card_subtitle'.tr,
+                        function: () {
+                          Get.to(() => const StoreStaffScreen());
                         },
                       ),
 

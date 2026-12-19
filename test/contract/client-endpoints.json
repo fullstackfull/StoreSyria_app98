@@ -103,6 +103,7 @@
     "merchantAnalyticsUrl": "/merchant-analytics",
     "analyticsCustomReportsUrl": "/analytics-custom-reports",
     "analyticsCustomReportRunUrl": "/analytics-custom-report-run",
+    "storeStaffUrl": "/store-staff",
     "taxRatesUrl": "/tax-rates",
     "addTaxMethodUrl": "/addtaxmethod",
     "updateTaxMethodUrl": "/updatetaxmethod",

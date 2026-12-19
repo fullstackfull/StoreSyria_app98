@@ -175,6 +175,12 @@ class Permissions {
   /// tenant owner whose role predates the name.
   static const String manageReports = 'Manage Reports';
 
+  /// The staff-roster permission (`UserController`'s `Manage User`). The "My team" screen is offered
+  /// on this name; the server (`StoreStaffApiController`) is the control, and its tenant-owner limb
+  /// still admits a type-`admin` owner whose seeded role predates the name. Spelled exactly as
+  /// `Utility::addNewData()` seeds it.
+  static const String manageUser = 'Manage User';
+
   static const String manageProducts = 'Manage Products';
 
   /// THE WRITE HALF OF THE PRODUCT PAIR, AND IT IS NOT `manageProducts`.

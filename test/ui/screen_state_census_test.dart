@@ -241,6 +241,10 @@ const Map<String, ScreenKind> kScreenKinds = {
   // same file is a form, but the FILE is a collection and the census keys on the file.
   'order_screen/custom_report_screen.dart': ScreenKind.collection,
 
+  // `STAFF-001` the merchant's team roster (2026-12-19). A collection: a shimmer while loading, a
+  // readable "no colleagues yet" empty state, and an error-with-retry on an unreadable/refused read.
+  'setting_screen/store_staff_screen.dart': ScreenKind.collection,
+
   'coupon_screen/coupon_detail_screen.dart': ScreenKind.collection,
 
   // PRICE-006(b). The price-explanation screen: a data-backed read of one product's price
@@ -667,7 +671,12 @@ void main() {
         // are the web `analytics/reports` journey's twin onto the SAME `CustomReportDefinitions`
         // store; reached from the Settings hub on the `Manage Reports` name, it sends no store id, and
         // carries NO money or PII (a definition is metadata; the figures it produces stay on the web).
-        64,
+        // 64 -> 65 on 2026-12-19: `STAFF-001`'s team roster (a collection: loading, a readable "no
+        // colleagues yet" empty state, and an error-with-retry on an unreadable/refused read). Its
+        // admin-API read door `store-staff` is the web `users` roster's twin; reached from the
+        // Settings hub on the `Manage User` name, it sends no store id, writes nothing, and carries
+        // NO contact PII (name, role names, type and two status flags — never email or phone).
+        65,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );
