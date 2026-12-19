@@ -95,6 +95,7 @@ void main() {
     'deleteStoreUrl': '/deletestore',
     'deleteTaxUrl': '/deletetax',
     'deliveryBoysUrl': '/deliveryboysIndex',
+    'editOrderNoteUrl': '/orders/notes/update',
     'editProfileUrl': '/editprofile',
     'emailSettingUrl': '/emailsetting',
     'fcmTokenUrl': '/store/fcm-token',
@@ -103,6 +104,8 @@ void main() {
     'getEmailSettingUrl': '/getemailsetting',
     'getLoyaltySettingUrl': '/getloyalitysetting',
     'getStatesUrl': '/getStatesByCountry',
+    'getCountriesUrl': '/countries',
+    'getCitiesUrl': '/getCitiesByState',
     'getStoreCurrencyLangUrl': '/getCurrentLanguageAndCurrency',
     'getStoreInfoUrl': '/getStoreInfo',
     'helpTopicsUrl': '/help-topics',
@@ -111,6 +114,8 @@ void main() {
     'loginUrl': '/adminlogin',
     'logoutUrl': '/adminlogout',
     'loyaltySettingUrl': '/loyalitysetting',
+    'merchantReleaseNotesUrl': '/merchant-release-notes',
+    'myFeaturesUrl': '/my-features',
     'myPlanUrl': '/indexAllPlan',
     'notificationMarkAllReadUrl': '/notification/mark-all-as-read',
     'notificationMarkReadUrl': '/notification/mark-as-read',
@@ -127,12 +132,53 @@ void main() {
     'warehouseStockUrl': '/warehouses/stock',
     'warehouseAllocateUrl': '/warehouses/stock/{product}',
     'warehouseTransferUrl': '/warehouses/transfer/{product}',
+    'warehousePlaceUrl': '/warehouses/{warehouse}',
     'stocktakeUrl': '/stocktake',
     'stocktakeCountUrl': '/stocktake/count',
     'stocktakeAdjustUrl': '/stocktake/adjust',
     'customerSegmentTierUrl': '/customer-segments/{segment}/tier',
     'customerSegmentsUrl': '/customer-segments',
+    'customerSegmentUrl': '/customer-segments/{segment}',
+    'customerSegmentMembersUrl': '/customer-segments/{segment}/members',
+    'customerSegmentMemberUrl': '/customer-segments/{segment}/members/{customer}',
     'orderPickListUrl': '/orders/pick-list',
+    // RET-003 / RET-004, 2026-12-17. The exchange doors, added on BOTH sides in the same change:
+    // repo A declares `GET api/admin/order-exchanges` and `POST api/admin/order-exchange` inside
+    // the single `Route::prefix('admin')->as('admin.')->group(...)` with `custom.auth` +
+    // `AdminApiLog`, and its generated manifest was regenerated from this file in the same pass.
+    'orderExchangesUrl': '/order-exchanges',
+    'recordOrderExchangeUrl': '/order-exchange',
+    'orderReturnsUrl': '/order-returns',
+    'orderReturnInspectionUrl': '/order-return-inspection',
+    'orderStatusReportUrl': '/order-status-report',
+    'recoveryQueueUrl': '/recovery-queue',
+    'subscriptionInvoicesUrl': '/subscription-invoices',
+    'subscriptionInvoiceUrl': '/subscription-invoice',
+    'priceExplanationUrl': '/product-price-explanation',
+    'backorderPolicyUrl': '/backorder-policy',
+    'backorderPolicyDefaultUrl': '/backorder-policy/default',
+    'backorderPolicyPromiseUrl': '/backorder-policy/products/{product}/promise',
+    'priceListsUrl': '/price-lists',
+    'priceListRowUrl': '/price-lists/{priceList}',
+    'storeMarketsUrl': '/store-markets',
+    'inventoryUrl': '/inventory',
+    'inventoryHistoryUrl': '/inventory-history',
+    'shippingZonesUrl': '/shipping-zones',
+    'loyaltyProgrammeUrl': '/loyalty-programme',
+    'referralProgrammeUrl': '/referral-programme',
+    'marketingCampaignsUrl': '/marketing-campaigns',
+    'orderFollowUpUrl': '/order-follow-up',
+    'returnPolicyUrl': '/return-policy',
+    'salesChannelsUrl': '/sales-channels',
+    'merchantAnalyticsUrl': '/merchant-analytics',
+    'analyticsCustomReportsUrl': '/analytics-custom-reports',
+    'analyticsCustomReportRunUrl': '/analytics-custom-report-run',
+    'storeStaffUrl': '/store-staff',
+    'storeRolesUrl': '/store-roles',
+    'taxRatesUrl': '/tax-rates',
+    'addTaxMethodUrl': '/addtaxmethod',
+    'updateTaxMethodUrl': '/updatetaxmethod',
+    'deleteTaxMethodUrl': '/deletetaxmethod',
     'productListUrl': '/productlist',
     'reviewListUrl': '/reviewlist',
     'reviewStatusUrl': '/reviewstatus',
@@ -187,6 +233,7 @@ void main() {
     'andToDateUrl': '&to_date=',
     'categoryIdUrl': '&category_id=',
     'couponIdUrl': '&coupon_id=',
+    'countryQueryUrl': '?country_id=',
     'customerIdUrl': '?customer_id=',
     'deliveryBoyIdUrl': '/',
     'langUrl': '?lang=',
@@ -197,6 +244,7 @@ void main() {
     'shippingIdUrl': '&shipping_id=',
     'storeIdUrl': '?store_id=',
     'taxIdUrl': '&tax_id=',
+    'taxMethodIdUrl': '&tax_method_id=',
   };
 
   // Mirrors the map above onto the real fields. Written out rather than
@@ -240,6 +288,7 @@ void main() {
     'deleteStoreUrl': API.deleteStoreUrl,
     'deleteTaxUrl': API.deleteTaxUrl,
     'deliveryBoysUrl': API.deliveryBoysUrl,
+    'editOrderNoteUrl': API.editOrderNoteUrl,
     'editProfileUrl': API.editProfileUrl,
     'emailSettingUrl': API.emailSettingUrl,
     'fcmTokenUrl': API.fcmTokenUrl,
@@ -248,6 +297,8 @@ void main() {
     'getEmailSettingUrl': API.getEmailSettingUrl,
     'getLoyaltySettingUrl': API.getLoyaltySettingUrl,
     'getStatesUrl': API.getStatesUrl,
+    'getCountriesUrl': API.getCountriesUrl,
+    'getCitiesUrl': API.getCitiesUrl,
     'getStoreCurrencyLangUrl': API.getStoreCurrencyLangUrl,
     'getStoreInfoUrl': API.getStoreInfoUrl,
     'helpTopicsUrl': API.helpTopicsUrl,
@@ -256,6 +307,8 @@ void main() {
     'loginUrl': API.loginUrl,
     'logoutUrl': API.logoutUrl,
     'loyaltySettingUrl': API.loyaltySettingUrl,
+    'merchantReleaseNotesUrl': API.merchantReleaseNotesUrl,
+    'myFeaturesUrl': API.myFeaturesUrl,
     'myPlanUrl': API.myPlanUrl,
     'notificationMarkAllReadUrl': API.notificationMarkAllReadUrl,
     'notificationMarkReadUrl': API.notificationMarkReadUrl,
@@ -272,12 +325,49 @@ void main() {
     'warehouseStockUrl': API.warehouseStockUrl,
     'warehouseAllocateUrl': API.warehouseAllocateUrl,
     'warehouseTransferUrl': API.warehouseTransferUrl,
+    'warehousePlaceUrl': API.warehousePlaceUrl,
     'stocktakeUrl': API.stocktakeUrl,
     'stocktakeCountUrl': API.stocktakeCountUrl,
     'stocktakeAdjustUrl': API.stocktakeAdjustUrl,
     'customerSegmentTierUrl': API.customerSegmentTierUrl,
     'customerSegmentsUrl': API.customerSegmentsUrl,
+    'customerSegmentUrl': API.customerSegmentUrl,
+    'customerSegmentMembersUrl': API.customerSegmentMembersUrl,
+    'customerSegmentMemberUrl': API.customerSegmentMemberUrl,
     'orderPickListUrl': API.orderPickListUrl,
+    'orderExchangesUrl': API.orderExchangesUrl,
+    'recordOrderExchangeUrl': API.recordOrderExchangeUrl,
+    'orderReturnsUrl': API.orderReturnsUrl,
+    'orderReturnInspectionUrl': API.orderReturnInspectionUrl,
+    'orderStatusReportUrl': API.orderStatusReportUrl,
+    'recoveryQueueUrl': API.recoveryQueueUrl,
+    'subscriptionInvoicesUrl': API.subscriptionInvoicesUrl,
+    'subscriptionInvoiceUrl': API.subscriptionInvoiceUrl,
+    'priceExplanationUrl': API.priceExplanationUrl,
+    'backorderPolicyUrl': API.backorderPolicyUrl,
+    'backorderPolicyDefaultUrl': API.backorderPolicyDefaultUrl,
+    'backorderPolicyPromiseUrl': API.backorderPolicyPromiseUrl,
+    'priceListsUrl': API.priceListsUrl,
+    'priceListRowUrl': API.priceListRowUrl,
+    'storeMarketsUrl': API.storeMarketsUrl,
+    'inventoryUrl': API.inventoryUrl,
+    'inventoryHistoryUrl': API.inventoryHistoryUrl,
+    'shippingZonesUrl': API.shippingZonesUrl,
+    'loyaltyProgrammeUrl': API.loyaltyProgrammeUrl,
+    'referralProgrammeUrl': API.referralProgrammeUrl,
+    'marketingCampaignsUrl': API.marketingCampaignsUrl,
+    'orderFollowUpUrl': API.orderFollowUpUrl,
+    'returnPolicyUrl': API.returnPolicyUrl,
+    'salesChannelsUrl': API.salesChannelsUrl,
+    'merchantAnalyticsUrl': API.merchantAnalyticsUrl,
+    'analyticsCustomReportsUrl': API.analyticsCustomReportsUrl,
+    'analyticsCustomReportRunUrl': API.analyticsCustomReportRunUrl,
+    'storeStaffUrl': API.storeStaffUrl,
+    'storeRolesUrl': API.storeRolesUrl,
+    'taxRatesUrl': API.taxRatesUrl,
+    'addTaxMethodUrl': API.addTaxMethodUrl,
+    'updateTaxMethodUrl': API.updateTaxMethodUrl,
+    'deleteTaxMethodUrl': API.deleteTaxMethodUrl,
     'productListUrl': API.productListUrl,
     'recordCodCollectionUrl': API.recordCodCollectionUrl,
     'recordOrderShipmentUrl': API.recordOrderShipmentUrl,
@@ -324,6 +414,7 @@ void main() {
     'andToDateUrl': API.andToDateUrl,
     'categoryIdUrl': API.categoryIdUrl,
     'couponIdUrl': API.couponIdUrl,
+    'countryQueryUrl': API.countryQueryUrl,
     'customerIdUrl': API.customerIdUrl,
     'deliveryBoyIdUrl': API.deliveryBoyIdUrl,
     'langUrl': API.langUrl,
@@ -334,6 +425,7 @@ void main() {
     'shippingIdUrl': API.shippingIdUrl,
     'storeIdUrl': API.storeIdUrl,
     'taxIdUrl': API.taxIdUrl,
+    'taxMethodIdUrl': API.taxMethodIdUrl,
   };
 
   group('endpoint paths are pinned', () {
@@ -999,10 +1091,568 @@ void main() {
       // 2026-12-15. The note there is marked superseded rather than deleted,
       // because the reasoning was sound when it was written and a reader who
       // finds the route needs to know which it was.
-      expect(expectedEndpoints.length, 108);
-      expect(expectedFragments.length, 19);
-      expect((published['endpoints'] as Map).length, 108);
-      expect((published['fragments'] as Map).length, 19);
+      // 108 -> 110 on 2026-12-16 [GAP-1045, the last two thirds of a three-part
+      // parity row]:
+      //   merchantReleaseNotesUrl   /merchant-release-notes   GET
+      //   myFeaturesUrl             /my-features              GET
+      //
+      // THE SERVER SIDE MOVES WITH THIS ONE: flutter-endpoints.json 109 -> 111 and
+      // server-api-routes.json 231 -> 233, so the pair again says a new SURFACE
+      // rather than a new caller of an old one.
+      //
+      // THE ROW ASKED FOR THREE AND ONE WAS ALREADY BUILT, which is worth stating
+      // here because the arithmetic looks short otherwise. `announcementsUrl` and
+      // `helpTopicsUrl` above are `J45`'s half, published earlier with their own
+      // screen; only `J46`'s release notes and `J47`'s feature explanation were
+      // missing. The register row carries the dated correction.
+      //
+      // NEITHER IS PARAMETERISED, so the count of parameterised constants stays at
+      // FOUR. Each takes `?lang=` as a QUERY value, which `ContractChecker` never
+      // sees -- the same reason the warehouse READ doors did not move that count.
+      //
+      // NEITHER ADDS A `response_keys_read` ENTRY, AND THAT IS A DECISION RATHER
+      // THAN AN OMISSION. That block carries keys whose absence would blank a
+      // shipped tile while the screen looks normal AND which the server's own
+      // suites do not know this app reads -- the second half is what makes it a
+      // cross-repo guard. It does not hold here: repo A's
+      // Gap1045ReleaseNotesAndFeaturesContractTest pins the exact key SET of both
+      // payloads in BOTH directions, written from these screens' readers in the
+      // same change, so dropping `sentence` or `released_at` reddens a blocking
+      // suite over there rather than silently blanking a row here. Publishing them
+      // would add a second, weaker copy of a guard that already exists.
+      //
+      // 110 -> 112 on 2026-12-17 [RET-003 / RET-004, the exchange doors]:
+      //   orderExchangesUrl        /order-exchanges   GET
+      //   recordOrderExchangeUrl   /order-exchange    POST
+      //
+      // THE SERVER SIDE MOVES WITH THIS ONE: repo A declares both routes in the
+      // paired commit, so flutter-endpoints.json goes 111 -> 113 and
+      // server-api-routes.json 233 -> 235, so the pair again says a new SURFACE
+      // rather than a new caller of an old one. The merchant web panel has
+      // recorded exchanges against a delivered order since `RET-003`
+      // (`OrderController::order_exchange`); `api/admin` had no exchange route at
+      // all, so a merchant holding only this app could not serve an exchange from
+      // the device at the counter.
+      //
+      // NEITHER IS PARAMETERISED, so the count of parameterised constants stays at
+      // FOUR. The order id travels as a QUERY value on the GET and in the POST
+      // BODY on the write, and `ContractChecker` sees neither -- which is why the
+      // body's own shape and the never-401 refusal envelope are pinned in repo A's
+      // OrderExchangeApiContractTest rather than here, the same division the
+      // stocktake and warehouse doors took.
+      //
+      // NEITHER ADDS A `response_keys_read` ENTRY, for the reason the GAP-1045 pair
+      // above records: repo A's OrderExchangeApiContractTest pins the exact row key
+      // set of both the read list and the write response, written from this app's
+      // `ExchangeRecord.fromJson` in the same change, so dropping a field reddens a
+      // blocking suite over there rather than silently blanking this screen.
+      //
+      // 112 -> 113 on 2026-12-17 [RET-002, the return-inspection worklist read door]:
+      //   orderReturnsUrl   /order-returns   GET
+      //
+      // THE SERVER SIDE MOVES WITH THIS ONE: repo A declares the route in the paired
+      // commit, so flutter-endpoints.json goes 113 -> 114 and server-api-routes.json
+      // 235 -> 236 -- a new SURFACE, not a new caller of an old one. The merchant web
+      // panel has shown the return-inspection queue since `RET-002`
+      // (`OrderReturnQueueController`); `api/admin` had no door, so a merchant holding
+      // only this app could not work the return worklist from the counter.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. The
+      // state, page and per-page travel as INLINE query fragments (`&return_state=`,
+      // `&page=`, `&per_page=`), built in the repository rather than declared as `API.`
+      // constants, so `expectedFragments` does not move. The envelope, the no-money
+      // guarantee and the never-401 refusal are pinned in repo A's
+      // OrderReturnQueueApiContractTest, the same division the exchange doors took.
+      //
+      // 113 -> 114 on 2026-12-17 [RET-002, the return-inspection WRITE door]:
+      //   orderReturnInspectionUrl   /order-return-inspection   POST
+      //
+      // THE SERVER SIDE MOVES WITH THIS ONE: repo A declares the POST route in the
+      // paired commit, so flutter-endpoints.json goes 114 -> 115 and
+      // server-api-routes.json 236 -> 237 -- a new SURFACE (the write twin of the web
+      // panel's `order.return.inspection`), not a new caller of an old one. The read
+      // door above lists the worklist; this one records a line's verdict, so a merchant
+      // holding only this app could read returns but not clear them from the counter.
+      //
+      // NOT PARAMETERISED, so the count stays at FOUR. `lang` rides the query and the
+      // order/line/verdict travel in the POST body, so `expectedFragments` does not
+      // move. The recorded-verdict envelope, the no-money guarantee and the never-401
+      // refusal are pinned in repo A's OrderReturnQueueApiContractTest.
+      //
+      // 114 -> 115 on 2026-12-17 [ANA-002, the order-status count READ door]:
+      //   orderStatusReportUrl   /order-status-report   GET
+      //
+      // THE SERVER SIDE MOVES WITH THIS ONE: repo A declares the GET route in the paired
+      // commit, so flutter-endpoints.json goes 115 -> 116 and server-api-routes.json
+      // 237 -> 238 -- a new SURFACE (the admin-API twin of the web order-status report),
+      // not a new caller of an old one. `routes/api.php` held no order-status route
+      // before this change, while the web report has shown the count since ANA-002.
+      //
+      // NOT PARAMETERISED, so the count stays at FOUR. `lang` and the opt-in `ss_period`
+      // ride the query as inline fragments, so `expectedFragments` does not move. The
+      // counts/total/period envelope, the no-money guarantee and the never-401 refusal
+      // are pinned in repo A's OrderStatusAnalyticsApiContractTest.
+      //
+      // 115 -> 116 on 2026-12-17 [MKT-007, the recovery-queue READ door]:
+      //   recoveryQueueUrl   /recovery-queue   GET
+      //
+      // THE SERVER SIDE MOVES WITH THIS ONE: repo A declares the GET route in the paired
+      // commit, so flutter-endpoints.json goes 116 -> 117 and server-api-routes.json
+      // 239 -> 240 -- a new SURFACE (the admin-API twin of the web recovery queue), not a
+      // new caller of an old one. `routes/api.php` held no recovery-queue route before
+      // this change, while the web panel has shown the queue since MKT-007.
+      //
+      // NOT PARAMETERISED, so the count stays at FOUR. `lang` rides the query and the
+      // `limit`/`offset` page the read as inline fragments, so `expectedFragments` does
+      // not move. The candidates/total/sending envelope, the no-money guarantee (the table
+      // has no amount column) and the never-401 refusal are pinned in repo A's
+      // RecoveryQueueApiContractTest. The `sending.enabled` literal false -- there is no
+      // send control on this door -- is asserted there too.
+      //
+      // 116 -> 118 on 2026-12-17 [SAAS-001, the subscription-invoice READ doors]:
+      //   subscriptionInvoicesUrl   /subscription-invoices       GET  (list)
+      //   subscriptionInvoiceUrl    /subscription-invoice         GET  (one in full)
+      //
+      // TWO new callers in one slice, both GET. THE SERVER SIDE MOVES WITH THEM: repo A
+      // declares both GET routes in the paired commit, so flutter-endpoints.json goes
+      // 117 -> 119 and server-api-routes.json 240 -> 242 -- a new SURFACE (the admin-API
+      // twin of the web billing screen's invoice list and single-invoice view), not a new
+      // caller of an old route. `routes/api.php` held no subscription-invoice route before.
+      //
+      // NOT PARAMETERISED, so the count stays at FOUR. `lang` rides the query and the single
+      // door's `number` is an inline `?number=` fragment, so `expectedFragments` does not
+      // move. The list/single envelopes, the money-IS-present guarantee (an invoice is a
+      // statement, quoted as a two-place string) and the never-401 refusal are pinned in
+      // repo A's Saas001SubscriptionInvoicesApiContractTest.
+      //
+      // 118 -> 119 on 2026-12-18 [PRICE-006, the price-explanation READ door]:
+      //   priceExplanationUrl   /product-price-explanation   GET
+      //
+      // A NEW CALLER OF A DOOR THAT ALREADY EXISTED, not a new surface: repo A declared
+      // `GET api/admin/product-price-explanation` under PRICE-006 with the note that no installed
+      // copy of the app called it yet, so the server route and its server-api-routes.json entry
+      // predate this constant. The web panel has shown the price-explanation preview since PRICE-006;
+      // a merchant holding only this app could not ask a product why it costs what it costs. So repo
+      // A's flutter-endpoints.json moves (119 -> 120, a client gap closing against an existing door)
+      // while server-api-routes.json does NOT -- the pair of counts says which kind of change this
+      // was, the division this file's own deltas record.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. `id`, the optional
+      // `variant_id`/`qty` and `lang` all ride the query, built inline in the repository, so
+      // `expectedFragments` does not move. The envelope -- `product`, `explanation` with its eleven
+      // keys, `notes`, the money that legitimately travels, the `reconciled` flag and the never-401
+      // refusal -- is pinned in repo A's ProductPriceExplanationApiContractTest, the same division the
+      // stocktake, warehouse, exchange and return doors took.
+      //
+      // 119 -> 120 on 2026-12-18 [INV-006(b), the backorder-policy READ door]:
+      //   backorderPolicyUrl   /backorder-policy   GET
+      //
+      // A NEW CALLER OF A DOOR THAT ALREADY EXISTED, not a new surface: repo A declared
+      // `GET api/admin/backorder-policy` under INV-006(a) with the note that no installed copy of the
+      // app called it yet, so the server route and its server-api-routes.json entry (242 -> 243)
+      // predate this constant. The web panel has shown the backorder policy since INV-006; a merchant
+      // holding only this app could not see which products accept backorders or when they restock. So
+      // repo A's flutter-endpoints.json moves (120 -> 121, a client gap closing against an existing
+      // door) while server-api-routes.json does NOT -- the pair of counts says which kind of change
+      // this was.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. `per_page`, `page`
+      // and `lang` all ride the query, built inline in the repository, so `expectedFragments` does not
+      // move. The envelope -- `store_default`, `choices`, `products` with their four keys, the page
+      // window, the `max_price` constant and the never-401 refusal -- plus the NO-MONEY guarantee (a
+      // backorder is a permission and a date) are pinned in repo A's BackorderPolicyApiContractTest.
+      //
+      // 120 -> 121 on 2026-12-18 [PRICE-002(b), the price-lists READ door]:
+      //   priceListsUrl   /price-lists   GET
+      //
+      // A NEW CALLER OF A DOOR THAT ALREADY EXISTED, not a new surface: repo A declared
+      // `GET api/admin/price-lists` under PRICE-002(a) with the note that no installed copy of the
+      // app called it yet, so the server route and its server-api-routes.json entry (243 -> 244)
+      // predate this constant. The web panel has shown the price-list screen since PRICE-002; a
+      // merchant holding only this app could not see the configured prices their shoppers are charged
+      // against. So repo A's flutter-endpoints.json moves (121 -> 122, a client gap closing against an
+      // existing door) while server-api-routes.json does NOT -- the pair of counts says which kind of
+      // change this was.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. `per_page`, `page`
+      // and `lang` all ride the query, built inline in the repository, so `expectedFragments` does not
+      // move. The envelope -- `rows` with their eleven keys, the page window, the trimmed `unit_price`
+      // string, the `max_price` constant and the never-401 refusal -- plus the no-steering guarantee
+      // (no store/market/segment id is sent) are pinned in repo A's PriceListApiContractTest.
+      //
+      // 121 -> 122 on 2026-12-18 [PRICE-002(c), the store-markets READ door]:
+      //   storeMarketsUrl   /store-markets   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/store-markets` in the SAME change (server-api-routes.json 244 -> 245), so both
+      // manifests move together here, unlike the two steps above where only the client half moved.
+      // The web panel has shown the markets screen since PRICE-002; a merchant holding only this app
+      // could not see the regions their price lists target. So repo A's flutter-endpoints.json moves
+      // (122 -> 123) alongside the server manifest -- the pair of counts says this was a brand-new
+      // door, not a client catching up to an existing one.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. `per_page`, `page`
+      // and `lang` all ride the query, built inline in the repository, so `expectedFragments` does not
+      // move. The envelope -- `markets` with their six keys, `default_market_id`, the page window, the
+      // `max_price` constant and the never-401 refusal -- plus the NO-MONEY guarantee (a market is a
+      // name, a handle and two flags; the only number is a price-row count) and the no-naming
+      // guarantee (no `market_id` is sent) are pinned in repo A's StoreMarketApiContractTest.
+      //
+      // 122 -> 123 on 2026-12-18 [INV-009(a), the stock-levels READ door]:
+      //   inventoryUrl   /inventory   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/inventory` in the SAME change (server-api-routes.json 245 -> 246), so both
+      // manifests move together here. The web panel has shown the stock-levels screen since INV-002;
+      // a merchant holding only this app could read a reserved-stock ledger (stock-holds) but not the
+      // whole catalogue of recorded/held/available figures a reorder decision needs. So repo A's
+      // flutter-endpoints.json moves (123 -> 124) alongside the server manifest -- the pair of counts
+      // says this was a brand-new door, not a client catching up to an existing one.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. `per_page`, `page`
+      // and `lang` all ride the query, built inline in the repository, so `expectedFragments` does not
+      // move. The envelope -- `products` rows each carrying a `product` line and its `variants`, the
+      // sixteen line keys, the `warehouses_installed`/`ledger_installed` flags, the page window, the
+      // `max_price` constant and the never-401 refusal -- plus the INV-009 clamp (a negative recorded
+      // reads as zero available) and the no-steering guarantee (no store id is sent) are pinned in
+      // repo A's InventoryApiContractTest. It REUSES StockHoldLine, not a second line parser.
+      //
+      // 123 -> 124 on 2026-12-18 [SHIP-ZONES(a), the shipping-zones READ door]:
+      //   shippingZonesUrl   /shipping-zones   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/shipping-zones` in the SAME change (server-api-routes.json 246 -> 247), so
+      // both manifests move together. The web panel has shown the shipping-zones screen since the
+      // platform shipped; a merchant holding only this app could not see which regions their store
+      // ships to or which methods each region offers.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. `per_page`, `page`
+      // and `lang` all ride the query, built inline in the repository, so `expectedFragments` does not
+      // move. The envelope -- `zones` each carrying `zone_name`, the region (country/state names) and
+      // the `method_names` list + `method_count`, plus the page window and the `max_price` constant --
+      // and the NO-MONEY guarantee (a zone is a name, a region and a list of method names; no
+      // `shipping_methods.cost` is ever read, asserted by the absence of any `cost` key in the body)
+      // are pinned in repo A's ShippingZoneApiContractTest.
+      //
+      // 124 -> 125 on 2026-12-18 [MKT-005(a), the first-party loyalty-programme READ door]:
+      //   loyaltyProgrammeUrl   /loyalty-programme   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/loyalty-programme` in the SAME change (server-api-routes.json 247 -> 248), so
+      // both manifests move together. This is the FIRST-PARTY programme, distinct from the vendored
+      // reward-point settings the legacy `loyaltySettingUrl` targets; the web panel has shown it since
+      // MKT-005, and a merchant holding only this app could not read their own loyalty rules or how the
+      // programme was performing.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR. `lang` is the only
+      // input and rides the query, so `expectedFragments` does not move. The envelope -- a `programme`
+      // block (the merchant's rules), a `summary` block (members/earned/redeemed/reversed/outstanding/
+      // redemptions), the `substrate_available`/`vendored_installed` flags and an `availability` word,
+      // plus the `max_price` constant and the never-401 refusal -- and the NO-TENANT-OWNER-PASS gate
+      // and the two money figures travelling as strings are pinned in repo A's
+      // LoyaltyProgrammeApiContractTest.
+      //
+      // 125 -> 126 on 2026-12-18 [INV-003, the product stock-movement history READ door]:
+      //   inventoryHistoryUrl   /inventory-history   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/inventory-history` in the SAME change (server-api-routes.json 248 -> 249), so
+      // both manifests move together. The time-ordered answer to "why is this 7 and not 9" -- what
+      // orders took and gave back interleaved with what a person or an import set -- reached from a
+      // stock-levels product card; the web panel has shown it since INV-003 and a merchant holding
+      // only this app could not read a product's history at all.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR -- the product id
+      // rides the query (`?product=`), like the stock-holds door's own `?product=`, not the path.
+      // `lang` and `limit` ride the query too, so `expectedFragments` does not move. The envelope --
+      // a `product` header, a `variants` list, a `records_available` three-state flag, a `history`
+      // list whose rows keep movements and corrections distinguishable, with NO balance/total and NO
+      // money, plus the `max_price` constant and the never-401 refusal (not_found / foreign_product /
+      // no_store / not_authorised) -- is pinned in repo A's Inv003StockHistoryApiContractTest.
+      //
+      // 126 -> 127 on 2026-12-18 [ORD-009, the "needs follow-up" centre READ door]:
+      //   orderFollowUpUrl   /order-follow-up   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/order-follow-up` in the SAME change (server-api-routes.json 249 -> 250), so
+      // both manifests move together. Every order waiting on the merchant grouped by the REASON each
+      // one is, onto the SAME `OrderFollowUp::reasonsFor` authority the web screen renders; reached
+      // from an orders app-bar action, and a merchant holding only this app could not see which
+      // orders needed a human or what to do about each.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR -- `lang`, `page`
+      // and `per_page` all ride the query, so `expectedFragments` does not move. The envelope -- an
+      // `orders` list whose rows each carry `reference`/`order_date`/`status`/`state`/
+      // `fulfilment_stage` and a `reasons` list of {key,label,guidance} server-composed and
+      // translated, plus `counts`/`reasons`/the page window/the `max_price` constant and the
+      // never-401 refusal (no_store / not_authorised) -- and the NO-MONEY guarantee and the
+      // STORE-SCOPED permission gate are pinned in repo A's Ord009FollowUpApiContractTest.
+      //
+      // 127 -> 128 on 2026-12-18 [RET-02, the return-window READ door]:
+      //   returnPolicyUrl   /return-policy   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/return-policy` in the SAME change (server-api-routes.json 250 -> 251), so both
+      // manifests move together. The web Refund-tab panel (Owner Decision 10) WRITES the window; this
+      // door only READS it, onto the SAME `ReturnWindowPolicy` authority the storefront refund gate
+      // uses, so the app shows exactly what a shopper's return is measured against; reached from the
+      // returns worklist's app bar.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR -- only `lang` rides
+      // the query and `expectedFragments` does not move. The envelope -- `window_days` (with the
+      // authorised fallback already applied), `default_window_days`, `max_window_days`, `basis`,
+      // `terms_version`, a `protected_reasons` list of the exact stored carve-out strings, plus the
+      // echoed `store_id`/`locale`, the `max_price` constant and the never-401 refusal (no_store /
+      // not_authorised) -- and the NO-MONEY guarantee and the STORE-UNAWARE permission gate (faithful
+      // parity with the web twin's own gate) are pinned in repo A's Ret02ReturnPolicyApiContractTest.
+      //
+      // 128 -> 129 on 2026-12-18 [CHAN-001, the sales-channels READ door]:
+      //   salesChannelsUrl   /sales-channels   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/sales-channels` in the SAME change (server-api-routes.json 251 -> 252), so both
+      // manifests move together. The web `MerchantChannelController::index` screen WRITES channels
+      // (register, the switches, the rules, the imports) behind `OperatorCatalogueWrite`; this door
+      // only READS them, onto the SAME channel services through `MerchantChannelAccess`, so the app
+      // shows exactly what the web panel shows; reached from the Settings hub on `Manage Products`.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR -- only `lang` rides
+      // the query and `expectedFragments` does not move. The envelope -- a `channels` list whose rows
+      // each carry id/code/name/is_enabled/is_ready/catalogue_authority/default_publication/rule_count
+      // and a `sync` tally {synced,failed,refused}, an `imports` list projected to
+      // channel_code/channel_store_id/external_order_id/first_seen_at/last_seen_at, the server's
+      // `authorities`/`publication_states`/`sync_states` vocabularies, `available`/`sync_available`,
+      // plus the echoed `store_id`/`locale`, the `max_price` constant and the never-401 refusal
+      // (no_store / not_authorised) -- and the NO-MONEY guarantee and the STORE-UNAWARE permission gate
+      // (faithful parity with the web twin's own `MerchantChannelAccess` gate) are pinned in repo A's
+      // Chan001SalesChannelApiContractTest.
+      //
+      // 129 -> 130 on 2026-12-18 [ANA-SUMMARY, the merchant-analytics READ door]:
+      //   merchantAnalyticsUrl   /merchant-analytics   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/merchant-analytics` in the SAME change (server-api-routes.json 252 -> 253), so
+      // both manifests move together. A new DOOR, the Flutter READ twin of the web `/analytics`
+      // dashboard (`MerchantAnalyticsController::index`), onto the SAME
+      // `MerchantAnalyticsFigures::forStore` reader; a merchant holding only repo B could not see the
+      // store's headline figures away from a browser.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR -- `lang` and the
+      // opt-in `ss_period` both ride the query, so `expectedFragments` does not move. The envelope --
+      // five operational KPIs (orders/visits/conversion/customers/retention), each a
+      // {value, caveats(machine keys), authoritative} triple, plus the period window and the echoed
+      // `store_id`/`locale` -- is pinned by repo A's AnaSummaryMerchantAnalyticsApiContractTest. NO
+      // money travels (the payments/profit tiles stay on the web dashboard; `max_price` constant
+      // pinned to 0 on the raw body), and the permission gate is STORE-UNAWARE (`ReportAccess::permits`
+      // on `Manage Reports`, faithful parity with the web `ReportPermission` middleware).
+      //
+      // 130 -> 131 on 2026-12-18 [TAX-RATES, the tax-rates READ door]:
+      //   taxRatesUrl   /tax-rates   GET
+      //
+      // A NEW SURFACE, not just a new caller: repo A declared the server route
+      // `GET api/admin/tax-rates` in the SAME change (server-api-routes.json 253 -> 254), so both
+      // manifests move together. A new DOOR, the Flutter READ twin of the web `TaxController::index`
+      // (the classes) + `::show` (one class's rate methods) rendered in one list, onto the SAME
+      // store-scoped `taxes`/`tax_methods` tables; the admin API exposed only the bare class names
+      // (`taxlist`) and never the rates, so a merchant holding only repo B saw a "VAT" class existed
+      // but not what percentage it charges or where it applies.
+      //
+      // NOT PARAMETERISED, so the count of parameterised constants stays at FOUR -- only `lang` rides
+      // the query, so `expectedFragments` does not move. The envelope -- `tax_enabled`, a `classes`
+      // list each carrying its `methods` (rate, priority, shipping flag, country/state/city
+      // jurisdiction), the page window and `store_id`/`locale` -- is pinned by repo A's
+      // TaxRateApiContractTest. NO money travels (a tax rate is a percentage, a policy parameter, not
+      // a currency amount; `max_price` constant pinned to 0 plus a money-key regex over the body),
+      // and the permission gate is `Manage Tax`, the web `TaxController::index`'s own (faithful
+      // parity, operator-first, tenant-owner limb, store from the principal).
+      //
+      // 131 -> 134 on 2026-12-18 [TAX-RATES, the tax-method WRITE doors]:
+      //   addTaxMethodUrl      /addtaxmethod      POST
+      //   updateTaxMethodUrl   /updatetaxmethod   POST
+      //   deleteTaxMethodUrl   /deletetaxmethod   DELETE
+      //
+      // The WRITE half of the same surface: the read door above surfaced the classes and their rates;
+      // these three let the merchant create, edit and delete a RATE (a tax method) in the app. The tax
+      // CLASSES themselves are still managed on the web. Repo A declared all three server routes in the
+      // SAME change (server-api-routes.json 254 -> 257) onto `DashboardController::AddTaxMethod` /
+      // `UpdateTaxMethod` / `DeleteTaxMethod`, which re-check ownership (`resolveOwnedStore`), the F263
+      // `tax_id`-through-store rule and the AUD-4 jurisdiction rule; the client invents none of that.
+      //
+      // expectedFragments 19 -> 20: `taxMethodIdUrl` (`&tax_method_id=`) is the one new fragment, the
+      // DELETE's row selector, built inline in the repository beside the existing `storeIdUrl`. NO
+      // money travels on any of the three (a rate is a percentage; the POST bodies carry name, rate,
+      // priority, a shipping flag and the round-tripped jurisdiction ids, never a currency amount).
+      //
+      // 134 -> 135 on 2026-12-18 [INV-001 PLACE CRUD, the warehouse-place write doors]:
+      //   warehousePlaceUrl   /warehouses/{warehouse}   POST (rename), DELETE (remove)
+      //
+      // ONE new endpoint field for TWO verbs on one path, plus the CREATE which reuses the existing
+      // `warehousesUrl` (POST to the same path the GET list reads). The app could list warehouses and
+      // move stock between them, but not add, rename or remove the PLACES themselves -- the remaining
+      // write parity with the web `warehouses` resource. Repo A declared the route in the SAME change
+      // (server-api-routes.json 257 -> 258: the one new path is `warehouses/{warehouse}`; `warehouses`
+      // already existed for the GET and now also carries the create POST) onto
+      // `Api\WarehouseApiController::storePlace`/`updatePlace`/`destroyPlace`, which share the read
+      // door's resolver and the web twin's own `WarehouseController::permits()` gate and field rules;
+      // the client invents none of it. RENAME is a POST and not a PUT, the `api/admin` write
+      // convention. `expectedFragments` does NOT move: the store id rides the existing `storeIdUrl`
+      // and the warehouse id is a PATH placeholder, not a query fragment. NO money travels (a place
+      // answers WHERE it is; the success envelope is the warehouse LIST shape, `max_price` constant 0).
+      //
+      // 135 -> 136 on 2026-12-18 [PRICE-002 WRITE, the price-list write doors]:
+      //   priceListRowUrl   /price-lists/{priceList}   POST (re-price), DELETE (remove)
+      //
+      // ONE new endpoint field for TWO verbs on one path, plus the CREATE which reuses the existing
+      // `priceListsUrl` (POST to the same path the GET list reads) -- the same shape as the warehouse
+      // place doors above. The app could read the store's price lists but not create, re-price or
+      // remove one. Repo A declared the routes in the SAME change (server-api-routes.json 258 -> 259:
+      // the one new path is `price-lists/{priceList}`; `price-lists` already existed for the GET and
+      // now also carries the create POST) onto `Api\PriceListApiController::store`/`update`/`destroy`,
+      // which reuse the web twin's own store-scoped `PriceListDirectory::create/update/delete` and its
+      // product/segment/market ownership checks; the client invents no pricing rule. RENAME is a POST
+      // not a PUT, the `api/admin` write convention. `expectedFragments` does NOT move: the store id is
+      // resolved server-side (none sent) and the row id is a PATH placeholder, not a query fragment. A
+      // `unit_price` travels (a merchant re-prices by typing one) but the server rounds it to 2 dp and
+      // its `where('store_id')` is the whole tenancy control; customer-segment targeting stays on the
+      // web (no segment catalogue on the admin API), so a row created in-app is every-customer.
+      //
+      // 136 -> 138 on 2026-12-18 [INV-006 WRITE, the backorder-policy write doors]:
+      //   backorderPolicyDefaultUrl   /backorder-policy/default                      POST
+      //   backorderPolicyPromiseUrl   /backorder-policy/products/{product}/promise   POST
+      //
+      // TWO new endpoint fields for the two write doors beside the existing `backorderPolicyUrl` read.
+      // The app could read the store's backorder policy but not set the store default or promise a
+      // product's restock date. Repo A declared both routes in the SAME change
+      // (server-api-routes.json 259 -> 261: two new paths, `backorder-policy/default` and
+      // `backorder-policy/products/{product}/promise`) onto
+      // `Api\BackorderPolicyApiController::storeDefault`/`promise`, which reuse the web twin's own
+      // `Edit Products`-gated `BackorderPromises::rememberDefault`/`rememberPromise` and its store +
+      // product-ownership checks; the client invents no rule. The promise id is a PATH placeholder
+      // resolved by `.replaceFirst`, the `membership_tier_repository` idiom, so no path text is
+      // contributed at the call site. `expectedFragments` does NOT move: the store is resolved
+      // server-side (none sent) and the product id is a PATH placeholder, not a query fragment. NO
+      // money travels (a backorder is a permission and a date, not a figure).
+      // ORD-005 (2026-12-18): +1 endpoint, `editOrderNoteUrl`
+      // (`/orders/notes/update`, server-api-routes.json 261 -> 262) onto
+      // `Api\DashboardController::UpdateOrderNote`, the EDIT twin of the existing
+      // create/delete note doors. The server reproduces OrderNotePolicy::update()
+      // (author-only, both Create+Delete Order Note, text-only), inventing no
+      // rule. `expectedFragments` does NOT move: the store is resolved
+      // server-side and the note id travels in the body like its delete sibling,
+      // not as a query fragment. NO money travels (a note is free text).
+      //
+      // 139 -> 141 endpoints and 20 -> 21 fragments on 2026-12-18 [TAX-RATES region picker]:
+      //   getCountriesUrl   /countries            GET
+      //   getCitiesUrl      /getCitiesByState     GET
+      //   countryQueryUrl   ?country_id=
+      //
+      // The tax-rate form's jurisdiction picker (country -> state -> city). All THREE geo doors
+      // already exist and are declared in repo A's `Route::prefix('admin')` group with `custom.auth`
+      // (`getCountries`, `getStatesByCountry`, `getCitiesByState`); `getStatesUrl` was ALREADY
+      // contracted (its only caller before this was `customer_repository.dart`), so only the two new
+      // read doors and the shared `?country_id=` fragment move the count. `countryQueryUrl` is the
+      // `?` first-parameter form because every one of these doors takes `country_id` as its sole
+      // query parameter (the cities door filters by country, not state, despite its name). NO money
+      // travels on any of them — a jurisdiction is a policy parameter, and the chosen ids ride the
+      // EXISTING `AddTaxMethod`/`UpdateTaxMethod` writes, where the server enforces the AUD-4 cascade
+      // and the F263 store ownership. Repo A's manifest is regenerated from this file in the same
+      // change (its generator reads these maps), so the server-side jaw moves with the client half.
+      //
+      // 141 -> 142 endpoints on 2026-12-18 [MKT-004 segment create+delete]:
+      //   customerSegmentUrl   /customer-segments/{segment}   (DELETE)
+      //
+      // The segment lifecycle's create and delete, so a merchant can make a membership segment and
+      // remove one from the phone. CREATE reuses the EXISTING `customerSegmentsUrl` path (POST to the
+      // list URI, the web UPSERT — same shape as the warehouse create against `warehousesUrl`), so it
+      // adds NO constant; only the DELETE's selector is new. `customerSegmentUrl` carries the server's
+      // `{segment}` placeholder VERBATIM so `ContractChecker::resolve()` matches the registered
+      // `customer-segments/{id}` URI and a rename reddens the cross-repo check; the id is substituted
+      // with `.replaceFirst` in `membership_tier_repository`, so no path text is contributed at the
+      // call site. `expectedFragments` does NOT move: `store_id`/`lang` ride the query on both doors
+      // and the id is a PATH placeholder, not a fragment. Repo A declared both routes in the SAME
+      // change (server-api-routes.json 262 -> 263: the one new `customer-segments/{id}` path; the POST
+      // shares the existing `customer-segments` path) onto
+      // `CustomerSegmentTierApiController::store`/`destroy`, faithful ports of the web
+      // `CustomerSegmentController` gated on `Manage Customer`. NO money travels (a segment is a name,
+      // a kind and a tier label).
+      //
+      // 142 -> 143 endpoints on 2026-12-18 [MKT-005(a) referral programme]:
+      //   referralProgrammeUrl   /referral-programme   GET
+      //
+      // The first-party referral programme, the sibling of `loyaltyProgrammeUrl`. The admin-API twin
+      // of the web referral screen, reusing `ReferralProgramme::summaryFor`. Repo A declared the
+      // server route in the SAME change (server-api-routes.json 263 -> 264). `expectedFragments` does
+      // NOT move: the store comes from the principal (none sent) and `lang` is an existing fragment.
+      // SUMMARY ONLY (no reward ledger row); the two money figures (payout threshold, total granted)
+      // travel as STRINGS. READ ONLY — the rule lives in the vendored `affiliate_settings`.
+      //
+      // 143 -> 145 endpoints on 2026-12-18 [MKT-004 static-segment member management]:
+      //   customerSegmentMembersUrl   /customer-segments/{segment}/members              GET + POST
+      //   customerSegmentMemberUrl    /customer-segments/{segment}/members/{customer}   DELETE
+      //
+      // Curating a static segment's membership from the phone. The LIST (GET) and ADD (POST) share
+      // `customerSegmentMembersUrl`, the server keying them by method; the REMOVE selector is the
+      // second constant. Both carry the server's `{segment}`/`{customer}` placeholders VERBATIM
+      // (substituted with `.replaceFirst` in `segment_member_repository`), so `ContractChecker` matches
+      // the registered URIs and no path text is contributed at the call site. `expectedFragments` does
+      // NOT move: the add's customer id rides the POST BODY, the remove's is a PATH segment, and
+      // `store_id`/`lang` ride the query. Repo A declared all three routes in the SAME change
+      // (server-api-routes.json 264 -> 266) onto `CustomerSegmentTierApiController::members`/
+      // `addMember`/`removeMember`, faithful ports of the web controller gated on `Manage Customer`.
+      // NO money and NO e-mail travel (the members list is id + name only).
+      //
+      // 145 -> 146 endpoints on 2026-12-19 [MKT-camp marketing campaigns list]:
+      //   marketingCampaignsUrl   /marketing-campaigns   GET
+      //
+      // The third marketing read surface (after loyalty and referral). The admin-API twin of the web
+      // campaigns screen, reusing `Campaigns::page`. Repo A declared the server route in the SAME
+      // change (server-api-routes.json 266 -> 267). `expectedFragments` does NOT move: the store
+      // comes from the principal (none sent) and `lang` is an existing fragment. READ ONLY — sending
+      // stays on the web (consent-gated) — so NO message body travels, and NO money (send counts are
+      // integers). `status` travels as a machine key + an English label so the app owns its label.
+      //
+      // 146 -> 147 endpoints on 2026-12-19 [ANA-003 custom report definitions]:
+      //   analyticsCustomReportsUrl   /analytics-custom-reports   GET + POST + DELETE
+      //
+      // ONE endpoint constant, THREE verbs on the one path (list / save-or-replace / delete) — so the
+      // endpoint count moves by one, not three. The admin-API twin of the web `analytics/reports`
+      // journey, reusing `CustomReportDefinition`/`CustomReportDefinitions`. Repo A declared the three
+      // server routes in the SAME change (server-api-routes.json 266 -> 269; they collapse to one
+      // admin path plus its storefront mirror). `expectedFragments` does NOT move: the store comes
+      // from the principal (none sent), and `lang` and the DELETE's `name` both ride the query as
+      // existing/non-parameterised fragments. A definition is METADATA — one grouping, one-to-five
+      // measures, an optional order-state filter and a name — so NO figure is computed and NO money or
+      // PII travels; the figures a definition produces stay on the web dashboard.
+      //
+      // 147 -> 148 endpoints on 2026-12-19 [ANA-003 run door]:
+      //   analyticsCustomReportRunUrl   /analytics-custom-report-run   GET
+      //
+      // The COMPLETION of the ANA-003 journey: run a saved definition and get its result table.
+      // Repo A declared the server route in the SAME change (server-api-routes.json 269 -> 270). THE
+      // ONE door of this family that carries money — a report result with its figures removed
+      // explains nothing — and it carries it as a SERVER-COMPOSED STRING, never a float; counts as
+      // integers. `expectedFragments` does NOT move: the store comes from the principal, and `lang`,
+      // `report` and the opt-in `ss_period` all ride the query as existing/non-parameterised fragments.
+      //
+      // 148 -> 149 endpoints on 2026-12-19 [STAFF-001 store-staff roster]:
+      //   storeStaffUrl   /store-staff   GET
+      //
+      // The merchant's own team roster, READ ONLY (inviting/editing stay on the web). Repo A
+      // declared the server route in the SAME change (server-api-routes.json 270 -> 271).
+      // `expectedFragments` does NOT move: the store comes from the principal, `lang` is existing.
+      // NO contact PII travels — name, role names, type and two status flags, never email or phone.
+      //
+      // 149 -> 150 endpoints on 2026-12-19 [ROLE-001 store-roles roster]:
+      //   storeRolesUrl   /store-roles   GET
+      //
+      // The companion to store-staff — the tenant's roles and the permission names each grants.
+      // READ ONLY. Repo A declared the server route in the SAME change (server-api-routes.json
+      // 271 -> 272). `expectedFragments` does NOT move (store from the principal, `lang` existing).
+      // NO PII — role and permission names only.
+      expect(expectedEndpoints.length, 150);
+      expect(expectedFragments.length, 21);
+      expect((published['endpoints'] as Map).length, 150);
+      expect((published['fragments'] as Map).length, 21);
     });
   });
 

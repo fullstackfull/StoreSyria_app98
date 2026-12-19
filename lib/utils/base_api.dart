@@ -152,6 +152,24 @@ class API {
 
   static String warehouseTransferUrl = '/warehouses/transfer/{product}';
 
+  // `INV-001` PLACE CRUD, 2026-12-18 — CREATE, RENAME AND REMOVE A WAREHOUSE
+  // (the PLACE, not the stock in it). The app could list warehouses and move
+  // stock between them, but not add a second warehouse or rename one — the
+  // remaining write parity with the web `warehouses` resource.
+  //
+  // CREATE IS A `POST` TO `warehousesUrl` ITSELF, the same path the GET list
+  // reads, so there is no separate "add" constant: one path, two verbs, which is
+  // the web resource's own shape. RENAME is a `POST` and REMOVE a `DELETE` to
+  // this `{warehouse}` path — `{warehouse}` is a path placeholder in the
+  // `warehouseAllocateUrl` style. RENAME is a POST and NOT a PUT because the
+  // whole `api/admin` write surface uses POST (allocate/transfer/stocktake), so
+  // a client needs no method override and one verb covers every admin write.
+  //
+  // THESE MANAGE THE PLACES AND TOUCH NO STOCK: a success answers the warehouse
+  // LIST envelope (the same shape `warehousesUrl` returns), so the screen
+  // repaints its list from the write and never refetches.
+  static String warehousePlaceUrl = '/warehouses/{warehouse}';
+
   // `INV-003` — THE STOCKTAKE AND THE ADJUSTMENT, 2026-12-15. «حركات مخزنية وجرد
   // وتحويلات وتسويات» names four things; the movements are recorded on every
   // order path and the transfer went up with the warehouse doors above, and these
@@ -312,6 +330,16 @@ class API {
   static String searchProductUrl = '/searchProductsByName';
   static String updateStoreInfoUrl = '/updateStoreOwnerInfo';
   static String getStatesUrl = '/getStatesByCountry';
+  // `TAX-RATES` REGION PICKER, 2026-12-18 — the geo cascade the rate form reads so a merchant can
+  // SET a tax rate's jurisdiction in-app (country -> state -> city), not just keep the one the web
+  // set. `/countries` lists the platform's countries, `getStatesByCountry?country_id=` a country's
+  // states, `getCitiesByState?country_id=` every city of a country (each carrying its own state_id,
+  // so the client filters to the chosen state — the door filters by country, not state, despite its
+  // name). READS only; the chosen ids ride the existing AddTaxMethod/UpdateTaxMethod writes, which
+  // enforce the AUD-4 cascade (a state needs a country, a city a state) server-side.
+  static String getCountriesUrl = '/countries';
+  static String getCitiesUrl = '/getCitiesByState';
+  static String countryQueryUrl = '?country_id=';
   static String updateCustomerUrl = '/update-customer';
   static String searchCustomerUrl = '/searchCustomerByName';
 
@@ -336,6 +364,9 @@ class API {
   static String updateOrderStatusUrl = '/orders/update-status';
   static String createOrderNoteUrl = '/orders/notes/create';
   static String deleteOrderNoteUrl = '/orders/notes/delete';
+  // ORD-005: correct a note's wording (text only). Author-only, both
+  // Create+Delete Order Note; the server rewrites only the notes column.
+  static String editOrderNoteUrl = '/orders/notes/update';
 
   // ORD-008 -- the picked/packed fulfilment stage write.
   //
@@ -496,6 +527,33 @@ class API {
   static String customerSegmentsUrl = '/customer-segments';
   static String customerSegmentTierUrl = '/customer-segments/{segment}/tier';
 
+  // `MKT-004` -- THE SEGMENT LIFECYCLE'S CREATE AND DELETE, so a merchant can make a membership
+  // segment and remove one from the phone rather than two-thirds of the way through on a laptop.
+  //
+  // CREATE REUSES `customerSegmentsUrl` ABOVE: `POST /customer-segments` is the web UPSERT, the same
+  // URI the list GET already spells, so there is one spelling of that path in this file and the verb
+  // tells the two apart -- the warehouse create door took the same shape against `warehousesUrl`.
+  //
+  // DELETE NEEDS ITS OWN PATH, AND IT CARRIES THE SERVER'S `{segment}` PLACEHOLDER VERBATIM for the
+  // reason `customerSegmentTierUrl` and `stockHoldReleaseUrl` do: `ContractChecker::resolve()` matches
+  // a route-parameter segment against anything, so the constant resolves EXACTLY against the
+  // registered `customer-segments/{id}` URI and a rename on the server reddens `check-contract.php`.
+  // The id is substituted with `.replaceFirst` in `membership_tier_repository.dart`; a path assembled
+  // from a bare id would be invisible to that gate. `store_id`/`lang` ride the QUERY on both, because
+  // `AdminApiStore::forPrincipal()` reads `query('store_id')` and the body is never consulted for it.
+  static String customerSegmentUrl = '/customer-segments/{segment}';
+
+  // `MKT-004` -- STATIC-SEGMENT MEMBER MANAGEMENT, so a merchant can curate who is in a list segment
+  // from the phone. `customerSegmentMembersUrl` is the LIST (GET) and the ADD (POST) -- one URI, two
+  // verbs, the server keying them apart -- and `customerSegmentMemberUrl` is the REMOVE selector
+  // (DELETE). Both carry the server's `{segment}`/`{customer}` placeholders VERBATIM so
+  // `ContractChecker::resolve()` matches the registered URIs and a rename reddens the cross-repo
+  // check; the ids are substituted with `.replaceFirst` in `segment_member_repository.dart`. The
+  // customer id on an ADD rides the POST BODY (`customer_id`), resolved server-side inside the store;
+  // `store_id`/`lang` ride the query on all three.
+  static String customerSegmentMembersUrl = '/customer-segments/{segment}/members';
+  static String customerSegmentMemberUrl = '/customer-segments/{segment}/members/{customer}';
+
   // THE WAREHOUSE WAVE (`ORD-008`) -- the only order document that is not per order.
   //
   // FOUR SIBLING ORDER DOCUMENTS SHIP ON THE WEB -- the invoice, the shipping label, the per-order
@@ -522,4 +580,288 @@ class API {
   // storeIdUrl / pageUrl fragments above, so `endpoint_call_site_census_test` can trace the whole
   // path back to `API.` fields and no path text is invented in a repository.
   static String andOrdersUrl = '&orders[]=';
+
+  // THE TWO MERCHANT SURFACES THIS APP COULD NOT SEE (`GAP-1045`, rulings `J46` and `J47`).
+  //
+  // The gap row names three surfaces that shipped on the web with repo A's `admin` group
+  // untouched. ONE of the three -- the audience-targeted maintenance announcements of `J45` -- was
+  // already closed by `announcementsUrl` above, which is why there are two constants here and not
+  // three. These are the other two:
+  //
+  //   merchant-release-notes   `J46`'s merchant-readable release notes. What the PRODUCT now does,
+  //                            platform-wide, dated by release. Not the same thing as an
+  //                            announcement, which says what is HAPPENING to the platform -- two
+  //                            publication rules, so two surfaces, exactly as the web panel keeps
+  //                            them apart.
+  //   my-features              `J47`'s accurate feature explanation. What THIS account has, in
+  //                            terms of this account, with no bucket, percentage, group or
+  //                            internal key anywhere in the payload.
+  //
+  // THE PATHS ARE LONG ON PURPOSE AND THEY ARE THE SERVER'S OWN SPELLINGS. Repo A records why:
+  // `merchant-release-notes` rather than `release-notes` (the operator's `platform/release-notes`
+  // is the other surface of `J46`) and `my-features` rather than `features` (a vendored module
+  // declares `Route::resource('features', ...)`). A later declaration of the same method+URI
+  // replaces the earlier one on that side and silently drops its middleware, so the long names are
+  // a control rather than a style. Keeping them means ONE grep finds both halves of each surface
+  // across both repositories.
+  //
+  // BOTH TAKE `langUrl` AND NOTHING ELSE. There is no store id to send: a release note has no
+  // audience at all, and the feature answer is resolved from the authenticated principal's own
+  // store on the server -- a store id this app could pass would be another tenant's availability,
+  // which is both a tenant breach and the targeting disclosure `J47` forbids. The language IS sent
+  // for the reason `announcementsUrl` records: it is a DEVICE choice the server cannot know.
+  //
+  // NEVER A 401 ON EITHER PATH. Every refusal is repo A's HTTP 200 with `status: 0`, because this
+  // app force-clears its session on a 401 -- so a driver's token touching a release-notes endpoint
+  // would otherwise log a merchant out of everything.
+  static String merchantReleaseNotesUrl = '/merchant-release-notes';
+  static String myFeaturesUrl = '/my-features';
+
+  // ORDER EXCHANGES (`RET-003` / `RET-004`, `GAP` -- zero admin-API, zero Flutter parity).
+  //
+  // The web panel has recorded exchanges against a delivered order since `RET-003`
+  // (`OrderController::order_exchange`), and the admin API had NO door and this app NO screen -- the
+  // one surface a merchant uses to serve a return across a counter. These two were added on BOTH
+  // sides in the same change: repo A declares `GET api/admin/order-exchanges` and
+  // `POST api/admin/order-exchange` inside the single `Route::prefix('admin')->as('admin.')->group(...)`
+  // with `custom.auth` + `AdminApiLog`, and its generated manifest was regenerated from this file in
+  // the same pass.
+  //
+  // NEITHER TAKES A `store_id`. An exchange is ABOUT one order; the server resolves the store from
+  // the ORDER row after `OrderPolicy::updateStatus` authorises the caller (operator first, then
+  // `Manage Order`, then `sameStore`), exactly as the shipment and COD doors do. A caller-supplied
+  // store id would only compare the caller's own two values. The READ carries `?order_id=` in the
+  // query; the WRITE sends `order_id` in the body with the returned line, the quoted replacement
+  // price and the rest -- every value forwarded to the same `OrderExchange` engine the web form
+  // drives, which owns the refund entitlement, the money and every refusal.
+  //
+  // THE REPLACEMENT-VARIANT PICKER IS PARKED (`O3`). The write accepts `replacement_product_id` /
+  // `replacement_variant_id` for transport parity with the web form, but this app surfaces no
+  // variant-picker screen, exactly as the web panel surfaces none -- exposing or fencing that limb
+  // is the owner's money-path decision.
+  //
+  // NEVER A 401 ON EITHER PATH. Every refusal is repo A's HTTP 200 with `status: 0` and a
+  // `data.outcome` discriminator, because this app force-clears its session on a 401 and a shopper's
+  // or driver's token touching an exchange endpoint would otherwise log a merchant out of everything.
+  static String orderExchangesUrl = '/order-exchanges';
+  static String recordOrderExchangeUrl = '/order-exchange';
+
+  // `RET-002` -- the return-inspection worklist for the merchant's store, the admin-API read door
+  // onto repo A's `ReturnInspectionQueue::forStore()`. READ ONLY; the store is resolved from the
+  // principal server-side, never sent, so no store id travels. The query carries only `?lang=`, an
+  // optional `&return_state=` (1 requested, 2 approved) and `&page=`/`&per_page=`, all inline. No
+  // per-line money is returned -- `RefundIntegrityService` owns money on the server. NEVER A 401:
+  // every refusal is HTTP 200 with `status: 0` and a `data.outcome`, because this app force-clears
+  // its session on a 401 and a shopper's or driver's token touching this endpoint would otherwise
+  // log a merchant out of everything.
+  static String orderReturnsUrl = '/order-returns';
+
+  // `RET-002` -- record ONE returned line's inspection verdict, the admin-API write twin of the web
+  // panel's `order.return.inspection`. The order is the anchor and `OrderPolicy::updateStatus` is the
+  // gate server-side (operator-first, then `Manage Order`, then same-store ownership). The body
+  // carries `order_id`, `product_id`, an optional `variant_id`, the `verdict` (one of
+  // `ReturnVerdict`), and optional `units`/`notes`; `lang` rides the query so the reply sentence
+  // returns in the merchant's language. The ONLY write is the verdict -- no stock or refund semantics
+  // are invented here, `ReturnInspection::record()` owns it. NEVER A 401: every refusal is HTTP 200
+  // with `status: 0` and a `data.outcome`, the same discriminator the read door uses.
+  static String orderReturnInspectionUrl = '/order-return-inspection';
+
+  // `ANA-002` -- the order count by `delivered_status` for the merchant's store, the admin-API read
+  // door onto repo A's `OrderStatusAnalytics::countsFor()` -- the SAME reader the web order-status
+  // report renders, so the panel and the phone cannot disagree about the count. READ ONLY; the store
+  // is resolved from the principal server-side, never sent. The period is OPT-IN: with no `ss_period`
+  // the server counts all time; a value (`last_30_days`, `this_month`, ...) narrows it. The reply
+  // carries a `counts` list of `{status, count}` (the raw integer statuses 0..8 always present, plus
+  // a `-1` "other" bucket when non-zero), a `total`, and a `period` echo. NO money travels -- a status
+  // is an operational fact, not a figure. NEVER A 401: every refusal is HTTP 200 with `status: 0` and
+  // a `data.outcome`.
+  static String orderStatusReportUrl = '/order-status-report';
+
+  // `MKT-007` — THE RECOVERY QUEUE. A read-only list of the store's held recovery candidates
+  // (abandoned baskets and unfinished payments worth recovering), each with the reason it is held.
+  // The store is resolved server-side from the signed-in principal, so no store id is sent; `limit`
+  // and `offset` page the read. The reply carries a `candidates` list, a `total`, the page window,
+  // a `kinds` vocabulary, and a `sending` block whose `enabled` is false -- automatic promotional
+  // sending is off by owner decision, and there is NO send control on this door. NO money travels:
+  // the table has no amount column. NEVER A 401: every refusal is HTTP 200 with `status: 0` and a
+  // `data.outcome`.
+  static String recoveryQueueUrl = '/recovery-queue';
+
+  // SAAS-001 -- the account's own subscription invoices, read-only, mirroring the web billing
+  // screen. `subscription-invoices` lists them newest-issued-first; `subscription-invoice?number=`
+  // returns one in full (issuer identity, tax note, merchant snapshot). The account is resolved
+  // server-side from the signed-in principal, so no owner id is sent; the number rides the query
+  // string. A GET writes NOTHING -- it does not backfill a missing invoice the way the web page
+  // does. Money is MEANT to travel (an invoice is a statement) and is quoted as a two-place string.
+  // NEVER A 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
+  static String subscriptionInvoicesUrl = '/subscription-invoices';
+
+  static String subscriptionInvoiceUrl = '/subscription-invoice';
+
+  // PRICE-006 -- explain how a product's price is calculated, read-only, mirroring the web panel's
+  // price-explanation preview. `product-price-explanation?id=` returns the list price, every discount
+  // and tax band by name and rate, and the figure the engine will actually charge, each component
+  // reconciled to that charge SERVER-SIDE (`PriceExplanation::forProduct()`, the same engine the web
+  // twin and the checkout use). `variant_id` and `qty` are optional inputs to the price; the store is
+  // resolved server-side from the signed-in principal, so no store id is sent. Money IS present -- it
+  // is what the breakdown explains -- and a `reconciled:false` payload is shown as incomplete, never
+  // hidden. A GET writes NOTHING. NEVER A 401: every refusal is HTTP 200 with `status: 0` and a
+  // `data.outcome`.
+  static String priceExplanationUrl = '/product-price-explanation';
+
+  // `INV-006(b)` — the backorder-policy read door. Lists the store's products that already permit a
+  // backorder (`notify_customer`/`allow`) with each one's promised-restock date, the store default
+  // choice and the choice vocabulary, so the phone shows the policy the web panel shows. The store is
+  // resolved server-side from the signed-in principal, so no store id is sent. NO MONEY travels on it
+  // (a status and a date, not a figure). A GET writes NOTHING -- not a `stock_order_status`, not a
+  // settings row. NEVER A 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
+  static String backorderPolicyUrl = '/backorder-policy';
+
+  // `INV-006(c)` — the two backorder-policy WRITE doors, twins of the web `Edit Products`-gated
+  // handlers. `POST backorder-policy/default` sets the store default (applies to products created
+  // from here on, touches no existing row); `POST backorder-policy/products/{product}/promise`
+  // promises or clears one product's restock date, the product id in the ROUTE so a body key can
+  // never redirect it. Store resolved server-side from the principal, so no store id is sent; each
+  // answers the read envelope with `outcome: saved`. NEVER a 401.
+  static String backorderPolicyDefaultUrl = '/backorder-policy/default';
+  static String backorderPolicyPromiseUrl = '/backorder-policy/products/{product}/promise';
+
+  // `PRICE-002(b)` — the store's configured price lists, READ-ONLY. `GET api/admin/price-lists`
+  // (`PriceListApiController::index`), the admin twin of the web `PriceListController::index`, onto
+  // the same `PriceListDirectory::forStore()` reader: per-product base prices, each with its customer
+  // segment, market, priority and active flag, so the phone shows the price lists the web panel shows.
+  // The store is resolved server-side from the signed-in principal, so no store id is sent — and NO
+  // `market_id` and NO segment id either, so the caller cannot steer which rows or market a basket is
+  // priced in. A `unit_price` travels (a merchant must see their price) but this door writes nothing
+  // and re-prices nothing. NEVER A 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
+  static String priceListsUrl = '/price-lists';
+
+  // `PRICE-002` WRITE — the row selector for re-price (POST) and remove (DELETE). The CREATE reuses
+  // `priceListsUrl` (`POST api/admin/price-lists`, `PriceListApiController::store`); this is the one
+  // traceable path for `POST api/admin/price-lists/{priceList}` (`::update`, re-price / re-target) and
+  // `DELETE api/admin/price-lists/{priceList}` (`::destroy`), the `{priceList}` id substituted inline
+  // with `.replaceFirst`. RENAME is POST not PUT per the admin-API convention every sibling write
+  // follows. The store is resolved server-side from the principal, so no store id is sent — the whole
+  // price-list surface, read and write, is store-id-free. The writer reuses the web screen's own
+  // `PriceListDirectory::create/update/delete`; `unit_price` is rounded to 2 dp server-side and a
+  // present-but-empty `market_id` clears the market (absent leaves it). NEVER a 401.
+  static String priceListRowUrl = '/price-lists/{priceList}';
+  static String storeMarketsUrl = '/store-markets';
+  static String inventoryUrl = '/inventory';
+
+  // `INV-003` — ONE PRODUCT'S STOCK-MOVEMENT HISTORY. The time-ordered record of what orders took
+  // and gave back interleaved with what a person or an import set; the product id rides the query
+  // (`?product=`), the store comes from the principal so no `store_id` is sent, and NO money travels
+  // (a movement is a direction and a count, a correction a pair of counts). NEVER a 401: every
+  // refusal is HTTP 200 with `status: 0` and a `data.outcome` (`not_found` / `foreign_product` /
+  // `no_store` / `not_authorised`).
+  static String inventoryHistoryUrl = '/inventory-history';
+
+  static String shippingZonesUrl = '/shipping-zones';
+
+  // `MKT-005(a)` — the FIRST-PARTY loyalty programme (NOT the vendored reward-club settings at
+  // `loyaltySettingUrl`). A read-only summary of the merchant's own rules and what the programme has
+  // done; the store comes from the principal so no `store_id` is sent, and the only money (the point
+  // value and the outstanding balance's value) travels as a STRING. NEVER a 401: every refusal is
+  // HTTP 200 with `status: 0` and a `data.outcome`.
+  static String loyaltyProgrammeUrl = '/loyalty-programme';
+
+  // `MKT-005(a)` — the FIRST-PARTY referral programme, the sibling of `loyaltyProgrammeUrl`. A
+  // read-only summary of the merchant's referral rule (the commission percentage and payout
+  // threshold, set in the vendored `affiliate_settings` and only REPORTED here) and what the
+  // programme has done (referrers, referred, rewards, granted, reversals). The store comes from the
+  // principal so no `store_id` is sent; the two money figures (payout threshold, total granted)
+  // travel as STRINGS and the percentage as a number. SUMMARY ONLY — no reward ledger row. NEVER a
+  // 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
+  static String referralProgrammeUrl = '/referral-programme';
+
+  // `MKT-camp` — the FIRST-PARTY marketing campaigns list, the third marketing read surface after
+  // loyalty and referral. A read-only list of the store's campaigns (name, subject, status + the
+  // counts each send decided); the store comes from the principal so no `store_id` is sent, only the
+  // selecting `store_id` and `lang` on the query. READ ONLY — sending is consent-gated and stays on
+  // the web, so NO message body travels and this app LISTS but never sends. NEVER a 401.
+  static String marketingCampaignsUrl = '/marketing-campaigns';
+
+  // `ORD-009` — the "needs follow-up" centre: every order waiting on the merchant grouped by the
+  // REASON each one is (a return awaiting a decision, an unconfirmed order, a partially-paid order, a
+  // payment that contradicts the status, a status no workflow can read, one confirmed but not yet
+  // picked). READ-ONLY, and the store comes from the principal so no `store_id` is sent. NO money
+  // travels — a reason is a fact about the order's status columns. The reason headings and next steps
+  // are composed server-side (keyed on `lang`). NEVER a 401: every refusal is HTTP 200 with
+  // `status: 0` and a `data.outcome`.
+  static String orderFollowUpUrl = '/order-follow-up';
+
+  // `RET-02` — the return window, READ ONLY. The web Refund-tab control (Owner Decision 10) WRITES
+  // the figure; this door only reads it, so the app can show a merchant their configured window and
+  // the reasons it can never bound (defective, incorrect or misdescribed goods). READ-ONLY, and the
+  // store comes from the principal so no `store_id` is sent. NO money travels — a window is a number
+  // of days and a policy. NEVER a 401: every refusal is HTTP 200 with `status: 0` and a
+  // `data.outcome`.
+  static String returnPolicyUrl = '/return-policy';
+
+  // `CHAN-001` — the sales-channel list, READ ONLY. The web panel
+  // (`MerchantChannelController::index`) renders channels, their sync state and the import ledger;
+  // every write stays there behind `OperatorCatalogueWrite`. READ-ONLY, store from the principal so
+  // no `store_id` is sent. NO money travels — a channel is a code, switches, an authority and a sync
+  // tally. NEVER a 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
+  static String salesChannelsUrl = '/sales-channels';
+
+  // `ANA-SUMMARY` — the merchant analytics headline, READ ONLY. The web `/analytics` screen
+  // (`MerchantAnalyticsController::index`) renders the figures; this door is the READ twin onto the
+  // SAME reader (`MerchantAnalyticsFigures::forStore`) and surfaces ONLY the five operational KPIs
+  // (orders, visits, conversion, customers, retention), each with its caveat machine keys. READ-ONLY,
+  // store from the principal so no `store_id` is sent; an optional `ss_period` chooses the window. NO
+  // money travels — the payments/profit tiles stay on the web dashboard pending the owner's deferred
+  // financial review. NEVER a 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
+  static String merchantAnalyticsUrl = '/merchant-analytics';
+
+  // `ANA-003` — CUSTOM REPORT DEFINITIONS, the admin-API twin of the web `analytics/reports` journey
+  // (`MerchantAnalyticsController::customReports`/`storeCustomReport`/`destroyCustomReport`). GET lists
+  // this store's saved definitions plus the closed vocabulary (dimensions, measures, order states);
+  // POST saves or replaces one (name + one grouping + one-to-five measures + optional order-state
+  // filter); DELETE removes one by name in the BODY. METADATA ONLY — a definition is choices and a
+  // name, no figure is computed, so NO money and NO PII travel. Store from the principal so no
+  // `store_id` is sent. NEVER a 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`
+  // (and, for a bad save, a `data.field` naming which input to fix: name, dimension or measures).
+  static String analyticsCustomReportsUrl = '/analytics-custom-reports';
+
+  // `ANA-003` (run) — RUN a saved definition and return its result table. GET with `report=<name>`
+  // and an optional `ss_period`. THE ONE door of this family that carries money — a report result
+  // with its figures removed explains nothing — so it carries it as a SERVER-COMPOSED STRING, never
+  // a float; counts travel as integers. Reuses the web screen's own computation. Store from the
+  // principal (none sent); labels/caveats/notes come back in the requested `lang`. NEVER a 401:
+  // every refusal is HTTP 200 with `status: 0` and a `data.outcome` (report_not_found / no_store /
+  // not_authorised).
+  static String analyticsCustomReportRunUrl = '/analytics-custom-report-run';
+
+  // `STAFF-001` — the merchant's own TEAM, the READ twin of the web `users` roster. Lists this
+  // store's colleagues with their role names and status. READ ONLY — inviting/editing/enabling a
+  // login stay on the web. NO contact PII travels: name, role names, type and two status flags,
+  // never email or phone. Store from the principal (none sent). NEVER a 401: every refusal is HTTP
+  // 200 with `status: 0` and a `data.outcome` (not_authorised / no_store). The server gate mirrors
+  // the web (`Manage User`) with a tenant-owner pass that excludes the platform operator.
+  static String storeStaffUrl = '/store-staff';
+
+  // `ROLE-001` — the tenant's ROLES and the permission names each grants, the companion to
+  // store-staff (who is on the team vs what each role may do). READ ONLY — creating/editing a role
+  // stays on the web. NO PII: role and permission names only. Store from the principal (none sent).
+  // The `super admin` role is never returned. NEVER a 401: refusals are HTTP 200 with `status: 0`.
+  static String storeRolesUrl = '/store-roles';
+
+  // `TAX-RATES` — the store's tax classes and their RATES, READ ONLY. The web panel shows these over
+  // two screens (`TaxController::index` lists the classes, `::show` one class's methods); this door
+  // returns both in one payload, onto the SAME store-scoped `taxes`/`tax_methods` tables. NO money
+  // travels — a tax rate is a percentage, a policy parameter, not a currency amount. The READ sends
+  // no `store_id` (resolved from the principal); the WRITES below send one, the admin-API write
+  // convention `DashboardController::AddTaxMethod` validates by ownership. NEVER a 401: every refusal
+  // is HTTP 200 with `status: 0` and a `data.outcome`.
+  static String taxRatesUrl = '/tax-rates';
+
+  // TAX-RATES(b) — the tax-METHOD (rate) WRITE doors, the admin-API twin of the web TaxMethodController.
+  // POSTs carry a body (store_id, tax_id / tax_method_id, name, tax_rate, priority, enable_shipping,
+  // and the jurisdiction ids round-tripped from the read); DELETE carries them in the query string.
+  static String addTaxMethodUrl = '/addtaxmethod';
+  static String updateTaxMethodUrl = '/updatetaxmethod';
+  static String deleteTaxMethodUrl = '/deletetaxmethod';
+  static String taxMethodIdUrl = '&tax_method_id=';
 }

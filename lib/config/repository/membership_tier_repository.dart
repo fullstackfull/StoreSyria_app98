@@ -96,6 +96,37 @@ class MembershipTierRepository {
     return NetworkHttps.postRequest(endPoint, changes);
   }
 
+  /// CREATE a segment, or re-save one by name — `MKT-004`'s web UPSERT, `POST /customer-segments`.
+  ///
+  /// [body] IS PASSED THROUGH UNCHANGED, the same contract as [updateTier]: the server reads `name`,
+  /// `kind` and the tier fields, treats the tier fields as write-on-create-only, and sanitises the
+  /// rule itself. The app sends `kind: 'static'` only — it has no rule-builder, and a dynamic segment
+  /// with no rule is refused server-side — so a merchant who needs a rule-based segment stays on the
+  /// web. `store_id` and `lang` ride the QUERY, never the body: `AdminApiStore::forPrincipal()` reads
+  /// `query('store_id')`, and a body value would select nothing and could never relocate the segment.
+  Future<Result<Map<String, dynamic>>> create(Map<String, dynamic> body) {
+    String endPoint = '${API.customerSegmentsUrl}${API.storeIdUrl}'
+        '${Prefs.getStoreID()}&lang=${_lang()}';
+
+    return NetworkHttps.postRequest(endPoint, body);
+  }
+
+  /// DELETE a segment and its memberships — `MKT-004`'s web delete, `DELETE /customer-segments/{id}`.
+  ///
+  /// [segmentId] is substituted into `API.customerSegmentUrl`'s `{segment}` placeholder, in the same
+  /// style as [tier]; the server reads `{id}` as a METHOD ARGUMENT, so the id travels in the PATH and
+  /// nowhere else. A non-positive id is not sent — the server would answer *"Segment not found."*,
+  /// which is right for a FOREIGN id and misleading for a client that invented a zero.
+  Future<Result<Map<String, dynamic>>> remove(int segmentId) {
+    final String id = segmentId.toString();
+
+    String endPoint =
+        '${API.customerSegmentUrl.replaceFirst('{segment}', id)}'
+        '${API.storeIdUrl}${Prefs.getStoreID()}&lang=${_lang()}';
+
+    return NetworkHttps.deleteRequest(endPoint);
+  }
+
   /// The language this app is rendering in, as a bare two-letter code.
   ///
   /// The server validates it and falls back on its own when it does not recognise one, so a locale

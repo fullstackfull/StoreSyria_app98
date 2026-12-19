@@ -11,6 +11,10 @@ simpleAppBar({
   required String title,
   required String? label,
   required VoidCallback onNewLabelTap,
+  // Optional trailing actions, rendered after the label pill. Default null, so every existing
+  // caller renders exactly as before — this is purely additive (RET-002 adds the returns-worklist
+  // entry through it).
+  List<Widget>? actions,
 }) {
 
   return PreferredSize(
@@ -167,7 +171,19 @@ simpleAppBar({
             /// THE BAR HAS ROOM BY CONSTRUCTION: `preferredSize` above is already
             /// `Get.height * 0.05 + kMinInteractiveDimension`, so a 48dp action is the height
             /// this bar was measured for.
-            GestureDetector(
+            ///
+            /// FLEXIBLE ON WIDTH, THOUGH, IS NOT BY CONSTRUCTION, and the order screen is where
+            /// that bit. It is the first caller to carry BOTH a label pill AND `actions` -- three
+            /// 48dp icons (`ORD-009`, `RET-002`, `ANA-002`) -- and at text scale 2.0 on a 320dp
+            /// surface the pill plus those icons were 3.4dp wider than the row, so a merchant who
+            /// enlarges their text saw an overflow stripe across their own primary action. The
+            /// pill is `Flexible` so it yields width as a LAST resort (the title `Expanded` above
+            /// still ellipsizes first), and its own label ellipsizes inside the shrunk pill
+            /// rather than overflowing it. At every ordinary width and scale the loose fit leaves
+            /// the pill at its natural size, so no other screen changes. Measured against
+            /// `fixed_header_above_list_shape_test`'s order-screen cases at 320x568, scale 2.0.
+            Flexible(
+              child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onNewLabelTap,
               child: SizedBox(
@@ -195,14 +211,16 @@ simpleAppBar({
                       color: accent,
                     ),
                     SizedBox(width: 4.w),
-                    Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w500,
-                        color: accent,
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w500,
+                          color: accent,
+                        ),
                       ),
                     ),
                   ],
@@ -211,7 +229,9 @@ simpleAppBar({
                 ),
               ),
             ),
+            ),
           ],
+          if (actions != null) ...actions,
         ],
       ),
     );

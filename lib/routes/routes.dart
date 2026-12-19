@@ -25,6 +25,8 @@ import '../view/screen/statistics_screen/statistics_screen.dart';
 import '../view/screen/onboarding_screen/onboarding_screen.dart';
 import '../view/screen/notification_screen/notification_screen.dart';
 import '../view/screen/announcement_screen/announcement_screen.dart';
+import '../view/screen/my_features_screen/my_features_screen.dart';
+import '../view/screen/release_notes_screen/release_notes_screen.dart';
 
 class AppRoutes {
   // =========================
@@ -61,6 +63,15 @@ class AppRoutes {
   /// announcement is the platform talking to every tenant on it. Two screens
   /// because two isolation rules.
   static const announcements = '/announcements';
+
+  /// `GAP-1045`. The two merchant surfaces that shipped on the web with no
+  /// `api/admin` door, and so had no screen here at all. They are NOT the
+  /// announcements screen above and not each other: a release note says what the
+  /// PRODUCT now does (ruling `J46`, platform-wide, dated by release) and
+  /// `my-features` says what THIS ACCOUNT has (ruling `J47`, per store, two
+  /// sentences and nothing internal). Three publication rules, three screens.
+  static const releaseNotes = '/release_notes';
+  static const myFeatures = '/my_features';
   static const lang = '/lang';
   static const customers = '/customers';
   static const deliveryBoys = '/delivery_boys';
@@ -157,6 +168,20 @@ class AppRoutes {
             ? (Get.arguments as Map)['helpSurface']?.toString()
             : null,
       ),
+    ),
+
+    // `GAP-1045`. Neither takes an argument: the release-note list has no
+    // audience and the feature answer is resolved from the authenticated
+    // principal's own store on the server, so there is nothing for a caller to
+    // pass and nothing for a route to carry.
+    GetPage(
+      name: AppRoutes.releaseNotes,
+      page: () => const ReleaseNotesScreen(),
+    ),
+
+    GetPage(
+      name: AppRoutes.myFeatures,
+      page: () => const MyFeaturesScreen(),
     ),
 
     GetPage(

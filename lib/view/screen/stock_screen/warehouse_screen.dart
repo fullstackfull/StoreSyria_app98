@@ -205,6 +205,33 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
         ),
       ),
       actions: <Widget>[
+        /// `INV-001` PLACE CRUD — ADD A WAREHOUSE.
+        ///
+        /// A named app-bar action rather than a floating button: the merchant is
+        /// looking at the LIST of places, and "add another" belongs beside it. It
+        /// is hidden while the dimension is not installed, because there is
+        /// nothing to add a place to — the same reason the empty-list body shows a
+        /// notice rather than a form in that state. `Semantics(button:true,label)`
+        /// with a matching tooltip, the shape `icon_button_names_test` requires.
+        Obx(() {
+          if (!controller.installed.value) return const SizedBox.shrink();
+
+          return Semantics(
+            button: true,
+            label: 'warehouse_add'.tr,
+            child: IconButton(
+              tooltip: 'warehouse_add'.tr,
+              onPressed: controller.isSaving.value
+                  ? null
+                  : () => _openPlaceForm(isDark: isDark),
+              icon: Icon(
+                Icons.add_business_outlined,
+                color: isDark ? DarkThemeColor.cText : AppColor.cText,
+              ),
+            ),
+          );
+        }),
+
         /// `INV-003` — THE STORE-WIDE STOCKTAKE, REACHED FROM THE OTHER STORE-WIDE STOCK SCREEN.
         ///
         /// **IT WAS WRITTEN AS A FOURTH CIRCLE IN THE CATALOGUE ROW FIRST AND MEASURED OUT OF IT.**
@@ -346,6 +373,40 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
               children: badges.map((String b) => _badge(b, isDark)).toList(),
             ),
           ],
+          /*
+           * `INV-001` PLACE CRUD — EDIT AND REMOVE, ON THE PLACE THEY ACT ON.
+           *
+           * Both on the card, not behind a menu, for the same reason the stock
+           * actions are on the product row: a surface a merchant can read but not
+           * act on is the "hidden or unreachable screen" the completion standard
+           * names. The server guards the REMOVE of the default while another
+           * exists, so this offers it on every card and lets the server say why —
+           * hiding it on the default would be the client re-deriving a rule the
+           * server owns, and the derived-remainder rule is exactly the one this
+           * project keeps on the server.
+           */
+          SizedBox(height: 10.h),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _writeAction(
+                  label: 'warehouse_edit'.tr,
+                  icon: Icons.edit_outlined,
+                  isDark: isDark,
+                  onTap: () => _openPlaceForm(isDark: isDark, existing: warehouse),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: _writeAction(
+                  label: 'warehouse_remove'.tr,
+                  icon: Icons.delete_outline,
+                  isDark: isDark,
+                  onTap: () => _confirmRemove(warehouse, isDark),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -668,6 +729,92 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said)));
   }
 
+  /// `INV-001` PLACE CRUD — open the create/edit form and report what came back.
+  ///
+  /// ONE FORM FOR BOTH, because create and edit write the same fields; the only
+  /// difference is which controller method runs and whether an id travels. The
+  /// server owns the default rule, so the form offers "make default" only when
+  /// the place is not already the default — a toggle that could CLEAR it would
+  /// promise something the server refuses (the remainder would be homeless).
+  Future<void> _openPlaceForm({required bool isDark, Warehouse? existing}) async {
+    final bool? saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext sheetContext) => _PlaceForm(
+        controller: controller,
+        existing: existing,
+        isDark: isDark,
+      ),
+    );
+
+    if (saved != true || !mounted) return;
+
+    final String said = controller.writeSuccess.value;
+    if (said.isEmpty) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said)));
+  }
+
+  /// `INV-001` PLACE CRUD — confirm, then remove.
+  ///
+  /// A DESTRUCTIVE ACTION ASKS FIRST. The server still guards the default while
+  /// another warehouse exists, so a confirmed delete can still be refused by
+  /// reason; the refusal is surfaced from [WarehouseController.writeMessage] as a
+  /// snackbar rather than swallowed, because "it did not work" with no reason is
+  /// the shape this project keeps catching.
+  Future<void> _confirmRemove(Warehouse warehouse, bool isDark) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        backgroundColor: isDark ? DarkThemeColor.cCardBackground : Colors.white,
+        title: Text(
+          'warehouse_remove'.tr,
+          style: pSemiBold16.copyWith(
+            color: isDark ? DarkThemeColor.cText : AppColor.cText,
+          ),
+        ),
+        content: Text(
+          'warehouse_remove_confirm'.trParams(<String, String>{
+            'name': warehouse.name,
+          }),
+          style: pRegular14.copyWith(
+            color: isDark ? DarkThemeColor.cText : AppColor.cText,
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text('cancel'.tr),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(
+              'warehouse_remove'.tr,
+              style: pMedium14.copyWith(color: AppColor.cRedText),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final bool removed = await controller.deletePlace(
+      warehouseId: warehouse.id,
+    );
+
+    if (!mounted) return;
+
+    final String said = removed
+        ? controller.writeSuccess.value
+        : controller.writeMessage.value;
+
+    if (said.isEmpty) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said)));
+  }
+
   Widget _badge(String text, bool isDark) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
@@ -739,4 +886,316 @@ class _WarehouseScreenState extends State<WarehouseScreen> {
           : AppColor.cBorder.withValues(alpha: .5),
     ),
   );
+}
+
+/// `INV-001` PLACE CRUD — the create/edit form for a warehouse (a PLACE).
+///
+/// ONE FORM FOR BOTH operations: the fields are the same and only the submit
+/// target differs. It is a `StatefulWidget` because it holds `TextEditingController`s
+/// and a local validation message; the controller it calls is the screen's GetX
+/// [WarehouseController], passed in so the sheet owns no business logic.
+///
+/// **VALIDATION IS LOCAL FIRST, THEN THE SERVER.** The name-required and
+/// priority-range checks run here so a merchant is told before a round trip, and
+/// the server's own `placeFieldRefusal` is the authority either way — the client
+/// check is a courtesy, not the control. A server refusal (the locked default, a
+/// field the server rejects) is shown from [WarehouseController.writeMessage].
+class _PlaceForm extends StatefulWidget {
+  const _PlaceForm({
+    required this.controller,
+    required this.existing,
+    required this.isDark,
+  });
+
+  final WarehouseController controller;
+  final Warehouse? existing;
+  final bool isDark;
+
+  @override
+  State<_PlaceForm> createState() => _PlaceFormState();
+}
+
+class _PlaceFormState extends State<_PlaceForm> {
+  late final TextEditingController _name = TextEditingController(
+    text: widget.existing?.name ?? '',
+  );
+  late final TextEditingController _code = TextEditingController(
+    text: widget.existing?.code ?? '',
+  );
+  late final TextEditingController _address = TextEditingController(
+    text: widget.existing?.address ?? '',
+  );
+  late final TextEditingController _priority = TextEditingController(
+    text: '${widget.existing?.priority ?? 0}',
+  );
+
+  late bool _isActive = widget.existing?.isActive ?? true;
+  bool _makeDefault = false;
+
+  String _localError = '';
+
+  bool get _isEdit => widget.existing != null;
+
+  /// Whether the "make default" toggle is offered. Hidden when the place is
+  /// ALREADY the default, because the server offers no way to clear the flag —
+  /// a toggle that could switch it off would promise something refused.
+  bool get _offerDefault => widget.existing == null || !widget.existing!.isDefault;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _code.dispose();
+    _address.dispose();
+    _priority.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isDark = widget.isDark;
+
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: isDark ? DarkThemeColor.cCardBackground : Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(18.r)),
+        ),
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 20.h),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Semantics(
+                header: true,
+                child: Text(
+                  /* TWO LITERAL `.tr` BRANCHES, never `(cond ? a : b).tr`: a
+                     non-literal `.tr` is the shape repo B's own ratchet pins. */
+                  _isEdit ? 'warehouse_edit'.tr : 'warehouse_add'.tr,
+                  style: pSemiBold16.copyWith(
+                    color: isDark ? DarkThemeColor.cText : AppColor.cText,
+                  ),
+                ),
+              ),
+              SizedBox(height: 14.h),
+              _field(
+                label: 'warehouse_name'.tr,
+                controller: _name,
+                isDark: isDark,
+                textInputAction: TextInputAction.next,
+              ),
+              SizedBox(height: 12.h),
+              _field(
+                label: 'warehouse_code_optional'.tr,
+                controller: _code,
+                isDark: isDark,
+                textInputAction: TextInputAction.next,
+              ),
+              SizedBox(height: 12.h),
+              _field(
+                label: 'warehouse_address_optional'.tr,
+                controller: _address,
+                isDark: isDark,
+                textInputAction: TextInputAction.next,
+              ),
+              SizedBox(height: 12.h),
+              _field(
+                label: 'warehouse_priority'.tr,
+                controller: _priority,
+                isDark: isDark,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+              ),
+              SizedBox(height: 8.h),
+              _toggle(
+                label: 'warehouse_active'.tr,
+                value: _isActive,
+                onChanged: (bool v) => setState(() => _isActive = v),
+                isDark: isDark,
+              ),
+              if (_offerDefault)
+                _toggle(
+                  label: 'warehouse_make_default'.tr,
+                  value: _makeDefault,
+                  onChanged: (bool v) => setState(() => _makeDefault = v),
+                  isDark: isDark,
+                ),
+              if (_localError.isNotEmpty) ...<Widget>[
+                SizedBox(height: 8.h),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _localError,
+                    style: pRegular12.copyWith(color: AppColor.cRedText),
+                  ),
+                ),
+              ],
+              /* THE SERVER'S OWN REFUSAL, shown live. Kept distinct from the
+                 local check so a merchant sees the real reason (the locked
+                 default, a rejected field) rather than a generic sentence. */
+              Obx(() {
+                final String serverSaid = widget.controller.writeMessage.value;
+                if (serverSaid.isEmpty) return const SizedBox.shrink();
+
+                return Padding(
+                  padding: EdgeInsetsDirectional.only(top: 8.h),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      serverSaid,
+                      style: pRegular12.copyWith(color: AppColor.cRedText),
+                    ),
+                  ),
+                );
+              }),
+              SizedBox(height: 16.h),
+              Obx(
+                () => SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: widget.controller.isSaving.value ? null : _submit,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColor.themeNavyBlueColor,
+                      minimumSize: const Size(double.infinity, kMinInteractiveDimension),
+                    ),
+                    child: widget.controller.isSaving.value
+                        ? SizedBox(
+                            height: 20.h,
+                            width: 20.h,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            /* TWO LITERAL `.tr` BRANCHES again. */
+                            _isEdit ? 'save'.tr : 'warehouse_add'.tr,
+                            style: pMedium14.copyWith(color: Colors.white),
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _field({
+    required String label,
+    required TextEditingController controller,
+    required bool isDark,
+    TextInputType? keyboardType,
+    TextInputAction? textInputAction,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          label,
+          style: pRegular12.copyWith(
+            color: isDark ? DarkThemeColor.cSecondaryText : AppColor.cDarkGreyFont,
+          ),
+        ),
+        SizedBox(height: 6.h),
+        TextField(
+          controller: controller,
+          keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          style: pRegular14.copyWith(
+            color: isDark ? DarkThemeColor.cText : AppColor.cText,
+          ),
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10.r),
+              borderSide: BorderSide(
+                color: isDark ? DarkThemeColor.cBorder : AppColor.cBorder,
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10.r),
+              borderSide: BorderSide(color: AppColor.themeNavyBlueColor),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _toggle({
+    required String label,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+    required bool isDark,
+  }) {
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Text(
+            label,
+            style: pRegular14.copyWith(
+              color: isDark ? DarkThemeColor.cText : AppColor.cText,
+            ),
+          ),
+        ),
+        Switch(
+          value: value,
+          onChanged: onChanged,
+          activeThumbColor: AppColor.themeNavyBlueColor,
+        ),
+      ],
+    );
+  }
+
+  /// Validate locally, then call the controller. Close only on an ACCEPTED write.
+  Future<void> _submit() async {
+    final String name = _name.text.trim();
+
+    if (name.isEmpty) {
+      setState(() => _localError = 'warehouse_name_required'.tr);
+      return;
+    }
+
+    final int? priority = int.tryParse(_priority.text.trim().isEmpty ? '0' : _priority.text.trim());
+
+    if (priority == null || priority < 0 || priority > 9999) {
+      setState(() => _localError = 'warehouse_priority_invalid'.tr);
+      return;
+    }
+
+    setState(() => _localError = '');
+
+    final bool accepted = _isEdit
+        ? await widget.controller.updatePlace(
+            warehouseId: widget.existing!.id,
+            name: name,
+            code: _code.text,
+            address: _address.text,
+            priority: priority,
+            isActive: _isActive,
+            isDefault: _makeDefault,
+          )
+        : await widget.controller.createPlace(
+            name: name,
+            code: _code.text,
+            address: _address.text,
+            priority: priority,
+            isActive: _isActive,
+            isDefault: _makeDefault,
+          );
+
+    if (!mounted) return;
+
+    if (accepted) {
+      Navigator.of(context).pop(true);
+    }
+    // On refusal the sheet stays open; the server's reason is shown by the Obx
+    // bound to writeMessage above.
+  }
 }

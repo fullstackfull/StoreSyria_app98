@@ -161,6 +161,32 @@ class Permissions {
 
   static const String manageOrder = 'Manage Order';
   static const String showOrder = 'Show Order';
+
+  /// The order-status report's permission (`ReportPermission`'s `ORDERS` action), NOT `manageOrder`.
+  /// Spelled exactly as `Utility::addNewData()` seeds it. The order-status-count screen is offered on
+  /// this name; the server (`ReportAccess::permits`) is the control, and its owner limb still admits a
+  /// tenant owner whose role predates the name.
+  static const String manageOrderReports = 'Manage Order Reports';
+
+  /// The merchant analytics dashboard's permission (`ReportPermission`'s `index`/`REPORTS` action),
+  /// the general `Manage Reports` rather than the narrower `Manage Order Reports` above. Spelled
+  /// exactly as `Utility::addNewData()` seeds it. The analytics-summary screen is offered on this
+  /// name; the server (`ReportAccess::permits`) is the control, and its owner limb still admits a
+  /// tenant owner whose role predates the name.
+  static const String manageReports = 'Manage Reports';
+
+  /// The staff-roster permission (`UserController`'s `Manage User`). The "My team" screen is offered
+  /// on this name; the server (`StoreStaffApiController`) is the control, and its tenant-owner limb
+  /// still admits a type-`admin` owner whose seeded role predates the name. Spelled exactly as
+  /// `Utility::addNewData()` seeds it.
+  static const String manageUser = 'Manage User';
+
+  /// The roles-roster permission (`RoleController`'s `Manage Role`). The "Roles & permissions" screen
+  /// is offered on this name; the server (`StoreRoleApiController`) is the control, and its
+  /// tenant-owner limb still admits a type-`admin` owner whose seeded role predates the name. Spelled
+  /// exactly as `Utility::addNewData()` seeds it.
+  static const String manageRole = 'Manage Role';
+
   static const String manageProducts = 'Manage Products';
 
   /// THE WRITE HALF OF THE PRODUCT PAIR, AND IT IS NOT `manageProducts`.
@@ -174,13 +200,61 @@ class Permissions {
   static const String editProducts = 'Edit Products';
   static const String manageCoupon = 'Manage Coupon';
   static const String manageCustomer = 'Manage Customer';
+
+  /// The recovery queue's permission, the SAME seeded name the existing one-click abandoned-cart
+  /// recovery requires -- so the queue is that activity seen as a list, not a new capability. Spelled
+  /// exactly as `Utility::addNewData()` seeds it. The server (`RecoveryQueueController`/the admin-API
+  /// door) is the control, operator first, with the tenant-owner limb admitting an owner whose role
+  /// predates the name; this name only decides whether the phone OFFERS the screen.
+  static const String abandonCart = 'Abandon Cart';
   static const String manageDashboard = 'Manage Dashboard';
   static const String manageProductCategory = 'Manage Product Category';
   static const String manageStoreAnalytics = 'Manage Store Analytics';
   static const String manageStoreSetting = 'Manage Store Setting';
   static const String manageShipping = 'Manage Shipping';
+
+  /// The shipping-zones permission, spelled exactly as `Utility::addNewData()` seeds it into the
+  /// merchant `admin` role. Distinct from [manageShipping], which is the navigation-GROUP permission;
+  /// this is the handler-level one `ShippingZoneController` and the admin-API read door gate on. The
+  /// server is the control, operator first, with the tenant-owner limb admitting an owner whose role
+  /// predates the name; this name only decides whether the phone OFFERS the shipping-zones screen.
+  static const String manageShippingZone = 'Manage Shipping Zone';
+
+  /// The loyalty programme's permission, the name the web twin (`LoyaltyProgrammeController`) and the
+  /// admin-API read door gate on through `MarketingScreenAccess`. UNLIKE the other marketing/commerce
+  /// screens, that server gate has NO tenant-owner pass (an owner decision pinned by
+  /// `SavedViewPolicy`): the server admits the operator or a holder of this permission, nothing more.
+  /// This name only decides whether the phone OFFERS the loyalty screen; the server is the control.
+  static const String manageLoyalty = 'Manage Loyalty';
+
+  /// The referral programme's permission, the name the web twin (`ReferralProgrammeController`) and
+  /// the admin-API read door gate on through `MarketingScreenAccess` — like `manageLoyalty`, that
+  /// server gate has NO tenant-owner pass. This name only decides whether the phone OFFERS the
+  /// referral screen; the server is the control.
+  static const String manageReferrals = 'Manage Referrals';
+
+  /// The campaigns permission, the name the web twin (`MarketingCampaignController`) and the admin-API
+  /// read door gate on through `MarketingScreenAccess` — like the other marketing names, NO
+  /// tenant-owner pass. Decides only whether the phone OFFERS the campaigns screen; the server is the
+  /// control, and the screen is READ ONLY (sending stays on the web).
+  static const String manageCampaigns = 'Manage Campaigns';
+
   static const String manageTax = 'Manage Tax';
   static const String manageDeliveryboy = 'Manage Deliveryboy';
+
+  /// The subscription/billing permission, the SAME seeded name the web billing screen and the plan
+  /// catalogue require -- spelled exactly as `Utility::addNewData()` seeds it into the merchant
+  /// `admin` role. The server (`SubscriptionInvoiceApiController`) is the control, operator first;
+  /// this name only decides whether the phone OFFERS the subscription-invoices screen.
+  static const String managePlan = 'Manage Plan';
+
+  /// The Settings-screen permission, the SAME seeded name the web Settings menu and the return-policy
+  /// panel require (`StoreSettingsAccess::PERMISSION`) -- spelled exactly as it is seeded into the
+  /// merchant `admin` role. The server (`ReturnPolicyApiController`) is the control, operator first;
+  /// this name only decides whether the phone OFFERS the read-only return-policy screen. Distinct
+  /// from [manageStoreSetting] (`Manage Store Setting`), which is the Store-Setting sub-menu's own
+  /// permission.
+  static const String manageSetting = 'Manage Setting';
 
   /// Reading orders at all: the backend gates the dashboard's order figures on either name.
   static const List<String> readOrders = <String>[manageOrder, showOrder];

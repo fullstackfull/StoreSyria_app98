@@ -4,6 +4,7 @@ import 'package:store_go_app/utils/base_api.dart';
 import 'package:store_go_app/utils/prefer.dart';
 import '../../core/model/cod_collection.dart';
 import '../../core/model/order_shipment.dart';
+import '../../core/model/order_exchange.dart';
 import '../../core/model/create_order_model.dart';
 import '../../network/result.dart';
 import 'package:store_go_app/utils/app_log.dart';
@@ -224,6 +225,132 @@ class OrderRepository {
     return response;
   }
 
+  /// `RET-003` — THE EXCHANGES ALREADY RECORDED against one delivered order, plus whether the
+  /// feature is installed (`available`) and whether a record form should be offered (`may_write`).
+  ///
+  /// **NO `store_id`**, the exchange door's pattern: the server keys the list on the AUTHORISED
+  /// order's own store, never the request's, after `OrderPolicy::updateStatus` has authorised the
+  /// caller. `orderId` is the numeric `orders.id` the detail payload carries as `id`. [lang] is the
+  /// DEVICE language so any refusal sentence returns in the merchant's -- the admin API does not run
+  /// `SetLocate`. The query is built from `API.` fragments only, so no path text is invented here.
+  getOrderExchanges({required int orderId, required String lang}) async {
+    String endPoint =
+        "${API.orderExchangesUrl}${API.langUrl}$lang${API.orderIdUrl}$orderId";
+
+    AppLog.d("getOrderExchanges endPoint==========>$endPoint");
+
+    var response = await NetworkHttps.getRequest(endPoint);
+    AppLog.d("getOrderExchanges response==========>$response");
+    return response;
+  }
+
+  /// `RET-003` / `RET-004` — RECORD ONE EXCHANGE against a delivered order.
+  ///
+  /// THE BODY IS [ExchangeRecordRequest.toJson] AND NOTHING IS ADDED HERE, so the shape is spelled in
+  /// exactly one place -- the position `recordOrderShipment` and `recordCodCollection` take. **NO
+  /// `store_id`**: the server derives the store from the ORDER row after `OrderPolicy::updateStatus`
+  /// authorises the caller, and the `OrderExchange` engine owns the refund entitlement, the quoted
+  /// money and every refusal.
+  ///
+  /// THE REFUSALS ARRIVE AT HTTP 200 with `{status: 0}` and a `data.outcome` discriminator, read with
+  /// `apiRefused`; never a 401, because this app force-clears its session on one.
+  recordOrderExchange({required ExchangeRecordRequest request}) async {
+    String endPoint = API.recordOrderExchangeUrl;
+
+    final body = request.toJson();
+
+    AppLog.d("recordOrderExchange body==========>$body");
+
+    var response = await NetworkHttps.postRequest(endPoint, body);
+    AppLog.d("recordOrderExchange response==========>$response");
+    return response;
+  }
+
+  /// `RET-002` — READ THE RETURN-INSPECTION WORKLIST for the merchant's store.
+  ///
+  /// **NO `store_id`**, the exchange door's pattern: the server resolves the store from the
+  /// PRINCIPAL (`AdminApiStore::forPrincipal`), never from the request. [lang] is the DEVICE language
+  /// so any refusal sentence returns in the merchant's — the admin API does not run `SetLocate`.
+  /// [returnState] narrows to one state (1 requested, 2 approved) and is omitted for the whole
+  /// worklist; [page]/[perPage] page it. The query is `API.orderReturnsUrl` plus inline `?`/`&`
+  /// fragments, so no path text is invented here. READ ONLY.
+  getOrderReturns({
+    required String lang,
+    int? returnState,
+    int page = 1,
+    int perPage = 25,
+  }) async {
+    String endPoint = "${API.orderReturnsUrl}${API.langUrl}$lang";
+    if (returnState != null) {
+      endPoint += "&return_state=$returnState";
+    }
+    endPoint += "&page=$page&per_page=$perPage";
+
+    AppLog.d("getOrderReturns endPoint==========>$endPoint");
+
+    var response = await NetworkHttps.getRequest(endPoint);
+    AppLog.d("getOrderReturns response==========>$response");
+    return response;
+  }
+
+  /// `RET-002` — RECORD ONE returned line's inspection verdict.
+  ///
+  /// **NO `store_id`**, the exchange/return pattern: the server resolves the store from the order and
+  /// `OrderPolicy::updateStatus` is the gate. The body carries only the order, the line and the
+  /// verdict; [lang] rides the query so a refusal (or the success sentence) returns in the merchant's
+  /// language. [variantId] is 0 for a simple product. The path is `API.orderReturnInspectionUrl`, so
+  /// no path text is invented here.
+  recordReturnInspection({
+    required int orderId,
+    required int productId,
+    required String verdict,
+    required String lang,
+    int variantId = 0,
+    int? units,
+    String? notes,
+  }) async {
+    String endPoint = "${API.orderReturnInspectionUrl}${API.langUrl}$lang";
+
+    final body = <String, dynamic>{
+      'order_id': orderId,
+      'product_id': productId,
+      'variant_id': variantId,
+      'verdict': verdict,
+      if (units != null) 'units': units,
+      if (notes != null && notes.trim().isNotEmpty) 'notes': notes,
+    };
+
+    AppLog.d("recordReturnInspection body==========>$body");
+
+    var response = await NetworkHttps.postRequest(endPoint, body);
+    AppLog.d("recordReturnInspection response==========>$response");
+    return response;
+  }
+
+  /// `ANA-002` — THE ORDER COUNT BY STATUS for the merchant's store.
+  ///
+  /// **NO `store_id`**, the return/exchange pattern: the server resolves the store from the PRINCIPAL
+  /// (`AdminApiStore::forPrincipal`), never from the request. [lang] is the DEVICE language so any
+  /// refusal sentence returns in the merchant's — the admin API does not run `SetLocate`. [period] is
+  /// OPT-IN: null counts all time; an `AnalyticsPeriod` key (e.g. `last_30_days`) narrows the window.
+  /// The path is `API.orderStatusReportUrl` plus inline `?`/`&` fragments, so no path text is invented
+  /// here. READ ONLY.
+  getOrderStatusReport({
+    required String lang,
+    String? period,
+  }) async {
+    String endPoint = "${API.orderStatusReportUrl}${API.langUrl}$lang";
+    if (period != null && period.isNotEmpty) {
+      endPoint += "&ss_period=$period";
+    }
+
+    AppLog.d("getOrderStatusReport endPoint==========>$endPoint");
+
+    var response = await NetworkHttps.getRequest(endPoint);
+    AppLog.d("getOrderStatusReport response==========>$response");
+    return response;
+  }
+
   createNote({
     required int orderId,
     required String noteType,
@@ -257,6 +384,28 @@ class OrderRepository {
 
     var response = await NetworkHttps.deleteRequest(endPoint);
     AppLog.d("deleteNote response==========>$response");
+    return response;
+  }
+
+  // ORD-005: correct a note's wording. The server accepts only note_id and the
+  // new text (note_type/order_id/store_id/created_by are ignored), is author-
+  // only and needs both Create+Delete Order Note.
+  updateNote({
+    required int noteId,
+    required String note,
+  }) async {
+    String endPoint = API.editOrderNoteUrl;
+
+    var body = {
+      'store_id': Prefs.getStoreID(),
+      'note_id': noteId,
+      'note': note,
+    };
+
+    AppLog.d("updateNote body==========>$body");
+
+    var response = await NetworkHttps.postRequest(endPoint, body);
+    AppLog.d("updateNote response==========>$response");
     return response;
   }
 }

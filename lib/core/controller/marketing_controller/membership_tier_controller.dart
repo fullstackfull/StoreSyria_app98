@@ -225,6 +225,128 @@ class MembershipTierController extends GetxController {
     return written;
   }
 
+  /// `MKT-004` — CREATE A SEGMENT (the web UPSERT), then re-read the list from the server.
+  ///
+  /// [body] IS SENT AS GIVEN, like [saveTier]'s changes: the sheet builds `name`, `kind: 'static'`
+  /// and the optional tier fields, and nothing downstream widens it. Returns true when the segment
+  /// was saved — the list is then RELOADED rather than patched in place, because a create can change
+  /// the page order (the list is ordered by name) and the server is the authority on what the store
+  /// now holds; a refusal leaves [createError] holding the server's own sentence and the sheet open.
+  Future<bool> createSegment(Map<String, dynamic> body) async {
+    isCreating.value = true;
+    createError.value = '';
+
+    bool ok = false;
+
+    try {
+      final response = await _repository.create(body);
+
+      response.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            // A 200 carrying `status: 0`: `Manage Customer` withheld, a name too long, a published
+            // tier with no public name, or a dynamic kind with no rule. The server's own sentence,
+            // the same vocabulary the web create form prints.
+            createError.value =
+                apiMessage(data, fallback: 'membership_segment_create_failed'.tr);
+            return;
+          }
+
+          ok = true;
+        },
+        onFailure: (reason, message, errors) {
+          AppLog.d('segment create failed: $message');
+
+          createError.value = failureMessage(
+            reason,
+            message,
+            'membership_segment_create_failed'.tr,
+          );
+        },
+      );
+    } catch (e) {
+      AppLog.d('segment create threw: $e');
+
+      createError.value = 'connection_failed'.tr;
+    }
+
+    isCreating.value = false;
+
+    if (ok) {
+      await load();
+    }
+
+    return ok;
+  }
+
+  /// `MKT-004` — DELETE A SEGMENT and its memberships, then re-read the list.
+  ///
+  /// Returns true when the row was removed — the list is RELOADED rather than filtered client-side,
+  /// so a page that had more rows than one screen refills from the server rather than quietly
+  /// shrinking. A refusal (another tenant's id → *"Segment not found."*, or `Manage Customer`
+  /// withheld) leaves [deleteError] holding the server's sentence and the list untouched.
+  Future<bool> deleteSegment(int segmentId) async {
+    if (segmentId <= 0) {
+      deleteError.value = 'membership_segment_delete_failed'.tr;
+      return false;
+    }
+
+    deletingId.value = segmentId;
+    deleteError.value = '';
+
+    bool ok = false;
+
+    try {
+      final response = await _repository.remove(segmentId);
+
+      response.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            deleteError.value =
+                apiMessage(data, fallback: 'membership_segment_delete_failed'.tr);
+            return;
+          }
+
+          ok = true;
+        },
+        onFailure: (reason, message, errors) {
+          AppLog.d('segment delete failed: $message');
+
+          deleteError.value = failureMessage(
+            reason,
+            message,
+            'membership_segment_delete_failed'.tr,
+          );
+        },
+      );
+    } catch (e) {
+      AppLog.d('segment delete threw: $e');
+
+      deleteError.value = 'connection_failed'.tr;
+    }
+
+    deletingId.value = 0;
+
+    if (ok) {
+      await load();
+    }
+
+    return ok;
+  }
+
+  /// True while a create is in flight, so the sheet can disable its submit and show a spinner.
+  final RxBool isCreating = false.obs;
+
+  /// The segment a delete is in flight for, or 0 — per segment, for [openingId]'s reason.
+  final RxInt deletingId = 0.obs;
+
+  /// The create's own failure, kept apart from the list/detail/save errors so a refused create
+  /// neither blanks the list nor is mistaken for one of the other operations.
+  final RxString createError = ''.obs;
+
+  /// The delete's own failure, kept apart for the same reason.
+  final RxString deleteError = ''.obs;
+
   /// The segment a write is in flight for, or 0 — per segment, for [openingId]'s reason.
   final RxInt savingId = 0.obs;
 

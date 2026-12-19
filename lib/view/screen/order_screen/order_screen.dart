@@ -20,6 +20,9 @@ import '../../widget/error_empty_state.dart';
 import '../../new_widgets/date_filter.dart';
 import 'create_order_screen.dart';
 import 'order_pick_list_screen.dart';
+import 'order_returns_screen.dart';
+import 'order_status_report_screen.dart';
+import 'order_follow_up_screen.dart';
 import 'package:store_go_app/core/permissions/merchant_permissions.dart';
 import 'package:store_go_app/utils/text_style.dart';
 
@@ -209,6 +212,42 @@ class _OrderScreenState extends State<OrderScreen>
           onNewLabelTap: () {
             Get.to(() => const CreateOrderScreen());
           },
+          // RET-002 — the return-inspection worklist. Offered (not strictly gated) on the same
+          // `Manage Order` permission its server door requires; the server is the control. The
+          // worklist is store-level, so it is an app-bar entry rather than a per-order one.
+          actions: <Widget>[
+            // ORD-009 — the "needs follow-up" centre, offered on `Manage Order` (the same permission
+            // its server door requires; the server is the control). Store-level, so it is an app-bar
+            // entry rather than a per-order one.
+            if (MerchantPermissions.current.mayOffer(Permissions.manageOrder))
+              IconButton(
+                key: const Key('orders-follow-up-entry'),
+                tooltip: "order_follow_up_entry".tr,
+                icon: const Icon(Icons.flag_outlined),
+                color: AppColor.themeNavyBlueColor,
+                onPressed: () => Get.to(() => const OrderFollowUpScreen()),
+              ),
+            // RET-002 — the return-inspection worklist, offered on `Manage Order`.
+            if (MerchantPermissions.current.mayOffer(Permissions.manageOrder))
+              IconButton(
+                key: const Key('orders-returns-entry'),
+                tooltip: "returns_entry".tr,
+                icon: const Icon(Icons.assignment_return_outlined),
+                color: AppColor.themeNavyBlueColor,
+                onPressed: () => Get.to(() => const OrderReturnsScreen()),
+              ),
+            // ANA-002 — the order-status count report, offered on `Manage Order Reports` (its own
+            // server permission, not `Manage Order`); the server is the control. Store-level, so it is
+            // an app-bar entry rather than a per-order one.
+            if (MerchantPermissions.current.mayOffer(Permissions.manageOrderReports))
+              IconButton(
+                key: const Key('orders-status-report-entry'),
+                tooltip: "order_status_report_entry".tr,
+                icon: const Icon(Icons.bar_chart_outlined),
+                color: AppColor.themeNavyBlueColor,
+                onPressed: () => Get.to(() => const OrderStatusReportScreen()),
+              ),
+          ],
         ),
         backgroundColor: isDark ? DarkThemeColor.cBackGround : AppColor.cLight,
         /// THE HEADER IS INSIDE THE SCROLL VIEW, NOT ABOVE IT.
@@ -521,7 +560,18 @@ class _OrderScreenState extends State<OrderScreen>
 
                         if (index == headerIndex) {
                           return Padding(
-                            padding: EdgeInsets.only(bottom: 15.h),
+                            // GAP-1080: the list's own heading sat flush at x=0 (its first glyph
+                            // clipped by the surface edge, the left stroke of "All Orders" in LTR,
+                            // the right edge in RTL), because `sectionHeaderWithFilterWidget` has no
+                            // internal horizontal inset and the list items supply their own x=20.w
+                            // gutter from inside `allOrdersListItemWidget`. Match that gutter here
+                            // rather than inside the shared widget, so the products-screen call
+                            // site is unaffected. Symmetric, so it is correct in LTR and RTL alike.
+                            padding: EdgeInsets.only(
+                              left: 20.w,
+                              right: 20.w,
+                              bottom: 15.h,
+                            ),
                             child: sectionHeaderWithFilterWidget(
                               isFilter: true,
                               num: isSearchMode

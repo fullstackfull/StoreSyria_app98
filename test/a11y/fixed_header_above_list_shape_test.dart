@@ -348,13 +348,21 @@ void main() {
   /// `sourceWithoutComments` keeps string CONTENTS, so a literal `'['` or `')'` would unbalance
   /// it. `codeOnly` blanks comments and string literals both and preserves line numbers.
   group("the shape's population", () {
-    /// A `Column` whose `children:` is NOT a literal list cannot be read this way. FOUR exist in
+    /// A `Column` whose `children:` is NOT a literal list cannot be read this way. FIVE exist in
     /// `lib/view/`, and each was read once: two are `List.generate` over a rate or currency list
     /// inside a decorated card (`exchange_currency_widget`, `lang_widget`), and two are a
     /// `children: children` list built in a loop -- `my_plan_widget`'s inside a `Container`, and
     /// `announcement_screen`'s inside a `SingleChildScrollView` with `mainAxisSize.min`. None can
     /// hold a flexible child: `List.generate` returns `Padding`s, and the two loops append only
     /// rows and spacers.
+    ///
+    /// **5 SINCE 2026-12-18**: `backorder_policy_screen.dart` (`INV-006(b)`) arrived in the scan --
+    /// its default-choice `RadioGroup` builds `children: widget.choices.map(...).toList()`, a
+    /// `.map().toList()` over a FIXED, bounded `List<String>` of policy choices. Read once and it
+    /// CANNOT hold a flexible child: every element is a `RadioListTile`, the `Column` carries
+    /// `mainAxisSize: MainAxisSize.min`, there is no `Expanded` in the map body, and the whole
+    /// `RadioGroup` sits inside an `AlertDialog` `content:` whose height the keyboard does not
+    /// squeeze. So it is the harmless half of this shape, declared rather than driven.
     ///
     /// They are a DECLARED SET rather than ignored, because a loop that one day appends an
     /// `Expanded` is this shape and is invisible to the scan below. The eight other non-literal
@@ -366,6 +374,7 @@ void main() {
       'lib/view/new_widgets/lang_widget.dart',
       'lib/view/new_widgets/my_plan_widget.dart',
       'lib/view/screen/announcement_screen/announcement_screen.dart',
+      'lib/view/screen/product_screen/backorder_policy_screen.dart',
     };
 
     /// The balanced `( ... )` beginning at [open].
@@ -505,10 +514,39 @@ void main() {
       /// after. A new one is a new member of a shape with a measured failure mode, so it needs a
       /// case in this file or a reason it cannot be squeezed (`create_order_screen` has one:
       /// `resizeToAvoidBottomInset: false`).
+      ///
+      /// **15 SINCE 2026-12-16**: `figure_note_sheet.dart` (`P05-MKT-ANA`(f)) arrived in the shape
+      /// and was MEASURED rather than argued about, at 320x568 with a 300dp keyboard and the
+      /// worst-case note -- `max` 546.5 and the body left 416.7 / 398.2 / 292.2dp at text scale
+      /// 1.0 / 1.3 / 2.0, no overflow at any of them. **The keyboard-DOWN arm reads identically to
+      /// the decimal**, which is the finding: `showModalBottomSheet` lays its child out against the
+      /// screen and not against a `Scaffold` body, so the keyboard takes no height from it. That is
+      /// the same exemption `create_order_screen` holds for a different reason, and it is asserted
+      /// -- both arms, plus a premise that the sheet really SEES 300dp of inset -- in
+      /// `test/ui/dashboard_figure_note_test.dart`, group *"the keyboard cannot squeeze the note
+      /// body"*. The four modal sheets already in this population are counted and not individually
+      /// driven; this one is driven because arriving here is what obliged it.
+      ///
+      /// **16 SINCE 2026-12-17**: `order_returns_screen.dart` (`RET-002`, the return-inspection
+      /// worklist) arrived in the shape -- a fixed state-filter bar above an `Expanded` list. It is
+      /// COUNTED and NOT DRIVEN for the same class of reason `create_order_screen` holds: it has NO
+      /// text input of any kind (the only controls are `ChoiceChip`s and the scrolling list), so the
+      /// soft keyboard never rises on it and `resizeToAvoidBottomInset` has nothing to resize -- the
+      /// measured failure mode (a 300dp keyboard squeezing the list) cannot occur. Verified by the
+      /// absence of any `TextField`/`TextFormField`/`AppTxtField` in the screen's source; if an input
+      /// is ever added, this screen must be DRIVEN with the keyboard up like `customer_screen`.
+      ///
+      /// **17 SINCE 2026-12-17**: `order_status_report_screen.dart` (`ANA-002`, the order-status
+      /// count report) arrived in the shape -- a fixed period-selector bar above an `Expanded` list.
+      /// COUNTED and NOT DRIVEN for the identical reason as the returns worklist above it: its only
+      /// controls are `ChoiceChip`s and the scrolling list, so there is NO text input, the soft
+      /// keyboard never rises, and `resizeToAvoidBottomInset` has nothing to resize -- the measured
+      /// failure mode (a 300dp keyboard squeezing the list) cannot occur. If an input is ever added,
+      /// this screen must be DRIVEN with the keyboard up like `customer_screen`.
       expect(
         found.length,
-        14,
-        reason: 'the shape has ${found.length} sites where the measured number is 14. Either a '
+        17,
+        reason: 'the shape has ${found.length} sites where the measured number is 17. Either a '
             'new fixed-header-above-a-flexible-child Column arrived -- drive it with the '
             'keyboard up and record what its list is left -- or one was repaired and this '
             'number should come down with the change that did it:\n  ${found.join('\n  ')}',

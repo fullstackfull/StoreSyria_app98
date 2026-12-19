@@ -22,6 +22,7 @@ import 'package:store_go_app/core/permissions/merchant_permissions.dart';
 import 'package:store_go_app/core/stock/stock_state.dart';
 import 'package:store_go_app/view/screen/stock_screen/stock_hold_screen.dart';
 import 'package:store_go_app/view/screen/stock_screen/stocktake_screen.dart';
+import 'package:store_go_app/view/screen/product_screen/price_explanation_screen.dart';
 import 'package:store_go_app/utils/constant.dart';
 import 'package:store_go_app/utils/prefer.dart';
 import 'package:store_go_app/view/widget/common_snak_bar_widget.dart';
@@ -522,6 +523,41 @@ class _ProductDetailScreenState
                       primaryTextColor: primaryTextColor,
                       secondaryTextColor: secondaryTextColor,
                       leadingIcon: Icons.checklist,
+                    ),
+                  ),
+                ),
+              ),
+
+              _thinDivider(borderColor),
+
+              /// `PRICE-006` -- EXPLAIN THE PRICE, beside the figures that feed it.
+              ///
+              /// The three rows above answer *how many* and *where*. This one answers *why it
+              /// costs what it costs*: the list price, every discount and tax band, and the figure
+              /// the engine will actually charge, each reconciled to that charge server-side. It is
+              /// READ ONLY -- `ProductPriceExplanationApiController` writes nothing and invents no
+              /// figure -- so it is gated on the same `manageProducts` READ name the rows above use,
+              /// which is the permission the server door itself requires (`Manage Products`).
+              Semantics(
+                button: true,
+                label: 'explain_the_price'.tr,
+                child: InkWell(
+                  onTap: () => Get.to(
+                    () => PriceExplanationScreen(
+                      productId: product.id ?? 0,
+                      productName: product.name ?? '',
+                    ),
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: kMinInteractiveDimension,
+                    ),
+                    child: _infoRow(
+                      label: 'explain_the_price'.tr,
+                      value: 'view'.tr,
+                      primaryTextColor: primaryTextColor,
+                      secondaryTextColor: secondaryTextColor,
+                      leadingIcon: Icons.calculate_outlined,
                     ),
                   ),
                 ),
