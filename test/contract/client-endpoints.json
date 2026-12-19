@@ -104,6 +104,7 @@
     "analyticsCustomReportsUrl": "/analytics-custom-reports",
     "analyticsCustomReportRunUrl": "/analytics-custom-report-run",
     "storeStaffUrl": "/store-staff",
+    "storeRolesUrl": "/store-roles",
     "taxRatesUrl": "/tax-rates",
     "addTaxMethodUrl": "/addtaxmethod",
     "updateTaxMethodUrl": "/updatetaxmethod",

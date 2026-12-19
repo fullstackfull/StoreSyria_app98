@@ -181,6 +181,12 @@ class Permissions {
   /// `Utility::addNewData()` seeds it.
   static const String manageUser = 'Manage User';
 
+  /// The roles-roster permission (`RoleController`'s `Manage Role`). The "Roles & permissions" screen
+  /// is offered on this name; the server (`StoreRoleApiController`) is the control, and its
+  /// tenant-owner limb still admits a type-`admin` owner whose seeded role predates the name. Spelled
+  /// exactly as `Utility::addNewData()` seeds it.
+  static const String manageRole = 'Manage Role';
+
   static const String manageProducts = 'Manage Products';
 
   /// THE WRITE HALF OF THE PRODUCT PAIR, AND IT IS NOT `manageProducts`.

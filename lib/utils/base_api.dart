@@ -842,6 +842,12 @@ class API {
   // the web (`Manage User`) with a tenant-owner pass that excludes the platform operator.
   static String storeStaffUrl = '/store-staff';
 
+  // `ROLE-001` — the tenant's ROLES and the permission names each grants, the companion to
+  // store-staff (who is on the team vs what each role may do). READ ONLY — creating/editing a role
+  // stays on the web. NO PII: role and permission names only. Store from the principal (none sent).
+  // The `super admin` role is never returned. NEVER a 401: refusals are HTTP 200 with `status: 0`.
+  static String storeRolesUrl = '/store-roles';
+
   // `TAX-RATES` — the store's tax classes and their RATES, READ ONLY. The web panel shows these over
   // two screens (`TaxController::index` lists the classes, `::show` one class's methods); this door
   // returns both in one payload, onto the SAME store-scoped `taxes`/`tax_methods` tables. NO money

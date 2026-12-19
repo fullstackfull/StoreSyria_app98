@@ -174,6 +174,7 @@ void main() {
     'analyticsCustomReportsUrl': '/analytics-custom-reports',
     'analyticsCustomReportRunUrl': '/analytics-custom-report-run',
     'storeStaffUrl': '/store-staff',
+    'storeRolesUrl': '/store-roles',
     'taxRatesUrl': '/tax-rates',
     'addTaxMethodUrl': '/addtaxmethod',
     'updateTaxMethodUrl': '/updatetaxmethod',
@@ -362,6 +363,7 @@ void main() {
     'analyticsCustomReportsUrl': API.analyticsCustomReportsUrl,
     'analyticsCustomReportRunUrl': API.analyticsCustomReportRunUrl,
     'storeStaffUrl': API.storeStaffUrl,
+    'storeRolesUrl': API.storeRolesUrl,
     'taxRatesUrl': API.taxRatesUrl,
     'addTaxMethodUrl': API.addTaxMethodUrl,
     'updateTaxMethodUrl': API.updateTaxMethodUrl,
@@ -1639,9 +1641,17 @@ void main() {
       // declared the server route in the SAME change (server-api-routes.json 270 -> 271).
       // `expectedFragments` does NOT move: the store comes from the principal, `lang` is existing.
       // NO contact PII travels — name, role names, type and two status flags, never email or phone.
-      expect(expectedEndpoints.length, 149);
+      //
+      // 149 -> 150 endpoints on 2026-12-19 [ROLE-001 store-roles roster]:
+      //   storeRolesUrl   /store-roles   GET
+      //
+      // The companion to store-staff — the tenant's roles and the permission names each grants.
+      // READ ONLY. Repo A declared the server route in the SAME change (server-api-routes.json
+      // 271 -> 272). `expectedFragments` does NOT move (store from the principal, `lang` existing).
+      // NO PII — role and permission names only.
+      expect(expectedEndpoints.length, 150);
       expect(expectedFragments.length, 21);
-      expect((published['endpoints'] as Map).length, 149);
+      expect((published['endpoints'] as Map).length, 150);
       expect((published['fragments'] as Map).length, 21);
     });
   });

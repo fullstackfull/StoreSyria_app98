@@ -245,6 +245,10 @@ const Map<String, ScreenKind> kScreenKinds = {
   // readable "no colleagues yet" empty state, and an error-with-retry on an unreadable/refused read.
   'setting_screen/store_staff_screen.dart': ScreenKind.collection,
 
+  // `ROLE-001` the tenant's roles & permissions (2026-12-19). A collection, same triad as the team
+  // roster: shimmer while loading, a readable "no roles yet" empty state, error-with-retry.
+  'setting_screen/store_roles_screen.dart': ScreenKind.collection,
+
   'coupon_screen/coupon_detail_screen.dart': ScreenKind.collection,
 
   // PRICE-006(b). The price-explanation screen: a data-backed read of one product's price
@@ -676,7 +680,12 @@ void main() {
         // admin-API read door `store-staff` is the web `users` roster's twin; reached from the
         // Settings hub on the `Manage User` name, it sends no store id, writes nothing, and carries
         // NO contact PII (name, role names, type and two status flags — never email or phone).
-        65,
+        // 65 -> 66 on 2026-12-19: `ROLE-001`'s roles & permissions screen (a collection: loading, a
+        // readable "no roles yet" empty state, and an error-with-retry). Its admin-API read door
+        // `store-roles` is the web `roles` roster's twin and the companion to the team screen;
+        // reached from the Settings hub on the `Manage Role` name, it sends no store id, writes
+        // nothing, and carries NO PII (role and permission names only).
+        66,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

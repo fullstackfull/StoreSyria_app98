@@ -18,6 +18,7 @@ import 'package:store_go_app/view/screen/order_screen/sales_channel_screen.dart'
 import 'package:store_go_app/view/screen/order_screen/merchant_analytics_screen.dart';
 import 'package:store_go_app/view/screen/order_screen/custom_report_screen.dart';
 import 'package:store_go_app/view/screen/setting_screen/store_staff_screen.dart';
+import 'package:store_go_app/view/screen/setting_screen/store_roles_screen.dart';
 import 'package:store_go_app/view/screen/order_screen/tax_rate_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/shipping_zone_screen.dart';
 import 'package:store_go_app/view/screen/stock_screen/inventory_screen.dart';
@@ -147,6 +148,21 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'store_staff_card_subtitle'.tr,
                         function: () {
                           Get.to(() => const StoreStaffScreen());
+                        },
+                      ),
+
+                    // `ROLE-001` — the tenant's roles and what each permits, the companion to the
+                    // team screen above, offered on the seeded `Manage Role` name. `mayOffer`: the
+                    // server (`StoreRoleApiController`) is the control, this is the courtesy.
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.manageRole))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.userIcn,
+                        title: 'store_roles_title'.tr,
+                        subtitle: 'store_roles_card_subtitle'.tr,
+                        function: () {
+                          Get.to(() => const StoreRolesScreen());
                         },
                       ),
 
