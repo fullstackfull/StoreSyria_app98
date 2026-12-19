@@ -221,6 +221,12 @@ class Permissions {
   /// referral screen; the server is the control.
   static const String manageReferrals = 'Manage Referrals';
 
+  /// The campaigns permission, the name the web twin (`MarketingCampaignController`) and the admin-API
+  /// read door gate on through `MarketingScreenAccess` — like the other marketing names, NO
+  /// tenant-owner pass. Decides only whether the phone OFFERS the campaigns screen; the server is the
+  /// control, and the screen is READ ONLY (sending stays on the web).
+  static const String manageCampaigns = 'Manage Campaigns';
+
   static const String manageTax = 'Manage Tax';
   static const String manageDeliveryboy = 'Manage Deliveryboy';
 

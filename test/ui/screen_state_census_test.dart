@@ -291,6 +291,11 @@ const Map<String, ScreenKind> kScreenKinds = {
   // adds one through the shared customer picker and removes one. Its admin-API doors
   // (`customer-segments/{id}/members` GET/POST, `.../{customer}` DELETE) carry no money and no e-mail.
   'marketing_screen/segment_members_screen.dart': ScreenKind.collection,
+  // MKT-camp. The marketing-campaigns list: a COLLECTION -- loading, an empty state (which says
+  // either "no campaigns yet" or "not available on this store" by the server's `available` flag),
+  // and an error-with-retry on an unreadable/refused read. Reached from the Settings hub on
+  // `Manage Campaigns`; READ ONLY (sending stays on the web), NO message body, NO money.
+  'marketing_screen/campaign_screen.dart': ScreenKind.collection,
   // RET-02. The return-policy screen: a single record, not a list -- the configured window, the
   // basis and the statutory carve-out, rendered unconditionally, with an edit form that posts the
   // window. It owns a loading state and an error-with-retry on an unreadable/refused read; it has no
@@ -646,7 +651,10 @@ void main() {
         // unreadable/refused read). Reached from the membership-tier card menu for a static segment;
         // its admin-API doors `customer-segments/{id}/members` (GET/POST/DELETE) send no store id,
         // and carry NO money and NO e-mail (id + name only).
-        62,
+        // 62 -> 63 on 2026-12-19: `MKT-camp`'s marketing-campaigns list (a collection: loading, an
+        // empty state that says "no campaigns yet" or "not available on this store" by the server's
+        // `available` flag, and error-with-retry). READ ONLY (sending stays on the web); no body, no money.
+        63,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );

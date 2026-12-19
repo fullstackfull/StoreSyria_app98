@@ -166,6 +166,7 @@ void main() {
     'shippingZonesUrl': '/shipping-zones',
     'loyaltyProgrammeUrl': '/loyalty-programme',
     'referralProgrammeUrl': '/referral-programme',
+    'marketingCampaignsUrl': '/marketing-campaigns',
     'orderFollowUpUrl': '/order-follow-up',
     'returnPolicyUrl': '/return-policy',
     'salesChannelsUrl': '/sales-channels',
@@ -350,6 +351,7 @@ void main() {
     'shippingZonesUrl': API.shippingZonesUrl,
     'loyaltyProgrammeUrl': API.loyaltyProgrammeUrl,
     'referralProgrammeUrl': API.referralProgrammeUrl,
+    'marketingCampaignsUrl': API.marketingCampaignsUrl,
     'orderFollowUpUrl': API.orderFollowUpUrl,
     'returnPolicyUrl': API.returnPolicyUrl,
     'salesChannelsUrl': API.salesChannelsUrl,
@@ -1590,9 +1592,19 @@ void main() {
       // (server-api-routes.json 264 -> 266) onto `CustomerSegmentTierApiController::members`/
       // `addMember`/`removeMember`, faithful ports of the web controller gated on `Manage Customer`.
       // NO money and NO e-mail travel (the members list is id + name only).
-      expect(expectedEndpoints.length, 145);
+      //
+      // 145 -> 146 endpoints on 2026-12-19 [MKT-camp marketing campaigns list]:
+      //   marketingCampaignsUrl   /marketing-campaigns   GET
+      //
+      // The third marketing read surface (after loyalty and referral). The admin-API twin of the web
+      // campaigns screen, reusing `Campaigns::page`. Repo A declared the server route in the SAME
+      // change (server-api-routes.json 266 -> 267). `expectedFragments` does NOT move: the store
+      // comes from the principal (none sent) and `lang` is an existing fragment. READ ONLY — sending
+      // stays on the web (consent-gated) — so NO message body travels, and NO money (send counts are
+      // integers). `status` travels as a machine key + an English label so the app owns its label.
+      expect(expectedEndpoints.length, 146);
       expect(expectedFragments.length, 21);
-      expect((published['endpoints'] as Map).length, 145);
+      expect((published['endpoints'] as Map).length, 146);
       expect((published['fragments'] as Map).length, 21);
     });
   });

@@ -220,6 +220,7 @@ const List<String> coveredUiFiles = <String>[
     'lib/view/screen/marketing_screen/loyalty_programme_screen.dart',
     'lib/view/screen/marketing_screen/referral_programme_screen.dart',
     'lib/view/screen/marketing_screen/segment_members_screen.dart',
+    'lib/view/screen/marketing_screen/campaign_screen.dart',
     'lib/view/screen/stock_screen/inventory_screen.dart',
     'lib/view/screen/stock_screen/stock_history_screen.dart',
     'lib/view/screen/order_screen/order_follow_up_screen.dart',

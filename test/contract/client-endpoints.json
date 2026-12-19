@@ -96,6 +96,7 @@
     "shippingZonesUrl": "/shipping-zones",
     "loyaltyProgrammeUrl": "/loyalty-programme",
     "referralProgrammeUrl": "/referral-programme",
+    "marketingCampaignsUrl": "/marketing-campaigns",
     "orderFollowUpUrl": "/order-follow-up",
     "returnPolicyUrl": "/return-policy",
     "salesChannelsUrl": "/sales-channels",

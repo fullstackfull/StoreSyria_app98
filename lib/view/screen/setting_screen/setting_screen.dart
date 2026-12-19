@@ -6,6 +6,7 @@ import 'package:store_go_app/core/controller/setting_controller/theme_controller
 import 'package:store_go_app/routes/routes.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/images.dart';
+import 'package:store_go_app/view/screen/marketing_screen/campaign_screen.dart';
 import 'package:store_go_app/view/screen/marketing_screen/loyalty_programme_screen.dart';
 import 'package:store_go_app/view/screen/marketing_screen/referral_programme_screen.dart';
 import 'package:store_go_app/view/screen/marketing_screen/membership_tier_screen.dart';
@@ -362,6 +363,21 @@ class SettingScreen extends StatelessWidget {
                         subtitle: 'referral_programme_rule_note'.tr,
                         function: () {
                           Get.to(() => const ReferralProgrammeScreen());
+                        },
+                      ),
+
+                    // `MKT-camp` — the marketing campaigns list (read-only). Offered on
+                    // `Manage Campaigns`; `mayOffer`, the server is the control. The app lists
+                    // campaigns and their send counts; sending stays on the web (consent-gated).
+                    if (MerchantPermissions.current
+                        .mayOffer(Permissions.manageCampaigns))
+                      settingCard(
+                        isDark: isDark,
+                        icon: DefaultImages.loyaltyIcn,
+                        title: 'campaigns_title'.tr,
+                        subtitle: 'campaigns_subtitle'.tr,
+                        function: () {
+                          Get.to(() => const CampaignScreen());
                         },
                       ),
 

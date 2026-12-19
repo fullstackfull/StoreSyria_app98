@@ -775,6 +775,13 @@ class API {
   // 401: every refusal is HTTP 200 with `status: 0` and a `data.outcome`.
   static String referralProgrammeUrl = '/referral-programme';
 
+  // `MKT-camp` — the FIRST-PARTY marketing campaigns list, the third marketing read surface after
+  // loyalty and referral. A read-only list of the store's campaigns (name, subject, status + the
+  // counts each send decided); the store comes from the principal so no `store_id` is sent, only the
+  // selecting `store_id` and `lang` on the query. READ ONLY — sending is consent-gated and stays on
+  // the web, so NO message body travels and this app LISTS but never sends. NEVER a 401.
+  static String marketingCampaignsUrl = '/marketing-campaigns';
+
   // `ORD-009` — the "needs follow-up" centre: every order waiting on the merchant grouped by the
   // REASON each one is (a return awaiting a decision, an unconfirmed order, a partially-paid order, a
   // payment that contradicts the status, a status no workflow can read, one confirmed but not yet
