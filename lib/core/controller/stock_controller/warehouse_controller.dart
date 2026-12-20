@@ -250,7 +250,138 @@ class WarehouseController extends GetxController {
     confirmation: 'warehouse_transfer_done'.tr,
   );
 
-  /// THE ONE WRITE PATH BOTH DOORS TAKE.
+  /// `INV-001` PLACE CRUD — CREATE a warehouse (a PLACE, not the stock in it).
+  ///
+  /// The server makes a store's FIRST warehouse its default whatever [isDefault]
+  /// asks, so this forwards the flag rather than deciding it. Answers whether the
+  /// create was ACCEPTED, so a form can close on true and stay open with
+  /// [writeMessage] on false.
+  Future<bool> createPlace({
+    required String name,
+    String? code,
+    String? address,
+    int priority = 0,
+    bool isActive = true,
+    bool isDefault = false,
+  }) => _writePlace(
+    () => _repository.createWarehouse(
+      name: name,
+      code: code,
+      address: address,
+      priority: priority,
+      isActive: isActive,
+      isDefault: isDefault,
+    ),
+    fallback: 'warehouse_place_save_failed'.tr,
+    confirmation: 'warehouse_place_created'.tr,
+  );
+
+  /// RENAME / re-flag one of this store's warehouses.
+  ///
+  /// [isActive] is sent on every call because its absence is how the server
+  /// takes a place out of service; [isDefault] is only ever sent as true,
+  /// because the server offers no way to clear the last default.
+  Future<bool> updatePlace({
+    required int warehouseId,
+    required String name,
+    String? code,
+    String? address,
+    int priority = 0,
+    bool isActive = true,
+    bool isDefault = false,
+  }) => _writePlace(
+    () => _repository.updateWarehouse(
+      warehouseId: warehouseId,
+      name: name,
+      code: code,
+      address: address,
+      priority: priority,
+      isActive: isActive,
+      isDefault: isDefault,
+    ),
+    fallback: 'warehouse_place_save_failed'.tr,
+    confirmation: 'warehouse_place_updated'.tr,
+  );
+
+  /// REMOVE one of this store's warehouses.
+  ///
+  /// The server refuses the default while another exists — its figure is the
+  /// derived remainder — and names that refusal, which the sheet/dialog surfaces
+  /// from [writeMessage].
+  Future<bool> deletePlace({required int warehouseId}) => _writePlace(
+    () => _repository.deleteWarehouse(warehouseId: warehouseId),
+    fallback: 'warehouse_place_remove_failed'.tr,
+    confirmation: 'warehouse_place_removed'.tr,
+  );
+
+  /// THE ONE WRITE PATH THE THREE PLACE DOORS TAKE.
+  ///
+  /// A place write answers the LIST envelope (the shape [WarehouseList] parses),
+  /// so [list] is repainted from the write's OWN answer with no refetch — the
+  /// server sends the post-write warehouses precisely so the app need not ask
+  /// again. The breakdown page IS then refreshed, because a DELETE moves the
+  /// removed place's allocations into the default's remainder, which changes the
+  /// per-product figures the stock section shows; that is one request, not two,
+  /// and the list is already current from the write.
+  Future<bool> _writePlace(
+    Future<Result<Map<String, dynamic>>> Function() call, {
+    required String fallback,
+    required String confirmation,
+  }) async {
+    if (isSaving.value) return false;
+
+    isSaving.value = true;
+    writeMessage.value = '';
+    writeSuccess.value = '';
+
+    bool accepted = false;
+
+    try {
+      final response = await call();
+
+      response.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            writeMessage.value = apiMessage(data, fallback: fallback);
+
+            if (data['data'] is Map &&
+                (data['data'] as Map).containsKey('installed')) {
+              installed.value = (data['data'] as Map)['installed'] == true;
+            }
+
+            return;
+          }
+
+          final WarehouseList answer = WarehouseList.fromJson(data);
+
+          list.value = answer;
+          installed.value = answer.installed;
+          writeSuccess.value = apiMessage(data, fallback: confirmation);
+          accepted = true;
+        },
+        onFailure: (reason, message, errors) {
+          AppLog.d('warehouse place write failed: $message');
+          writeMessage.value = failureMessage(reason, message, fallback);
+        },
+      );
+    } catch (e) {
+      AppLog.d('warehouse place write threw: $e');
+      writeMessage.value = 'connection_failed'.tr;
+    }
+
+    /* THE BREAKDOWN IS REFRESHED AFTER A PLACE WRITE SUCCEEDS, so a removed
+       warehouse's units are shown where they actually went (the default's
+       remainder). The list is already current from the write's own answer. */
+    if (accepted) {
+      await _loadStock(page: 1, append: false);
+    }
+
+    isSaving.value = false;
+
+    return accepted;
+  }
+
+  /// THE ONE WRITE PATH BOTH STOCK DOORS TAKE.
   ///
   /// Two methods calling one body rather than two bodies, for the reason the
   /// server's own controller gives for sharing its gate: two places to handle a

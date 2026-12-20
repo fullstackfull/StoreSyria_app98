@@ -279,7 +279,7 @@ jobs:
         run: flutter pub get --enforce-lockfile
 
       - name: No errors and no warnings
-        # --no-fatal-infos keeps the 248 informational issues out of the
+        # --no-fatal-infos keeps the 247 informational issues out of the
         # verdict while leaving errors AND warnings fatal. Verified to exit
         # non-zero on a single injected unused local.
         run: flutter analyze --no-fatal-infos
@@ -287,9 +287,9 @@ jobs:
       - name: Informational issues must not grow
         # The ratchet that makes the step above safe to keep narrow. The count
         # may fall and never rise, so new informational debt fails the build
-        # even while the known 248 are being paid down.
+        # even while the known 247 are being paid down.
         env:
-          INFO_CEILING: '248'
+          INFO_CEILING: '247'
         run: |
           set -o pipefail
 

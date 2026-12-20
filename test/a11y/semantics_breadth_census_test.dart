@@ -122,9 +122,36 @@ bool _carriesSemantics(String rel) {
 
 /// EVERY UI FILE THAT CARRIES AT LEAST ONE SEMANTICS DECISION.
 ///
-/// 62 of 87 as of 2026-12-06, up from 23. Add to this list when a file gains semantics; the
-/// test below fails in both directions, so neither a loss nor a gain can go unrecorded.
+/// Add to this list when a file gains semantics; the test below fails in both directions, so
+/// neither a loss nor a gain can go unrecorded.
+///
+/// THE RATIO THAT USED TO SIT IN THIS DOCBLOCK IS GONE RATHER THAN UPDATED. It read "62 of 87 as
+/// of 2026-12-06, up from 23", and by 2026-12-16 the real figures were 77 of 101 -- fifteen files
+/// had gained semantics and fourteen had joined the population, and nothing asserted either
+/// number, so the comment drifted in silence while the SET comparison below stayed exact. The
+/// lists are the record; count them if you need a figure. This is the same correction the screen
+/// state census took the same day, and the rule CLAUDE.md states as "delete the copy, do not
+/// update it".
 const List<String> coveredUiFiles = <String>[
+    // `GAP-1045` / `J46` and `J47` (2026-12-16). The release-notes and feature-availability
+    // screens. COVERED, and each for a reason the other does not have.
+    //
+    // Both mark their own title with `Semantics(header: true)` rather than borrowing
+    // `simpleAppBar`'s heading, because each builds an app bar of its own -- which is the case the
+    // heading test below asks directly, and the reason it is asked.
+    //
+    // THE FEATURES SCREEN ALSO CARRIES A LIVE REGION, and that is the one semantic here that is
+    // not chrome. Its first row is a summary -- "@available of @total available on your account"
+    // -- which is the only place the counts are stated as a sentence; a screen reader landing on a
+    // list of rows each reading "Available" or "Not available" never hears the total. It is a
+    // `Semantics(liveRegion: true)` so the figure is announced when the fetch replaces the
+    // skeleton, rather than sitting silently above a list that has just changed under it.
+    //
+    // AND EVERY BADGE CARRIES A WORD. `feature_on` / `feature_off` are translated labels, not a
+    // green dot and a grey one, so the availability of a feature does not travel by hue alone
+    // (WCAG 1.4.1) -- the same rule the announcement screen's severity chips follow.
+    'lib/view/screen/release_notes_screen/release_notes_screen.dart',
+    'lib/view/screen/my_features_screen/my_features_screen.dart',
     // `INV-002`. The reserved-stock screen. COVERED: both section headings are
     // `Semantics(header: true)` and the app bar's reserve control is an `IconButton` with a
     // tooltip and the same string as its accessible name. The figures each carry a WORD as well
@@ -137,6 +164,32 @@ const List<String> coveredUiFiles = <String>[
     // told the list was replaced rather than hearing the surface go quiet.
     'lib/view/screen/marketing_screen/membership_tier_screen.dart',
     'lib/view/screen/order_screen/order_pick_list_screen.dart',
+    // `RET-003`/`RET-004` and `RET-002` (2026-12-17). The exchange screen and the return-inspection
+    // worklist. COVERED: each draws its own Material AppBar (not `simpleAppBar`) and marks its title
+    // with `Semantics(header: true)` so the screen's name is reachable by the next-heading gesture,
+    // and the returns worklist's verdict/condition badges each carry their label as text (WCAG 1.4.1).
+    'lib/view/screen/order_screen/order_exchange_screen.dart',
+    'lib/view/screen/order_screen/order_returns_screen.dart',
+    // `ANA-002` (2026-12-17). The order-status count report. COVERED: it draws its own Material
+    // AppBar (not `simpleAppBar`) and marks its title with `Semantics(header: true)` so the screen's
+    // name is reachable by the next-heading gesture, and every count row carries its status as a WORD
+    // (the app's own label map) beside the number, never a colour alone (WCAG 1.4.1).
+    'lib/view/screen/order_screen/order_status_report_screen.dart',
+    // `MKT-007` (2026-12-17). The recovery queue. COVERED: it draws its own Material AppBar (not
+    // `simpleAppBar`) and marks its title with `Semantics(header: true)`, and every candidate row
+    // carries its kind and held reason as WORDS (the app's own label maps) beside the icon, never a
+    // colour or icon alone (WCAG 1.4.1); the "nothing is sent" banner is text, not a colour cue.
+    'lib/view/screen/marketing_screen/recovery_queue_screen.dart',
+    // `SAAS-001` (2026-12-17). The subscription invoices. COVERED: it draws its own Material AppBar
+    // (not `simpleAppBar`) and marks its title with `Semantics(header: true)`, and the full-invoice
+    // bottom sheet marks the invoice number as a header too; every figure is shown as a WORD-labelled
+    // line (plan, period, amount, total paid, payment method) beside its value, never a colour alone.
+    'lib/view/screen/plans/subscription_invoices_screen.dart',
+    // `RET-002` (2026-12-17) MOVED THIS FILE OUT OF THE UNCOVERED LIST. The order list uses the
+    // shared `simpleAppBar` (so its title is already a heading), and it now also carries one marker
+    // of its own: the returns-worklist entry is an `IconButton` with a `tooltip:` that is its
+    // accessible name, so TalkBack announces "Returns to inspect" rather than an unlabelled button.
+    'lib/view/screen/order_screen/order_screen.dart',
     // `INV-001`/`INV-002` (2026-12-15). The warehouse screen. COVERED: the app-bar title and both
     // section headings are `Semantics(header: true)`, the "show more" control is a labelled
     // `Semantics(button: true)` over a 44dp box, and the not-installed notice is a `liveRegion` so a
@@ -153,6 +206,31 @@ const List<String> coveredUiFiles = <String>[
     // information row rather than a button, and without a name it reaches TalkBack as an unlabelled
     // tappable.
     'lib/view/screen/product_screen/product_detail_screen.dart',
+    // `PRICE-006`(b) (2026-12-18). The price-explanation screen. COVERED: it draws its own Material
+    // AppBar (not `simpleAppBar`) and marks its title with `Semantics(header: true)` so the screen's
+    // name is reachable by the next-heading gesture. This is the one read screen in the app that
+    // shows the money, because a price breakdown with the figures stripped explains nothing; every
+    // component carries its label as a WORD beside the amount, and an unreconciled breakdown is named
+    // in a warning sentence, never signalled by colour alone (WCAG 1.4.1).
+    'lib/view/screen/product_screen/price_explanation_screen.dart',
+    'lib/view/screen/product_screen/backorder_policy_screen.dart',
+    'lib/view/screen/product_screen/price_list_screen.dart',
+    'lib/view/screen/product_screen/store_market_screen.dart',
+    'lib/view/screen/product_screen/shipping_zone_screen.dart',
+    'lib/view/screen/marketing_screen/loyalty_programme_screen.dart',
+    'lib/view/screen/marketing_screen/referral_programme_screen.dart',
+    'lib/view/screen/marketing_screen/segment_members_screen.dart',
+    'lib/view/screen/marketing_screen/campaign_screen.dart',
+    'lib/view/screen/order_screen/custom_report_screen.dart',
+    'lib/view/screen/setting_screen/store_staff_screen.dart',
+    'lib/view/screen/setting_screen/store_roles_screen.dart',
+    'lib/view/screen/stock_screen/inventory_screen.dart',
+    'lib/view/screen/stock_screen/stock_history_screen.dart',
+    'lib/view/screen/order_screen/order_follow_up_screen.dart',
+    'lib/view/screen/order_screen/return_policy_screen.dart',
+    'lib/view/screen/order_screen/sales_channel_screen.dart',
+    'lib/view/screen/order_screen/merchant_analytics_screen.dart',
+    'lib/view/screen/order_screen/tax_rate_screen.dart',
     // `G4`, 2026-12-06. The shared wrapper that answered this census's own open question
     // about `add_rating_screen.dart` -- see the residue header below.
     'lib/view/new_widgets/accessible_rating_bar.dart',
@@ -170,6 +248,11 @@ const List<String> coveredUiFiles = <String>[
     'lib/view/new_widgets/delivery_boy_bottom_sheet.dart',
     'lib/view/new_widgets/delivery_boy_widget.dart',
     'lib/view/new_widgets/exchange_currency_widget.dart',
+    // `P05-MKT-ANA`(f). COVERED: the icon-only trigger carries a `Semantics(button:, label:)`
+    // and a tooltip, the sheet title is a `Semantics(header: true)` landmark, and
+    // `figureNoteSemanticsFragments` folds the basis, the flag and the caveats into the
+    // dashboard tile's ONE merged label rather than adding a second focus stop.
+    'lib/view/new_widgets/figure_note_sheet.dart',
     'lib/view/new_widgets/filter_tabs.dart',
     'lib/view/new_widgets/lang_widget.dart',
     'lib/view/new_widgets/my_plan_widget.dart',
@@ -240,6 +323,13 @@ const List<String> coveredUiFiles = <String>[
     // fields take a visible `labelText`, which IS the accessible name a `TextField` announces, so a
     // `semanticLabel` on top of one would say it twice.
     'lib/view/widget/membership_tier_editor_sheet.dart',
+    // `MKT-004` (2026-12-18). The segment CREATE sheet. COVERED: `Semantics(header: true)` on its
+    // heading, the publish toggle is a `SwitchListTile.adaptive` (carries its own label), and its
+    // text fields take a visible `labelText` which IS the accessible name a `TextField` announces.
+    // (Added here on the referral slice: it shipped on MKT-004(b) and this census — outside that
+    // slice's test set — was the one gate that reddened on the new widget, so the disposition is
+    // recorded now.)
+    'lib/view/widget/membership_segment_create_sheet.dart',
     'lib/view/widget/theme_switch_overlay.dart',
     // `INV-001` / `INV-003`. The warehouse write sheet -- SET an allocation, or MOVE stock between
     // two warehouses. COVERED, and it is the clearest case in this list for why a dropdown needs a
@@ -314,7 +404,6 @@ const List<String> uncoveredUiFiles = <String>[
     'lib/view/screen/delivery_boys/delivery_boy_screen.dart',
     'lib/view/screen/home_screen/shipping_screen.dart',
     'lib/view/screen/order_screen/invoice.dart',
-    'lib/view/screen/order_screen/order_screen.dart',
     'lib/view/screen/plans/my_plan_screen.dart',
     'lib/view/screen/product_screen/add_rating_screen.dart',
     'lib/view/screen/setting_screen/app_settings.dart',

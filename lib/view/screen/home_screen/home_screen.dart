@@ -403,7 +403,13 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                                     permitted:
                                         homeController.dashboardData?.products != null,
                                     total: homeController.dashboardData?.products
-                                        ?.toString() ?? "0"),
+                                        ?.toString() ?? "0",
+                                    // `P05-MKT-ANA`(f). The server's own description of
+                                    // this figure. `noteFor` answers `FigureNote.none`
+                                    // when the payload carries no `figure_notes`, so an
+                                    // older backend renders this tile unchanged.
+                                    note: homeController.dashboardData
+                                        ?.noteFor('products')),
                               ),
                               horizontalSpace(10),
                               Expanded(
@@ -423,7 +429,13 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                                     period: 'stat_period_all_time'.tr,
                                     permitted: homeController.dashboardData?.sales != null,
                                     total: homeController.dashboardData?.sales
-                                        ?.toString() ?? "0"),
+                                        ?.toString() ?? "0",
+                                    // `P05-MKT-ANA`(f). The server's own description of
+                                    // this figure. `noteFor` answers `FigureNote.none`
+                                    // when the payload carries no `figure_notes`, so an
+                                    // older backend renders this tile unchanged.
+                                    note: homeController.dashboardData
+                                        ?.noteFor('sales')),
                               ),
                               horizontalSpace(10),
                               Expanded(
@@ -434,7 +446,13 @@ class _HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMi
                                     period: 'stat_period_all_time'.tr,
                                     permitted: homeController.dashboardData?.order != null,
                                     total: homeController.dashboardData?.order
-                                        ?.toString() ?? "0"),
+                                        ?.toString() ?? "0",
+                                    // `P05-MKT-ANA`(f). The server's own description of
+                                    // this figure. `noteFor` answers `FigureNote.none`
+                                    // when the payload carries no `figure_notes`, so an
+                                    // older backend renders this tile unchanged.
+                                    note: homeController.dashboardData
+                                        ?.noteFor('order')),
                               ),
                             ],
                           ),

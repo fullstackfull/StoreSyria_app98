@@ -5,6 +5,9 @@ import 'package:store_go_app/config/repository/order_repository.dart';
 import 'package:store_go_app/config/repository/search_repository.dart';
 import 'package:store_go_app/core/model/cod_collection.dart';
 import 'package:store_go_app/core/model/order_shipment.dart';
+import 'package:store_go_app/core/model/order_exchange.dart';
+import 'package:store_go_app/core/model/order_returns.dart';
+import 'package:store_go_app/core/model/order_status_report.dart';
 import 'package:store_go_app/core/model/order_detail_model.dart';
 import 'package:store_go_app/core/model/order_model.dart';
 import 'package:store_go_app/core/model/product_model.dart';
@@ -89,6 +92,38 @@ class OrderController extends GetxController implements StoreAware {
   RxBool isRecordingShipment = false.obs;
   RxBool isMovingShipmentState = false.obs;
 
+  /// `RET-003` / `RET-004`. Loading the exchange position and recording one are separate writes
+  /// against a separate surface, so they carry their own flags for the reason the shipment flags do.
+  RxBool isLoadingExchanges = false.obs;
+  RxBool isRecordingExchange = false.obs;
+
+  /// THE EXCHANGE POSITION OF THE ORDER THE EXCHANGE SCREEN IS SHOWING, so the list refreshes in
+  /// place when a new exchange is recorded. Null until a load, and `ExchangePosition.empty()` fails
+  /// closed (no form offered) on an unreadable answer -- see the model header.
+  final Rx<ExchangePosition?> exchangePosition = Rx<ExchangePosition?>(null);
+
+  /// `RET-002`. The return-inspection worklist screen is a separate read, so it carries its own flag.
+  RxBool isLoadingReturns = false.obs;
+
+  /// `RET-002`. True while a verdict is being recorded, so the control can disable itself and a
+  /// merchant cannot double-send the same verdict.
+  RxBool isRecordingReturnVerdict = false.obs;
+
+  /// THE RETURN-INSPECTION WORKLIST ON SCREEN. Null until a load; `OrderReturnWorklist.empty()` fails
+  /// closed (not available, no orders) on an unreadable answer -- see the model header.
+  final Rx<OrderReturnWorklist?> returnWorklist = Rx<OrderReturnWorklist?>(null);
+
+  /// `ANA-002`. The order-status count screen is a separate read, so it carries its own flag.
+  RxBool isLoadingStatusReport = false.obs;
+
+  /// `ANA-002`. The order count by status on screen. Null until a load; `OrderStatusReport.empty()`
+  /// fails closed (`readable == false`, no counts) on an unreadable answer -- see the model header.
+  final Rx<OrderStatusReport?> statusReport = Rx<OrderStatusReport?>(null);
+
+  /// `ANA-002`. The period the status screen last asked for: empty for all time, or an
+  /// `AnalyticsPeriod` key. Kept so the screen can show which window it is reading.
+  final RxString statusReportPeriod = ''.obs;
+
   /// THE LAST RECORDED COLLECTION FOR THE ORDER ON SCREEN, so the detail screen can show a
   /// PENDING collection as pending -- owner ruling `J270`: *"An unconfirmed collection may remain
   /// pending, but must not be represented as settled."*
@@ -112,6 +147,7 @@ class OrderController extends GetxController implements StoreAware {
 
   RxBool isCreatingOrderNote = false.obs;
   RxBool isDeletingOrderNote = false.obs;
+  RxBool isUpdatingOrderNote = false.obs;
   RxBool isDeletingOrder = false.obs;
   RxBool isCreatingOrder = false.obs;
 
@@ -1183,6 +1219,317 @@ class OrderController extends GetxController implements StoreAware {
     orderDetail!.shipments = position;
   }
 
+  // ==================== Order Exchanges (RET-003 / RET-004) ====================
+
+  String _lang() => Get.locale?.languageCode ?? 'en';
+
+  /// Load the exchanges recorded against [orderId], plus whether the record form should be offered.
+  ///
+  /// THE WHOLE POSITION COMES FROM THE SERVER and is held in [exchangePosition] so the list and the
+  /// form gate refresh together. A refused READ (a staff member without `Manage Order`, a foreign
+  /// order) is surfaced as a toast and leaves the position empty, which fails closed: no form.
+  Future<ExchangePosition?> loadOrderExchanges(int orderId) async {
+    isLoadingExchanges.value = true;
+
+    try {
+      final result = await orderRepository.getOrderExchanges(
+        orderId: orderId,
+        lang: _lang(),
+      );
+
+      ExchangePosition? position;
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'exchanges_failed'.tr),
+            );
+            return;
+          }
+
+          final payload = apiValueAt(data, ['data']);
+          if (payload is Map) {
+            position = ExchangePosition.fromJson(Map<String, dynamic>.from(payload));
+            exchangePosition.value = position;
+          }
+        },
+        onFailure: (reason, message, validationErrors) {
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(reason, message, 'exchanges_failed'.tr),
+          );
+        },
+      );
+
+      return position;
+    } catch (e) {
+      commonToast(type: AppSnackBarType.error, 'exchanges_failed'.tr);
+      AppLog.d('❌ loadOrderExchanges Error: $e');
+      return null;
+    } finally {
+      isLoadingExchanges.value = false;
+    }
+  }
+
+  /// Load the return-inspection worklist for the merchant's store.
+  ///
+  /// THE WHOLE WORKLIST COMES FROM THE SERVER and is held in [returnWorklist]. A refused read (a
+  /// staff member without `Manage Order`, an operator with no store selected, a shopper's or
+  /// driver's token) is surfaced as a toast and leaves the worklist empty, which fails closed. The
+  /// store is resolved server-side from the principal; nothing about the store is sent.
+  Future<OrderReturnWorklist?> loadOrderReturns({
+    int? returnState,
+    int page = 1,
+    int perPage = 25,
+  }) async {
+    isLoadingReturns.value = true;
+
+    try {
+      final result = await orderRepository.getOrderReturns(
+        lang: _lang(),
+        returnState: returnState,
+        page: page,
+        perPage: perPage,
+      );
+
+      OrderReturnWorklist? worklist;
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'returns_failed'.tr),
+            );
+            returnWorklist.value = OrderReturnWorklist.empty();
+            return;
+          }
+
+          final payload = apiValueAt(data, ['data']);
+          if (payload is Map) {
+            worklist = OrderReturnWorklist.fromJson(Map<String, dynamic>.from(payload));
+            returnWorklist.value = worklist;
+          }
+        },
+        onFailure: (reason, message, validationErrors) {
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(reason, message, 'returns_failed'.tr),
+          );
+          returnWorklist.value = OrderReturnWorklist.empty();
+        },
+      );
+
+      return worklist;
+    } catch (e) {
+      commonToast(type: AppSnackBarType.error, 'returns_failed'.tr);
+      AppLog.d('❌ loadOrderReturns Error: $e');
+      returnWorklist.value = OrderReturnWorklist.empty();
+      return null;
+    } finally {
+      isLoadingReturns.value = false;
+    }
+  }
+
+  /// `ANA-002` — load the order count by status for the merchant's store.
+  ///
+  /// THE COUNT COMES FROM THE SERVER and is held in [statusReport]. A refused read (a staff member
+  /// without `Manage Order Reports`, an operator with no store selected, a shopper's or driver's
+  /// token) is surfaced as a toast and leaves the report unreadable, which fails closed. The store is
+  /// resolved server-side from the principal; nothing about the store is sent. [period] is OPT-IN:
+  /// null (or empty) counts all time; an `AnalyticsPeriod` key narrows the window.
+  Future<OrderStatusReport?> loadOrderStatusReport({String? period}) async {
+    isLoadingStatusReport.value = true;
+    statusReportPeriod.value = period ?? '';
+
+    try {
+      final result = await orderRepository.getOrderStatusReport(
+        lang: _lang(),
+        period: period,
+      );
+
+      OrderStatusReport? report;
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'order_status_report_failed'.tr),
+            );
+            statusReport.value = OrderStatusReport.empty();
+            return;
+          }
+
+          final payload = apiValueAt(data, ['data']);
+          if (payload is Map) {
+            report = OrderStatusReport.fromData(Map<String, dynamic>.from(payload));
+            statusReport.value = report;
+          } else {
+            statusReport.value = OrderStatusReport.empty();
+          }
+        },
+        onFailure: (reason, message, validationErrors) {
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(reason, message, 'order_status_report_failed'.tr),
+          );
+          statusReport.value = OrderStatusReport.empty();
+        },
+      );
+
+      return report;
+    } catch (e) {
+      commonToast(type: AppSnackBarType.error, 'order_status_report_failed'.tr);
+      AppLog.d('❌ loadOrderStatusReport Error: $e');
+      statusReport.value = OrderStatusReport.empty();
+      return null;
+    } finally {
+      isLoadingStatusReport.value = false;
+    }
+  }
+
+  /// Record one exchange, returning the recorded row on success and null on any refusal.
+  ///
+  /// THE ENGINE IS THE AUTHORITY. This forwards the merchant's inputs and reads back the row the
+  /// server recorded -- the difference, the direction and the settlement state are the server's, not
+  /// recomputed here. A refusal (`apiRefused`) shows the server's own sentence; the caller keeps the
+  /// form open so the merchant can correct it. On success the position is reloaded so the new row
+  /// appears in the list.
+  Future<ExchangeRecord?> recordOrderExchange(ExchangeRecordRequest request) async {
+    isRecordingExchange.value = true;
+    ExchangeRecord? recorded;
+
+    try {
+      final result = await orderRepository.recordOrderExchange(
+        request: ExchangeRecordRequest(
+          orderId: request.orderId,
+          productId: request.productId,
+          replacementPrice: request.replacementPrice,
+          variantId: request.variantId,
+          replacementProductId: request.replacementProductId,
+          replacementVariantId: request.replacementVariantId,
+          replacementShippingCharge: request.replacementShippingCharge,
+          units: request.units,
+          notes: request.notes,
+          lang: _lang(),
+        ),
+      );
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'exchange_record_failed'.tr),
+            );
+            return;
+          }
+
+          final payload = apiValueAt(data, ['data']);
+          if (payload is Map) {
+            recorded = ExchangeRecord.fromJson(Map<String, dynamic>.from(payload));
+          }
+
+          commonToast(
+            type: AppSnackBarType.success,
+            apiMessage(data, fallback: 'exchange_recorded'.tr),
+          );
+        },
+        onFailure: (reason, message, validationErrors) {
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(reason, message, 'exchange_record_failed'.tr),
+          );
+        },
+      );
+
+      if (recorded != null) {
+        await loadOrderExchanges(request.orderId);
+      }
+
+      return recorded;
+    } catch (e) {
+      commonToast(type: AppSnackBarType.error, 'exchange_record_failed'.tr);
+      AppLog.d('❌ recordOrderExchange Error: $e');
+      return null;
+    } finally {
+      isRecordingExchange.value = false;
+    }
+  }
+
+  /// `RET-002` — record one returned line's inspection verdict, returning the recorded row on success
+  /// and null on any refusal.
+  ///
+  /// THE ENGINE IS THE AUTHORITY. This forwards the merchant's choice and reads back the row the
+  /// server recorded -- whether the line may return to sale and the resulting condition are the
+  /// server's answers, never recomputed here. A refusal (`apiRefused`: a staff member without
+  /// `Manage Order`, another tenant's order, an unknown verdict, a line not on the order) shows the
+  /// server's own sentence and records nothing. The caller reloads the worklist on a non-null return
+  /// so the line's new condition appears; the store is resolved server-side from the order, nothing
+  /// about it is sent.
+  Future<RecordedReturnVerdict?> recordReturnInspection({
+    required int orderId,
+    required int productId,
+    required String verdict,
+    int variantId = 0,
+    int? units,
+    String? notes,
+  }) async {
+    isRecordingReturnVerdict.value = true;
+    RecordedReturnVerdict? recorded;
+
+    try {
+      final result = await orderRepository.recordReturnInspection(
+        orderId: orderId,
+        productId: productId,
+        verdict: verdict,
+        variantId: variantId,
+        units: units,
+        notes: notes,
+        lang: _lang(),
+      );
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'returns_verdict_failed'.tr),
+            );
+            return;
+          }
+
+          final payload = apiValueAt(data, ['data']);
+          if (payload is Map) {
+            recorded = RecordedReturnVerdict.fromJson(Map<String, dynamic>.from(payload));
+          }
+
+          commonToast(
+            type: AppSnackBarType.success,
+            apiMessage(data, fallback: 'returns_verdict_recorded'.tr),
+          );
+        },
+        onFailure: (reason, message, validationErrors) {
+          commonToast(
+            type: AppSnackBarType.error,
+            failureMessage(reason, message, 'returns_verdict_failed'.tr),
+          );
+        },
+      );
+
+      return recorded;
+    } catch (e) {
+      commonToast(type: AppSnackBarType.error, 'returns_verdict_failed'.tr);
+      AppLog.d('❌ recordReturnInspection Error: $e');
+      return null;
+    } finally {
+      isRecordingReturnVerdict.value = false;
+    }
+  }
+
   // ==================== Create Order Note ====================
 
   Future<bool> createOrderNote({
@@ -1285,6 +1632,63 @@ class OrderController extends GetxController implements StoreAware {
       AppLog.d('❌ deleteOrderNote Error: $e');
     } finally {
       isDeletingOrderNote.value = false;
+    }
+
+    return success;
+  }
+
+  // ==================== Update Order Note (ORD-005) ====================
+
+  /// Correct the wording of a note the merchant typed. The server rewrites only
+  /// the text — note_type is not sent — and refuses anyone but the author, so a
+  /// refusal carries the server's own sentence.
+  Future<bool> updateOrderNote({
+    required int noteId,
+    required String note,
+  }) async {
+    isUpdatingOrderNote.value = true;
+    bool success = false;
+
+    try {
+      final result = await orderRepository.updateNote(
+        noteId: noteId,
+        note: note,
+      );
+
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            success = false;
+            commonToast(
+              type: AppSnackBarType.error,
+              apiMessage(data, fallback: 'failed_to_update_order_note'.tr),
+            );
+            return;
+          }
+
+          success = true;
+          commonToast(
+            type: AppSnackBarType.success,
+            'order_note_updated_successfully'.tr,
+          );
+        },
+        onFailure: (reason, message, validationErrors) {
+          success = false;
+          commonToast(
+            type: AppSnackBarType.error,
+            'failed_to_update_order_note'.tr,
+          );
+        },
+      );
+    } catch (e) {
+      success = false;
+      commonToast(
+        type: AppSnackBarType.error,
+        'failed_to_update_order_note'.tr,
+      );
+      AppLog.d('❌ updateOrderNote Error: $e');
+    } finally {
+      isUpdatingOrderNote.value = false;
     }
 
     return success;

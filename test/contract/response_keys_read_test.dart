@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store_go_app/core/model/customer_model.dart';
+import 'package:store_go_app/core/model/dashboard_model.dart';
 import 'package:store_go_app/core/model/customer_orders_model.dart';
 import 'package:store_go_app/core/model/order_bundle_line.dart';
 import 'package:store_go_app/core/model/order_customisation_line.dart';
@@ -73,6 +74,7 @@ void main() {
             'productbrandlist',
             'productlabellist',
             'indexAllPlan',
+            'dashboard',
           },
           reason: 'an endpoint was added to or removed from `response_keys_read` without a case '
               'below. Every published key must be parsed through its real model here, or the '
@@ -173,7 +175,21 @@ void main() {
         // entry here: it is a field INSIDE this key's value, and the case below parses it
         // through `OrderCustomisationLine` rather than declaring it as a top-level
         // response key it is not.
-        55,
+        // 55 -> 56 on 2026-12-16 [`P05-MKT-ANA`(f), the client half]. `figure_notes` on
+        // `dashboard` -- ALREADY SENT since `ANA-007`(f) and never read, which makes this the
+        // second entry published to close a hole rather than to cover a new feature. Repo A's
+        // `App\Support\Api\DashboardFigureNotes` has been describing five figures on this
+        // payload with a period, a basis, a caveat list and an authoritative flag, and
+        // `DashboardData.fromJson` read NAMED KEYS ONLY and ignored it -- so the tiles went on
+        // printing a HARDCODED client period, and for `products` that string says "in this
+        // store" where the server's note says "as it stands now". One is about scope and one
+        // about time, and a merchant holding the phone beside the web admin read both.
+        //
+        // ONE key and not five, deliberately: `period`, `basis`, `caveats` and `authoritative`
+        // are fields INSIDE this key's value, parsed through `FigureNote` by the case below,
+        // not top-level response keys they are not -- the same distinction `PRICE-003` records
+        // for `surcharge` inside `customisation`.
+        56,
         reason: 'the count is stated so a silent addition cannot pass. 7 -> 17 (P04-FL-03, ten '
             'cod_* keys), 7 -> 12 (P04-RET-02, five return_window_* keys) and 7 -> 14 (INV-008, '
             'seven shipment_* keys) were declared independently on three branches; 29 is all '
@@ -1117,6 +1133,73 @@ void main() {
         }),
         isEmpty,
       );
+    });
+
+    /// `P05-MKT-ANA`(f), the client half -- the dashboard figure's own description.
+    ///
+    /// ONE declared key, FOUR fields inside it. The server has been sending this since
+    /// `ANA-007`(f) and `DashboardData.fromJson` ignored it, so the tiles printed a HARDCODED
+    /// client period -- "in this store" over `products` where the server's note says "as it
+    /// stands now". That is not two wordings of one claim: one is about SCOPE and one about TIME,
+    /// and a merchant holding the phone beside the web admin could read both at once.
+    ///
+    /// THE ABSENCE RULE IS THE HALF THAT MATTERS HERE, and it runs the OPPOSITE way from
+    /// `unread_count`'s. There, treating an absence as 0 would have cleared a badge; here the key
+    /// is additive and an older server sends none, so the client must render exactly what it
+    /// rendered before rather than a blank period line. `noteFor` answering `FigureNote.none` is
+    /// what buys that, and the second half of this case is what proves it.
+    test('dashboard: figure_notes survives the dashboard parser, and its absence is safe', () {
+      expect(declared()['dashboard'], <String>['figure_notes']);
+
+      final DashboardData described = DashboardData.fromJson(<String, dynamic>{
+        'products': 12,
+        'sales': 7,
+        'order': 19,
+        'figure_notes': <String, dynamic>{
+          'products': <String, dynamic>{
+            'period': 'as it stands now',
+            'basis': 'counts the products in this store',
+            'caveats': <dynamic>[],
+            'authoritative': true,
+          },
+          'orderchart': <String, dynamic>{
+            'period': 'the last 7 days',
+            'basis': 'counts orders per day',
+            'caveats': <dynamic>['excludes cancelled orders'],
+            'authoritative': false,
+          },
+        },
+      });
+
+      expect(described.noteFor('products').period, 'as it stands now');
+      expect(described.noteFor('products').basis,
+          'counts the products in this store');
+      expect(described.noteFor('products').caveats, isEmpty);
+      expect(described.noteFor('products').authoritative, isTrue);
+
+      expect(described.noteFor('orderchart').caveats,
+          <String>['excludes cancelled orders']);
+      expect(described.noteFor('orderchart').authoritative, isFalse);
+
+      // THE FIGURES BESIDE IT KEEP THEIR SCALAR SHAPE. `products`, `sales` and `order` are
+      // declared `int?` and assigned straight out of `dynamic` with no type check, so a server
+      // that folded the note INTO the figure would be a TypeError here and a blank dashboard on
+      // an installed phone that cannot be redeployed with it. This assertion is what says so.
+      expect(described.products, 12);
+      expect(described.sales, 7);
+      expect(described.order, 19);
+
+      // AND THE ABSENCE. An older server sends no `figure_notes` at all.
+      final DashboardData bare = DashboardData.fromJson(<String, dynamic>{
+        'products': 12,
+        'sales': 7,
+        'order': 19,
+      });
+
+      expect(bare.figureNotes, isEmpty);
+      expect(bare.noteFor('products').isEmpty, isTrue,
+          reason: 'an absent note must leave the tile exactly as it was, not blank its period');
+      expect(bare.products, 12);
     });
   });
 }

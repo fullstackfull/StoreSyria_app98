@@ -11,7 +11,7 @@ import 'package:store_go_app/utils/app_log.dart';
 
 class ThemeController extends GetxController {
   final scrollbarTheme = ScrollbarThemeData(
-    thumbVisibility: MaterialStateProperty.all(true),
+    thumbVisibility: WidgetStateProperty.all(true),
   );
 
   RxBool isDark = false.obs;

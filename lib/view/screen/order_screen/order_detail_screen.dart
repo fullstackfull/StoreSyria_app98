@@ -8,6 +8,7 @@ import 'package:store_go_app/utils/helper.dart';
 import 'package:store_go_app/utils/store_syria_brand.dart';
 import 'package:store_go_app/utils/text_style.dart';
 import 'package:store_go_app/view/screen/order_screen/invoice_pdf_view.dart';
+import 'package:store_go_app/view/screen/order_screen/order_exchange_screen.dart';
 import 'package:store_go_app/view/widget/common_appbar_widget.dart';
 import 'package:store_go_app/view/widget/common_space_divider_widget.dart';
 import '../../../core/controller/delivery_boy/delivery_boy_controller.dart';
@@ -728,6 +729,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             accentColor: accentColor,
           ),
 
+          // ─────────────────────────────
+          // EXCHANGES (RET-003 / RET-004)
+          // ─────────────────────────────
+          //
+          // A LIST, so an order with no numeric id gains NO TILE. The screen itself reads whether
+          // the feature is installed and whether this caller may record one; this tile only opens
+          // it, so the gate stays the server's. See order_exchange_screen.dart.
+          ..._exchangeTile(
+            detail: detail,
+            primaryText: primaryText,
+            secondaryText: headerLabel,
+            accentColor: accentColor,
+            isDark: isDark,
+          ),
+
           Container(
             width: double.infinity,
             padding: EdgeInsets.symmetric(
@@ -1311,6 +1327,83 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ),
 
       SizedBox(height: 16.h),
+    ];
+  }
+
+  /// `RET-003` / `RET-004` — the row that opens the exchange screen for this order.
+  ///
+  /// RETURNS A LIST so an order with no numeric id draws nothing — the screen is keyed on
+  /// `orders.id`, which `OrderExchange::forOrder` and `record()` both require. It makes no judgement
+  /// about delivery, returns or permission: those are the exchange screen's reads and the server's
+  /// gate. A merchant who opens it on an order with nothing to exchange is told so there, in the
+  /// server's own words, rather than being hidden a door they expected to find.
+  List<Widget> _exchangeTile({
+    required OrderDetailData detail,
+    required Color primaryText,
+    required Color secondaryText,
+    required Color accentColor,
+    required bool isDark,
+  }) {
+    final int? orderId = detail.id;
+    if (orderId == null) return const <Widget>[];
+
+    final Color border = isDark ? const Color(0xFF2E4266) : AppColor.cBorder;
+
+    return <Widget>[
+      SizedBox(height: 16.h),
+      InkWell(
+        key: const Key('order-exchange-entry'),
+        borderRadius: BorderRadius.circular(14.r),
+        onTap: () => Get.to(
+          () => OrderExchangeScreen(
+            orderId: orderId,
+            lines: detail.product ?? const <Product>[],
+          ),
+        ),
+        child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF18263F) : Colors.white,
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(color: border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 30.w,
+                height: 30.w,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: .09),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.swap_horiz, size: 16.sp, color: accentColor),
+              ),
+              SizedBox(width: 9.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'exchanges'.tr,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                        color: primaryText,
+                      ),
+                    ),
+                    Text(
+                      'exchange_open_hint'.tr,
+                      style: TextStyle(fontSize: 11.sp, color: secondaryText),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, size: 20.sp, color: secondaryText),
+            ],
+          ),
+        ),
+      ),
     ];
   }
 
@@ -3273,6 +3366,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 primaryText: primaryText,
                 secondaryText: secondaryText,
                 accentColor: accentColor,
+                onEdit: () =>
+                    _showEditNoteBottomSheet(context, detail, note),
                 onDelete: () =>
                     AppDialog.showCustomDialog(
                       context: context,
@@ -3640,6 +3735,107 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       backgroundColor: Colors.transparent,
     );
   }
+
+// ═══════════════════════════════════════════
+// EDIT NOTE (ORD-005)
+// ═══════════════════════════════════════════
+
+  /// Correct a note's wording. Only the text is editable — the type is fixed,
+  /// matching the server, which rewrites the text column alone. The server is
+  /// author-only, so a non-author sees its refusal sentence and the note is
+  /// left as it was; on success the order is re-read so the screen shows the
+  /// authoritative text.
+  void _showEditNoteBottomSheet(
+    BuildContext context,
+    OrderDetailData detail,
+    Note note,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final editController =
+        TextEditingController(text: note.note ?? '');
+    final Color cardBg =
+        isDark ? DarkThemeColor.cCardBackground : Colors.white;
+    final Color primaryText =
+        isDark ? DarkThemeColor.cText : const Color(0xFF1A1A2E);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(ctx).viewInsets.bottom,
+        ),
+        child: Container(
+          padding: EdgeInsets.all(20.w),
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'edit_note'.tr,
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  color: primaryText,
+                ),
+              ),
+              SizedBox(height: 14.h),
+              TextField(
+                key: const Key('edit-note-field'),
+                controller: editController,
+                maxLines: 4,
+                maxLength: 5000,
+                style: TextStyle(fontSize: 13.sp, color: primaryText),
+                decoration: InputDecoration(
+                  hintText: 'write_note_here'.tr,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(11.r),
+                  ),
+                ),
+              ),
+              SizedBox(height: 14.h),
+              Obx(
+                () => AppButton(
+                  key: const Key('edit-note-save'),
+                  text: 'save'.tr,
+                  isLoading: orderController.isUpdatingOrderNote.value,
+                  onPressed: orderController.isUpdatingOrderNote.value
+                      ? null
+                      : () async {
+                          if (editController.text.trim().isEmpty) {
+                            commonToast(
+                              type: AppSnackBarType.info,
+                              'note_cannot_be_empty'.tr,
+                            );
+                            return;
+                          }
+
+                          Get.back();
+
+                          final success =
+                              await orderController.updateOrderNote(
+                            noteId: note.id!,
+                            note: editController.text.trim(),
+                          );
+
+                          if (success) {
+                            getData();
+                          }
+                        },
+                ),
+              ),
+              SizedBox(height: MediaQuery.of(ctx).padding.bottom),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 // ═══════════════════════════════════════════════
@@ -3655,6 +3851,7 @@ class _NoteCard extends StatelessWidget {
   final Color secondaryText;
   final Color accentColor;
   final VoidCallback onDelete;
+  final VoidCallback onEdit;
 
   const _NoteCard({
     required this.note,
@@ -3665,6 +3862,7 @@ class _NoteCard extends StatelessWidget {
     required this.secondaryText,
     required this.accentColor,
     required this.onDelete,
+    required this.onEdit,
   });
 
   @override
@@ -3781,6 +3979,32 @@ class _NoteCard extends StatelessWidget {
                   ],
                 ),
               ),
+
+              // ORD-005: CORRECT THE WORDING. Shown on human notes only (a system
+              // note has no author and is uneditable); the server is author-only,
+              // so a non-author who taps this gets its refusal sentence back.
+              if (!isSystemNote)
+                Semantics(
+                  button: true,
+                  label: 'edit_note'.tr,
+                  child: GestureDetector(
+                    onTap: onEdit,
+                    child: Container(
+                      width: 32.w,
+                      height: 32.w,
+                      margin: EdgeInsetsDirectional.only(end: 8.w),
+                      decoration: BoxDecoration(
+                        color: accentColor.withValues(alpha: .10),
+                        borderRadius: BorderRadius.circular(9.r),
+                      ),
+                      child: Icon(
+                        Icons.edit_outlined,
+                        size: 17.sp,
+                        color: accentColor,
+                      ),
+                    ),
+                  ),
+                ),
 
               // THE ONE DESTRUCTIVE CONTROL ON A NOTE, and it was icon-only with no name --
               // a screen-reader user was offered an unnamed button beside each of their own

@@ -5,7 +5,9 @@ import 'package:store_go_app/core/controller/marketing_controller/membership_tie
 import 'package:store_go_app/core/model/membership_tier_model.dart';
 import 'package:store_go_app/utils/colors.dart';
 import 'package:store_go_app/utils/text_style.dart';
+import 'package:store_go_app/view/screen/marketing_screen/segment_members_screen.dart';
 import 'package:store_go_app/view/widget/error_empty_state.dart';
+import 'package:store_go_app/view/widget/membership_segment_create_sheet.dart';
 import 'package:store_go_app/view/widget/membership_tier_sheet.dart';
 import '../../new_widgets/shimmer.dart';
 
@@ -93,6 +95,20 @@ class _MembershipTierScreenState extends State<MembershipTierScreen> {
             overflow: TextOverflow.ellipsis,
           ),
         ),
+        actions: <Widget>[
+          // `MKT-004` — CREATE. Always in the bar (not a FAB that an empty-state widget could hide),
+          // so a merchant with no segments can make their first one. Semantics label, not an icon
+          // alone, so a screen reader announces the action rather than "button".
+          IconButton(
+            key: const Key('segment-create-open'),
+            tooltip: 'membership_segment_create'.tr,
+            onPressed: _openCreate,
+            icon: Icon(
+              Icons.add,
+              color: isDark ? DarkThemeColor.cText : AppColor.cText,
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Obx(() {
@@ -244,6 +260,7 @@ class _MembershipTierScreenState extends State<MembershipTierScreen> {
                     )
                   else
                     _tierBadge(segment.tier, isDark),
+                  _deleteMenu(segment, isDark),
                 ],
               ),
               SizedBox(height: 6.h),
@@ -301,6 +318,116 @@ class _MembershipTierScreenState extends State<MembershipTierScreen> {
       child: Text(
         live ? 'tier_live'.tr : 'tier_switched_on_only'.tr,
         style: pSemiBold12.copyWith(color: tone),
+      ),
+    );
+  }
+
+  /// `MKT-004` — OPEN THE CREATE SHEET. The controller reloads the list on a saved create, so there
+  /// is nothing to patch here; a refusal keeps the sheet open with the merchant's input and the
+  /// server's sentence, so there is nothing to report here either.
+  Future<void> _openCreate() async {
+    await showMembershipSegmentCreateSheet(
+      context: context,
+      onCreate: (Map<String, dynamic> body) => controller.createSegment(body),
+      failureReason: () => controller.createError.value,
+    );
+  }
+
+  /// `MKT-004` — A PER-SEGMENT MENU whose one action is delete. A `PopupMenuButton` rather than a
+  /// bare icon so the destructive action is one step removed from the card's own tap (which opens the
+  /// tier), and so a screen reader reaches it as a labelled menu.
+  Widget _deleteMenu(MembershipSegment segment, bool isDark) {
+    return PopupMenuButton<String>(
+      key: Key('segment-menu-${segment.id}'),
+      tooltip: 'membership_segment_actions'.tr,
+      icon: Icon(
+        Icons.more_vert,
+        size: 20.r,
+        color: isDark ? DarkThemeColor.cSecondaryText : AppColor.cDarkGreyFont,
+      ),
+      onSelected: (String value) {
+        if (value == 'delete') {
+          _confirmDelete(segment);
+        } else if (value == 'members') {
+          Get.to(() => SegmentMembersScreen(
+                segmentId: segment.id,
+                segmentName: segment.name,
+              ));
+        }
+      },
+      itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+        // MANAGE MEMBERS, for a STATIC segment only — a dynamic one's membership is its rule, which
+        // the server refuses to hand-edit, so offering it here would be a dead end.
+        if (!segment.isDynamic)
+          PopupMenuItem<String>(
+            key: Key('segment-members-${segment.id}'),
+            value: 'members',
+            child: Text(
+              'segment_members_manage'.tr,
+              style: pRegular14.copyWith(
+                color: isDark ? DarkThemeColor.cText : AppColor.cText,
+              ),
+            ),
+          ),
+        PopupMenuItem<String>(
+          key: Key('segment-delete-${segment.id}'),
+          value: 'delete',
+          child: Text(
+            'membership_segment_delete'.tr,
+            style: pRegular14.copyWith(color: AppColor.cRed),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// `MKT-004` — DELETE, BEHIND A CONFIRM. A segment and its memberships are removed for good, so the
+  /// merchant is asked first, by name. On success the controller reloads the list and the row is
+  /// gone; a refusal (another store's id → *"Segment not found."*, or `Manage Customer` withheld) is
+  /// shown as the server's own sentence rather than vanishing a row that is still there.
+  Future<void> _confirmDelete(MembershipSegment segment) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: Text('membership_segment_delete'.tr),
+        content: Text(
+          'membership_segment_delete_confirm'
+              .trParams(<String, String>{'name': segment.name}),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text('membership_tier_cancel'.tr),
+          ),
+          TextButton(
+            key: const Key('segment-delete-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(
+              'membership_segment_delete_cta'.tr,
+              style: pSemiBold14.copyWith(color: AppColor.cRed),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    final bool ok = await controller.deleteSegment(segment.id);
+
+    if (!mounted || ok) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          controller.deleteError.value.isEmpty
+              ? 'membership_segment_delete_failed'.tr
+              : controller.deleteError.value,
+        ),
       ),
     );
   }

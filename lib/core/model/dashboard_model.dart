@@ -1,5 +1,6 @@
 // ignore_for_file: unnecessary_this
 
+import 'package:store_go_app/core/model/figure_note.dart';
 import 'package:store_go_app/core/model/product_model.dart';
 import 'package:store_go_app/core/model/static_model.dart';
 import 'package:store_go_app/network/result.dart';
@@ -49,6 +50,7 @@ class DashboardData {
     this.coupons,
     this.orderchart,
     this.visitorchart,
+    this.figureNotes = const <String, FigureNote>{},
   });
 
   DashboardData.fromJson(dynamic json) {
@@ -134,6 +136,14 @@ class DashboardData {
         );
       });
     }
+
+    // `P05-MKT-ANA`(f). A SIBLING KEY, read LAST and never folded into the figures above it --
+    // `products`, `sales` and `order` are declared `int?` and assigned straight out of `dynamic`
+    // with no type check, so a figure re-shaped into an object would be a TypeError here and a
+    // blank dashboard on a build that cannot be redeployed with the server. An ABSENT
+    // `figure_notes` yields `{}` and every tile renders exactly what it rendered before, which is
+    // what makes this safe against an older backend. See `FigureNote`'s docblock.
+    figureNotes = FigureNote.mapFromJson(json['figure_notes']);
   }
 
   User? user;
@@ -156,6 +166,18 @@ class DashboardData {
 
   // نفس Model الموجود في static_model.dart
   List<VisitorChartData>? visitorchart;
+
+  /// `figure_notes`, keyed by the figure's own payload key. **Never null** -- an absent key is an
+  /// empty map, so `noteFor()` answers `FigureNote.none` rather than forcing every call site to
+  /// null-check twice. See [noteFor].
+  Map<String, FigureNote> figureNotes = const <String, FigureNote>{};
+
+  /// The note for one figure, or [FigureNote.none] when the server sent none.
+  ///
+  /// Call sites render a note's fields when they are non-empty, so a server that describes nothing
+  /// and a server that describes a figure blankly both render the same thing: nothing. The one
+  /// distinction that survives is `authoritative`, which [FigureNote.none] answers `true` to.
+  FigureNote noteFor(String figure) => figureNotes[figure] ?? FigureNote.none;
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};
@@ -200,6 +222,13 @@ class DashboardData {
     if (visitorchart != null) {
       map['visitorchart'] =
           visitorchart!.map((v) => v.toJson()).toList();
+    }
+
+    if (figureNotes.isNotEmpty) {
+      map['figure_notes'] = figureNotes.map(
+        (String key, FigureNote note) =>
+            MapEntry<String, dynamic>(key, note.toJson()),
+      );
     }
 
     return map;

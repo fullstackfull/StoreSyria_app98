@@ -113,5 +113,118 @@ class WarehouseRepository {
     });
   }
 
+  /// `POST api/admin/warehouses` — CREATE a warehouse (a PLACE).
+  ///
+  /// THE PLACE, NOT THE STOCK. [allocate] and [transfer] move units; this adds
+  /// the building they move between. The server makes a store's FIRST warehouse
+  /// its default whether [isDefault] asks or not — a store with allocations and
+  /// no default would have nowhere for the derived remainder to live — so the
+  /// flag is PASSED THROUGH and the server decides, exactly as the web form does.
+  ///
+  /// `isActive` IS SENT EXPLICITLY on every call, because the server reads the
+  /// key's PRESENCE to decide service state and an unchecked box posts nothing;
+  /// sending the bool makes the intent unambiguous. `code` and `address` are sent
+  /// only when they carry text, so a blank field is `null` and not `''`.
+  Future<Result<Map<String, dynamic>>> createWarehouse({
+    required String name,
+    String? code,
+    String? address,
+    int priority = 0,
+    bool isActive = true,
+    bool isDefault = false,
+  }) {
+    final String endPoint =
+        '${API.warehousesUrl}${API.storeIdUrl}'
+        '${Prefs.getStoreID()}&lang=${_lang()}';
+
+    return NetworkHttps.postRequest(endPoint, _placeBody(
+      name: name,
+      code: code,
+      address: address,
+      priority: priority,
+      isActive: isActive,
+      isDefault: isDefault,
+    ));
+  }
+
+  /// `POST api/admin/warehouses/{warehouse}` — RENAME / re-flag a warehouse.
+  ///
+  /// A POST AND NOT A PUT, the `api/admin` write convention. The route id is the
+  /// sole authority on WHICH warehouse; nothing posts an id in the body. The
+  /// server never reassigns a row's store and never clears the last default
+  /// without a successor, so a merchant who wants a different default promotes
+  /// the OTHER warehouse — which is why [isDefault] is only ever sent as true.
+  Future<Result<Map<String, dynamic>>> updateWarehouse({
+    required int warehouseId,
+    required String name,
+    String? code,
+    String? address,
+    int priority = 0,
+    bool isActive = true,
+    bool isDefault = false,
+  }) {
+    final String endPoint =
+        '${API.warehousePlaceUrl.replaceFirst('{warehouse}', warehouseId.toString())}'
+        '${API.storeIdUrl}${Prefs.getStoreID()}&lang=${_lang()}';
+
+    return NetworkHttps.postRequest(endPoint, _placeBody(
+      name: name,
+      code: code,
+      address: address,
+      priority: priority,
+      isActive: isActive,
+      isDefault: isDefault,
+    ));
+  }
+
+  /// `DELETE api/admin/warehouses/{warehouse}` — REMOVE a warehouse.
+  ///
+  /// A real `DELETE`, which the admin group already uses, and the store id rides
+  /// on the query string because the delete carries no body. The server refuses
+  /// the default while another warehouse exists (its figure is the derived
+  /// remainder and would be homeless) and names that refusal in its own words.
+  Future<Result<Map<String, dynamic>>> deleteWarehouse({
+    required int warehouseId,
+  }) {
+    final String endPoint =
+        '${API.warehousePlaceUrl.replaceFirst('{warehouse}', warehouseId.toString())}'
+        '${API.storeIdUrl}${Prefs.getStoreID()}&lang=${_lang()}';
+
+    return NetworkHttps.deleteRequest(endPoint);
+  }
+
+  /// The body the two place writes share. `is_default` is sent only when true,
+  /// because the server offers no way to CLEAR it (it would orphan the
+  /// remainder); `is_active` is always sent, because its ABSENCE is how the
+  /// server deactivates a place and a client must say which it means.
+  Map<String, dynamic> _placeBody({
+    required String name,
+    required String? code,
+    required String? address,
+    required int priority,
+    required bool isActive,
+    required bool isDefault,
+  }) {
+    final Map<String, dynamic> body = <String, dynamic>{
+      'name': name,
+      'priority': priority,
+      'is_active': isActive,
+    };
+
+    if (code != null && code.trim().isNotEmpty) {
+      body['code'] = code.trim();
+    }
+
+    if (address != null && address.trim().isNotEmpty) {
+      body['address'] = address.trim();
+    }
+
+    if (isDefault) {
+      body['is_default'] = true;
+    }
+
+    return body;
+  }
+
   String _lang() => Get.locale?.languageCode ?? 'en';
 }
