@@ -340,9 +340,23 @@ void main() {
           .toList()
         ..sort();
 
+      // THREE AS OF 2026-12-20, AND THE THIRD IS ANA-003's custom-report controller — added the
+      // same way the stock-hold entry was, by PROVING the merchant is told rather than by widening
+      // the recogniser to admit a new file. `custom_report_controller.dart`'s four handlers all
+      // report through their RETURN VALUE (`CustomReportWriteResult` / `CustomReportResult`), the
+      // third mechanism `reportsToTheMerchant` deliberately does not model, so the scanner sees
+      // "logs, does not toast or write a field" and flags it. But the failure is NOT discarded:
+      // `load()` sets `errorMessage` (read path, `custom_report_screen.dart:73-76`), and `save()`,
+      // `runReport()` and `remove()` each hand back a displayable outcome the screen renders
+      // (`:555-557` form error, the result sheet, `:303-304` toast). Asserted, not argued, by
+      // `test/controllers/custom_report_failure_reporting_test.dart` (4 cases): each failure path
+      // returns a displayable result, never a silent success or a bare log line. The endpoints DO
+      // send `store_id` (so a 403 is possible), which is exactly why the merchant must be — and is —
+      // told. The recogniser stays strict, so a genuinely silent new handler still trips this list.
       expect(
         logOnly,
         const <String>[
+          'lib/core/controller/order_controller/custom_report_controller.dart',
           'lib/core/controller/stock_controller/stock_hold_controller.dart',
           'lib/core/services/fcm_token_service.dart',
         ],
