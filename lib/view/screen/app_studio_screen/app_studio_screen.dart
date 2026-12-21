@@ -27,10 +27,43 @@ class AppStudioScreen extends StatefulWidget {
 class _AppStudioScreenState extends State<AppStudioScreen> {
   final AppStudioController _controller = Get.put(AppStudioController());
   final TextEditingController _appName = TextEditingController();
+  final TextEditingController _shortDesc = TextEditingController();
+  final TextEditingController _primaryColor = TextEditingController();
+
+  /// The prefill is applied ONCE from the first created project that arrives, so a later reactive
+  /// repaint (e.g. after a save adopts the server envelope) never clobbers what the merchant is typing.
+  bool _prefilled = false;
+  Worker? _prefillWorker;
+
+  @override
+  void initState() {
+    super.initState();
+    // Prefill from the current value if it is already loaded, and from the first created project that
+    // arrives afterwards.
+    _prefill(_controller.project.value);
+    _prefillWorker = ever<AppStudioProject>(_controller.project, _prefill);
+  }
+
+  void _prefill(AppStudioProject project) {
+    if (_prefilled || !project.created) {
+      return;
+    }
+    final draft = project.draft;
+    if (draft == null) {
+      return;
+    }
+    _appName.text = draft.field('app_name');
+    _shortDesc.text = draft.field('short_description');
+    _primaryColor.text = draft.field('primary_color');
+    _prefilled = true;
+  }
 
   @override
   void dispose() {
+    _prefillWorker?.dispose();
     _appName.dispose();
+    _shortDesc.dispose();
+    _primaryColor.dispose();
     super.dispose();
   }
 
@@ -70,10 +103,17 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
       );
       return;
     }
-    final bool ok = await _controller.saveConfiguration(
-      <String, dynamic>{'app_name': name},
-      'app_studio_save_failed'.tr,
-    );
+    final Map<String, dynamic> form = <String, dynamic>{'app_name': name};
+    final String desc = _shortDesc.text.trim();
+    final String colour = _primaryColor.text.trim();
+    if (desc.isNotEmpty) {
+      form['short_description'] = desc;
+    }
+    if (colour.isNotEmpty) {
+      form['primary_color'] = colour;
+    }
+
+    final bool ok = await _controller.saveConfiguration(form, 'app_studio_save_failed'.tr);
     _flash(ok);
   }
 
@@ -174,6 +214,32 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
             decoration: InputDecoration(
               labelText: 'app_studio_app_name_label'.tr,
               hintText: 'app_studio_app_name_hint'.tr,
+              border: const OutlineInputBorder(),
+              focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: accent, width: 2)),
+            ),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            key: const Key('app-studio-short-description'),
+            controller: _shortDesc,
+            style: TextStyle(color: primaryText),
+            maxLength: 120,
+            decoration: InputDecoration(
+              labelText: 'app_studio_short_description_label'.tr,
+              hintText: 'app_studio_short_description_hint'.tr,
+              border: const OutlineInputBorder(),
+              focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: accent, width: 2)),
+            ),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            key: const Key('app-studio-primary-color'),
+            controller: _primaryColor,
+            style: TextStyle(color: primaryText),
+            decoration: InputDecoration(
+              labelText: 'app_studio_primary_color_label'.tr,
+              hintText: 'app_studio_primary_color_hint'.tr,
+              prefixIcon: Icon(Icons.palette_outlined, color: accent),
               border: const OutlineInputBorder(),
               focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: accent, width: 2)),
             ),

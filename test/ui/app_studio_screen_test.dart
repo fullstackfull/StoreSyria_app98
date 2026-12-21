@@ -37,6 +37,7 @@ void main() {
             'row_version': rowVersion,
             'has_configuration': configured,
             'updated_at': '2026-12-21T00:00:00+00:00',
+            'form': <String, Object?>{'app_name': 'My Store', 'primary_color': '#0A7CFF'},
           },
         },
       };
@@ -76,9 +77,14 @@ void main() {
     expect(find.byKey(const Key('app-studio-project')), findsOneWidget);
     expect(find.byKey(const Key('app-studio-status')), findsOneWidget);
     expect(find.byKey(const Key('app-studio-app-name')), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-short-description')), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-primary-color')), findsOneWidget);
     expect(find.byKey(const Key('app-studio-save-button')), findsOneWidget);
     expect(find.byKey(const Key('app-studio-export-note')), findsOneWidget);
     expect(find.byKey(const Key('app-studio-intro')), findsNothing);
+    // The editor prefilled from the saved form.
+    expect(find.text('My Store'), findsOneWidget);
+    expect(find.text('#0A7CFF'), findsOneWidget);
     expectNoRealNetwork('the app studio project');
   });
 

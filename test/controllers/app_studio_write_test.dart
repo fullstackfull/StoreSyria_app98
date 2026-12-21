@@ -39,6 +39,9 @@ void main() {
               'row_version': rowVersion,
               'has_configuration': configured,
               'updated_at': '2026-12-21T00:00:00+00:00',
+              'form': configured
+                  ? <String, Object?>{'app_name': 'Acme', 'primary_color': '#0a7'}
+                  : <String, Object?>{},
             }
           : null,
     };
@@ -102,6 +105,9 @@ void main() {
     expect(o.controller.project.value.hasConfiguration, isTrue);
     expect(o.controller.project.value.rowVersion, 3);
     expect(o.controller.project.value.storeKey, startsWith('st_'));
+    // The saved secret-free config round-trips so the editor can prefill.
+    expect(o.controller.project.value.draftForm['app_name'], 'Acme');
+    expect(o.controller.project.value.draft!.field('primary_color'), '#0a7');
   });
 
   test('creating the project sends no store id and adopts the active state', () async {
