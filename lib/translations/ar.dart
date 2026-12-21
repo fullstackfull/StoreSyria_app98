@@ -1585,6 +1585,28 @@ const Map<String, String> ar = {
   "recovery_queue_subtitle": "سلات ومدفوعات تستحق المتابعة",
   "backorder_policy_title": "سياسة الطلب المسبق",
   "backorder_policy_subtitle": "المنتجات التي تقبل الطلب فوق المخزون",
+
+  // AB-04 — منشئ تطبيقات المتجر (مساحة عمل التاجر)
+  "app_studio_title": "منشئ التطبيقات",
+  "app_studio_subtitle": "أنشئ تطبيق متجرك على الجوال واضبط إعداداته",
+  "app_studio_failed": "تعذّر تحميل منشئ التطبيقات",
+  "app_studio_save_failed": "تعذّر حفظ تغييرك",
+  "app_studio_name_required": "أدخل اسم التطبيق أولاً",
+  "app_studio_create_cta": "ابدأ إنشاء تطبيقي",
+  "app_studio_intro_title": "أنشئ تطبيقك الخاص بعلامتك التجارية",
+  "app_studio_intro_body":
+      "جهّز تطبيقاً للجوال لمتجرك — اسمه ومظهره وميزاته. ابدأ من هنا، ويمكنك تعديله في أي وقت قبل إنشائه.",
+  "app_studio_identity_title": "هوية التطبيق",
+  "app_studio_identity_subtitle": "الاسم الذي سيراه عملاؤك على شاشاتهم الرئيسية",
+  "app_studio_app_name_label": "اسم التطبيق",
+  "app_studio_app_name_hint": "مثال: متجري",
+  "app_studio_save_cta": "حفظ الإعدادات",
+  "app_studio_status_configured": "تم ضبط إعدادات تطبيقك",
+  "app_studio_status_started": "مشروع تطبيقك جاهز للإعداد",
+  "app_studio_key_label": "مفتاح التطبيق",
+  "app_studio_version_label": "إصدار المسودة",
+  "app_studio_export_coming_soon":
+      "إنشاء التطبيق وتنزيله غير متاح بعد. تم حفظ إعداداتك وستكون جاهزة عند تفعيل الميزة.",
   "backorder_policy_failed": "تعذّر تحميل سياسة الطلب المسبق",
   "backorder_policy_empty": "لا توجد منتجات تقبل الطلب المسبق",
   "backorder_policy_default_label": "المنتجات الجديدة تبدأ بـ",

@@ -726,6 +726,17 @@ class API {
   static String backorderPolicyDefaultUrl = '/backorder-policy/default';
   static String backorderPolicyPromiseUrl = '/backorder-policy/products/{product}/promise';
 
+  // `AB-04` (Phase 07 App Builder / منشئ تطبيقات المتجر) — the merchant's App Studio workspace doors.
+  // `GET app-studio` reads the store's one project and its working draft (or a not-created state);
+  // `POST app-studio/project` idempotently creates that one project; `POST app-studio/draft` saves the
+  // working configuration with an optimistic-lock `row_version`. The store is resolved SERVER-SIDE from
+  // the signed-in principal, so no store id is ever sent; a non-merchant token is refused HTTP 200
+  // `status:0` (never 401). The payload is secret-free (state, the opaque store_key, versions) and NO
+  // app source and NO export/download travels on these doors -- that surface is owner-gated and absent.
+  static String appStudioUrl = '/app-studio';
+  static String appStudioProjectUrl = '/app-studio/project';
+  static String appStudioDraftUrl = '/app-studio/draft';
+
   // `PRICE-002(b)` — the store's configured price lists, READ-ONLY. `GET api/admin/price-lists`
   // (`PriceListApiController::index`), the admin twin of the web `PriceListController::index`, onto
   // the same `PriceListDirectory::forStore()` reader: per-product base prices, each with its customer

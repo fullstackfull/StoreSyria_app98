@@ -1,0 +1,106 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:store_go_app/view/screen/app_studio_screen/app_studio_screen.dart';
+
+import '../support/golden_harness.dart';
+import '../support/screen_harness.dart';
+
+/// `AB-04` (Phase 07 App Builder) — THE APP STUDIO WORKSPACE AS THE MERCHANT MEETS IT.
+/// =================================================================================================
+///
+/// The screen reads `api/admin/app-studio` on mount and renders one of three things: a pre-creation
+/// intro with a create button; a created project with a configuration editor; or, on a refusal, the
+/// server's own sentence as an error (never a false "no project"). The owner-gated export surface is
+/// acknowledged in words on every created/not-created state, so a merchant is not left hunting a
+/// missing build button. Driven through the real controller against a stubbed server, both directions.
+void main() {
+  setUpAll(initScreenHarness);
+  tearDownAll(disposeScreenHarness);
+  tearDown(resetScreenHarness);
+
+  Map<String, Object?> notCreated() => <String, Object?>{
+        'status': 1,
+        'message': 'app_studio_project',
+        'data': <String, Object?>{'state': 'not_created'},
+      };
+
+  Map<String, Object?> created({bool configured = true, int rowVersion = 2}) => <String, Object?>{
+        'status': 1,
+        'message': 'app_studio_project',
+        'data': <String, Object?>{
+          'state': 'active',
+          'store_key': 'st_0123456789abcdefghijklmno',
+          'template_pin': null,
+          'draft': <String, Object?>{
+            'form_schema_version': 1,
+            'row_version': rowVersion,
+            'has_configuration': configured,
+            'updated_at': '2026-12-21T00:00:00+00:00',
+          },
+        },
+      };
+
+  Map<String, Object?> refusal() => <String, Object?>{
+        'status': 0,
+        'message': 'This app builder is for store accounts.',
+        'data': <String, Object?>{'outcome': 'not_authorised'},
+      };
+
+  Future<ApiStub> pump(
+    WidgetTester tester,
+    Object answer, {
+    int status = 200,
+    GoldenCombination combination = const GoldenCombination('light-ltr', dark: false, direction: TextDirection.ltr),
+  }) async {
+    final ApiStub api = ApiStub()..on('app-studio', answer, status: status, method: 'GET');
+    await pumpScreen(tester, const AppStudioScreen(), api: api, combination: combination);
+    return api;
+  }
+
+  testWidgets('a store with no project sees the intro, the create button and the export note', (tester) async {
+    final ApiStub api = await pump(tester, notCreated());
+
+    expect(api.sawRequestFor('app-studio'), isTrue);
+    expect(api.sawRequestFor('store_id='), isFalse, reason: 'the store is resolved server-side');
+    expect(find.byKey(const Key('app-studio-intro')), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-create-button')), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-export-note')), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-project')), findsNothing);
+    expectNoRealNetwork('the app studio intro');
+  });
+
+  testWidgets('a created project shows its status, the editor and the export note', (tester) async {
+    await pump(tester, created());
+
+    expect(find.byKey(const Key('app-studio-project')), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-status')), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-app-name')), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-save-button')), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-export-note')), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-intro')), findsNothing);
+    expectNoRealNetwork('the app studio project');
+  });
+
+  testWidgets('a refusal renders the error, not a false empty project', (tester) async {
+    await pump(tester, refusal());
+
+    // The server's own sentence is shown; no intro or project card is rendered on a refusal.
+    expect(find.text('This app builder is for store accounts.'), findsAtLeastNWidgets(1));
+    expect(find.byKey(const Key('app-studio-intro')), findsNothing);
+    expect(find.byKey(const Key('app-studio-project')), findsNothing);
+    expectNoRealNetwork('the app studio refusal');
+  });
+
+  testWidgets('it renders right-to-left in Arabic', (tester) async {
+    await pump(
+      tester,
+      created(),
+      combination: const GoldenCombination('light-rtl', dark: false, direction: TextDirection.rtl),
+    );
+
+    expect(find.byKey(const Key('app-studio-project')), findsOneWidget);
+    expect(Directionality.of(tester.element(find.byKey(const Key('app-studio-title')))), TextDirection.rtl);
+    expectNoRealNetwork('the arabic app studio');
+  });
+}

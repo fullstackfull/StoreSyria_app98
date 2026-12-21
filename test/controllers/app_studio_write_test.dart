@@ -1,0 +1,171 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:store_go_app/core/controller/app_studio_controller/app_studio_controller.dart';
+
+import '../support/screen_harness.dart';
+
+/// `AB-04` (Phase 07 App Builder) — THE APP STUDIO WORKSPACE CLIENT, DRIVEN THROUGH THE REAL REPOSITORY.
+/// =================================================================================================
+///
+/// The read and the two writes share the `app-studio` stem and differ by verb (`GET app-studio`,
+/// `POST app-studio/project`, `POST app-studio/draft`), so the stub rules are keyed by method+path —
+/// the trap `return_policy_write_test`/`backorder_policy_write_test` record. The properties that matter
+/// and are invisible to a fake repository: the draft save sends `{form, row_version}` and NO store id;
+/// a stale `row_version` is refused with `outcome: conflict` rather than overwriting; the client adopts
+/// the envelope the write door reads back; and `lang` is always asked for (the admin API never runs
+/// SetLocate).
+void main() {
+  setUpAll(initScreenHarness);
+  tearDownAll(disposeScreenHarness);
+  tearDown(resetScreenHarness);
+
+  Map<String, Object?> created({
+    String state = 'active',
+    String storeKey = 'st_0123456789abcdefghijklmno',
+    bool configured = false,
+    int rowVersion = 1,
+    bool hasDraft = true,
+    String? outcome,
+    String? message,
+  }) {
+    final data = <String, Object?>{
+      'state': state,
+      'store_key': storeKey,
+      'template_pin': null,
+      'draft': hasDraft
+          ? <String, Object?>{
+              'form_schema_version': 1,
+              'row_version': rowVersion,
+              'has_configuration': configured,
+              'updated_at': '2026-12-21T00:00:00+00:00',
+            }
+          : null,
+    };
+    if (outcome != null) data['outcome'] = outcome;
+
+    return <String, Object?>{'status': 1, 'message': message ?? 'app_studio_project', 'data': data};
+  }
+
+  Map<String, Object?> notCreated() => <String, Object?>{
+        'status': 1,
+        'message': 'app_studio_project',
+        'data': <String, Object?>{'state': 'not_created'},
+      };
+
+  Map<String, Object?> refusal(String outcome, String message) => <String, Object?>{
+        'status': 0,
+        'message': message,
+        'data': <String, Object?>{'outcome': outcome},
+      };
+
+  ({AppStudioController controller, ApiStub api, List<({String path, String body})> writes}) open({
+    Object? readBody,
+    Object? draftBody,
+    Object? projectBody,
+  }) {
+    final ApiStub api = ApiStub();
+    final List<({String path, String body})> writes = <({String path, String body})>[];
+
+    api
+        .on('app-studio/draft', draftBody ?? created(configured: true, rowVersion: 2, outcome: 'saved'),
+            method: 'POST')
+        .on('app-studio/project', projectBody ?? created(), method: 'POST')
+        .on('app-studio', readBody ?? notCreated(), method: 'GET');
+
+    api.onRequest = (path, body) {
+      if (path.contains('app-studio') && body.isNotEmpty && body != '{}') {
+        writes.add((path: path, body: body));
+      }
+    };
+
+    return (controller: AppStudioController(), api: api, writes: writes);
+  }
+
+  test('a not-created payload reads as no project', () async {
+    final o = open();
+
+    await runWithApi(o.api, () async => o.controller.load());
+
+    expect(o.controller.project.value.created, isFalse);
+    expect(o.controller.errorMessage.value, isEmpty);
+    expect(o.api.calls.any((c) => c.contains('lang=')), isTrue,
+        reason: 'the admin API never runs SetLocate, so the locale has to be asked for');
+  });
+
+  test('a created, configured payload reads back its state and draft version', () async {
+    final o = open(readBody: created(configured: true, rowVersion: 3));
+
+    await runWithApi(o.api, () async => o.controller.load());
+
+    expect(o.controller.project.value.created, isTrue);
+    expect(o.controller.project.value.hasConfiguration, isTrue);
+    expect(o.controller.project.value.rowVersion, 3);
+    expect(o.controller.project.value.storeKey, startsWith('st_'));
+  });
+
+  test('creating the project sends no store id and adopts the active state', () async {
+    final o = open(projectBody: created(state: 'active'));
+
+    final bool ok = await runWithApi(o.api, () async {
+      await o.controller.load();
+      return o.controller.createProject('save failed');
+    });
+
+    expect(ok, isTrue);
+    expect(o.controller.project.value.created, isTrue);
+    expect(o.api.calls.any((c) => c.contains('store_id=')), isFalse);
+  });
+
+  test('saving the draft posts the form and the row version, and no store id', () async {
+    // Start from a created project at row_version 1, so the save carries version 1.
+    final o = open(
+      readBody: created(configured: false, rowVersion: 1),
+      draftBody: created(configured: true, rowVersion: 2, outcome: 'saved'),
+    );
+
+    final bool ok = await runWithApi(o.api, () async {
+      await o.controller.load();
+      return o.controller.saveConfiguration(<String, dynamic>{'app_name': 'My Store'}, 'save failed');
+    });
+
+    expect(ok, isTrue);
+
+    final write = o.writes.firstWhere((w) => w.path.contains('app-studio/draft'));
+    final Map<String, dynamic> sent = jsonDecode(write.body) as Map<String, dynamic>;
+
+    expect((sent['form'] as Map)['app_name'], 'My Store');
+    expect(sent['row_version'], 1, reason: 'the save carries the version the read returned');
+    expect(sent.containsKey('store_id'), isFalse);
+    // The controller adopts the envelope the write read back (row_version 2, configured).
+    expect(o.controller.project.value.rowVersion, 2);
+    expect(o.controller.project.value.hasConfiguration, isTrue);
+    expect(o.controller.writeSuccess.value, isTrue);
+  });
+
+  test('a stale row version is refused with a conflict, not an overwrite', () async {
+    final o = open(
+      readBody: created(configured: true, rowVersion: 1),
+      draftBody: refusal('conflict', 'The draft changed since you loaded it; reload and try again.'),
+    );
+
+    final bool ok = await runWithApi(o.api, () async {
+      await o.controller.load();
+      return o.controller.saveConfiguration(<String, dynamic>{'app_name': 'Hijack'}, 'save failed');
+    });
+
+    expect(ok, isFalse);
+    expect(o.controller.writeSuccess.value, isFalse);
+    expect(o.controller.writeMessage.value, contains('reload'));
+  });
+
+  test('a not_authorised read is an error, not an empty project', () async {
+    final o = open(readBody: refusal('not_authorised', 'This app builder is for store accounts.'));
+
+    await runWithApi(o.api, () async => o.controller.load());
+
+    expect(o.controller.errorMessage.value, isNotEmpty);
+    expect(o.controller.project.value.created, isFalse);
+    expect(o.controller.project.value.readable, isFalse);
+  });
+}

@@ -1,0 +1,368 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../../core/controller/app_studio_controller/app_studio_controller.dart';
+import '../../../core/model/app_studio_model.dart';
+import '../../../utils/store_syria_brand.dart';
+import '../../widget/error_empty_state.dart';
+
+/// `AB-04` (Phase 07 App Builder / منشئ تطبيقات المتجر) — THE MERCHANT APP STUDIO WORKSPACE.
+/// =================================================================================================
+///
+/// Where a merchant sets up their own branded customer app: it reads `api/admin/app-studio`, creates
+/// the store's one project, and saves the working configuration (optimistic-locked). The server's
+/// `AppStudioProjectService` is the authority; this screen gathers input and DISPLAYS. There is NO
+/// MONEY here, and — deliberately — NO EXPORT OR DOWNLOAD: generating and handing over the app source is
+/// owner-gated (source redistribution, disabled pending rights), so this surface only configures and
+/// says so. The store is resolved server-side from the signed-in principal, so no store id is sent.
+///
+/// RTL/LTR is the app's `Directionality`; light/dark read from `Theme.of(context).brightness`.
+class AppStudioScreen extends StatefulWidget {
+  const AppStudioScreen({super.key});
+
+  @override
+  State<AppStudioScreen> createState() => _AppStudioScreenState();
+}
+
+class _AppStudioScreenState extends State<AppStudioScreen> {
+  final AppStudioController _controller = Get.put(AppStudioController());
+  final TextEditingController _appName = TextEditingController();
+
+  @override
+  void dispose() {
+    _appName.dispose();
+    super.dispose();
+  }
+
+  void _flash(bool ok) {
+    if (!mounted) {
+      return;
+    }
+    final String text = _controller.writeMessage.value;
+    if (text.isEmpty) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        key: Key(ok ? 'app-studio-saved' : 'app-studio-save-failed'),
+        content: Text(text),
+        backgroundColor: ok ? const Color(0xFF1B7F4B) : const Color(0xFFB00020),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _create() async {
+    final bool ok = await _controller.createProject('app_studio_save_failed'.tr);
+    _flash(ok);
+  }
+
+  Future<void> _save() async {
+    final String name = _appName.text.trim();
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const Key('app-studio-name-required'),
+          content: Text('app_studio_name_required'.tr),
+          backgroundColor: const Color(0xFFB00020),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    final bool ok = await _controller.saveConfiguration(
+      <String, dynamic>{'app_name': name},
+      'app_studio_save_failed'.tr,
+    );
+    _flash(ok);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color scaffold = isDark ? const Color(0xFF0F1A2E) : const Color(0xFFF5F7FA);
+    final Color primaryText = isDark ? Colors.white : const Color(0xFF0F1A2E);
+    final Color accent = isDark ? StoreSyriaBrand.cyanOnDark : StoreSyriaBrand.blue;
+
+    return Scaffold(
+      backgroundColor: scaffold,
+      appBar: AppBar(
+        backgroundColor: isDark ? const Color(0xFF18263F) : Colors.white,
+        foregroundColor: primaryText,
+        elevation: 0,
+        title: Semantics(
+          header: true,
+          child: Text('app_studio_title'.tr, key: const Key('app-studio-title')),
+        ),
+      ),
+      body: Obx(() {
+        if (_controller.isLoading.value && !_controller.hasProject && _controller.errorMessage.value.isEmpty) {
+          return Center(
+            key: const Key('app-studio-loading'),
+            child: CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(accent),
+            ),
+          );
+        }
+
+        if (_controller.errorMessage.value.isNotEmpty && !_controller.hasProject) {
+          return ErrorState(
+            message: _controller.errorMessage.value,
+            onRetry: _controller.load,
+          );
+        }
+
+        final AppStudioProject project = _controller.project.value;
+
+        return RefreshIndicator(
+          onRefresh: _controller.load,
+          color: accent,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (!project.created)
+                _IntroCard(isDark: isDark, accent: accent, primaryText: primaryText)
+              else
+                _ProjectCard(isDark: isDark, accent: accent, primaryText: primaryText, project: project),
+              const SizedBox(height: 16),
+              if (!project.created)
+                _primaryButton(
+                  key: const Key('app-studio-create-button'),
+                  label: 'app_studio_create_cta'.tr,
+                  accent: accent,
+                  busy: _controller.isSaving.value,
+                  onPressed: _create,
+                )
+              else
+                _configEditor(isDark: isDark, accent: accent, primaryText: primaryText),
+              const SizedBox(height: 20),
+              _ExportGatedNote(isDark: isDark, primaryText: primaryText),
+            ],
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _configEditor({required bool isDark, required Color accent, required Color primaryText}) {
+    final Color card = isDark ? const Color(0xFF18263F) : Colors.white;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: accent.withValues(alpha: 0.18)),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'app_studio_identity_title'.tr,
+            style: TextStyle(color: primaryText, fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'app_studio_identity_subtitle'.tr,
+            style: TextStyle(color: primaryText.withValues(alpha: 0.7), fontSize: 13),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            key: const Key('app-studio-app-name'),
+            controller: _appName,
+            style: TextStyle(color: primaryText),
+            decoration: InputDecoration(
+              labelText: 'app_studio_app_name_label'.tr,
+              hintText: 'app_studio_app_name_hint'.tr,
+              border: const OutlineInputBorder(),
+              focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: accent, width: 2)),
+            ),
+          ),
+          const SizedBox(height: 16),
+          _primaryButton(
+            key: const Key('app-studio-save-button'),
+            label: 'app_studio_save_cta'.tr,
+            accent: accent,
+            busy: _controller.isSaving.value,
+            onPressed: _save,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _primaryButton({
+    required Key key,
+    required String label,
+    required Color accent,
+    required bool busy,
+    required VoidCallback onPressed,
+  }) {
+    return SizedBox(
+      width: double.infinity,
+      height: 50,
+      child: ElevatedButton(
+        key: key,
+        onPressed: busy ? null : onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: accent,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        child: busy
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(Colors.white)),
+              )
+            : Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+      ),
+    );
+  }
+}
+
+/// The pre-creation hero: what the App Builder is, and an invitation to start.
+class _IntroCard extends StatelessWidget {
+  const _IntroCard({required this.isDark, required this.accent, required this.primaryText});
+
+  final bool isDark;
+  final Color accent;
+  final Color primaryText;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color card = isDark ? const Color(0xFF18263F) : Colors.white;
+
+    return Container(
+      key: const Key('app-studio-intro'),
+      decoration: BoxDecoration(
+        color: card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: accent.withValues(alpha: 0.18)),
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.phone_iphone, color: accent, size: 40),
+          const SizedBox(height: 12),
+          Text(
+            'app_studio_intro_title'.tr,
+            style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'app_studio_intro_body'.tr,
+            style: TextStyle(color: primaryText.withValues(alpha: 0.75), fontSize: 14, height: 1.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The post-creation summary: the opaque app key, the configuration status and the draft version.
+class _ProjectCard extends StatelessWidget {
+  const _ProjectCard({
+    required this.isDark,
+    required this.accent,
+    required this.primaryText,
+    required this.project,
+  });
+
+  final bool isDark;
+  final Color accent;
+  final Color primaryText;
+  final AppStudioProject project;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color card = isDark ? const Color(0xFF18263F) : Colors.white;
+    final bool configured = project.hasConfiguration;
+
+    return Container(
+      key: const Key('app-studio-project'),
+      decoration: BoxDecoration(
+        color: card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: accent.withValues(alpha: 0.18)),
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(configured ? Icons.check_circle : Icons.tune, color: accent, size: 26),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  configured ? 'app_studio_status_configured'.tr : 'app_studio_status_started'.tr,
+                  key: const Key('app-studio-status'),
+                  style: TextStyle(color: primaryText, fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _row('app_studio_key_label'.tr, project.storeKey, primaryText),
+          if (project.draft != null) ...[
+            const SizedBox(height: 6),
+            _row('app_studio_version_label'.tr, project.draft!.rowVersion.toString(), primaryText),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _row(String label, String value, Color primaryText) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('$label  ', style: TextStyle(color: primaryText.withValues(alpha: 0.6), fontSize: 13)),
+        Expanded(
+          child: Text(
+            value.isEmpty ? '—' : value,
+            style: TextStyle(color: primaryText, fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A plain, honest note that building and downloading the app is not yet available — the one place the
+/// owner-gated export surface is acknowledged, so a merchant is not left looking for a missing button.
+class _ExportGatedNote extends StatelessWidget {
+  const _ExportGatedNote({required this.isDark, required this.primaryText});
+
+  final bool isDark;
+  final Color primaryText;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color card = isDark ? const Color(0xFF14202F) : const Color(0xFFEEF2F7);
+
+    return Container(
+      key: const Key('app-studio-export-note'),
+      decoration: BoxDecoration(
+        color: card,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.schedule, color: primaryText.withValues(alpha: 0.6), size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'app_studio_export_coming_soon'.tr,
+              style: TextStyle(color: primaryText.withValues(alpha: 0.75), fontSize: 13, height: 1.4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

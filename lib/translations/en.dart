@@ -1707,6 +1707,28 @@ const Map<String, String> en = {
   "recovery_queue_subtitle": "Baskets and payments worth recovering",
   "backorder_policy_title": "Backorder policy",
   "backorder_policy_subtitle": "Products that accept orders beyond stock",
+
+  // AB-04 — App Studio (merchant App Builder workspace)
+  "app_studio_title": "App Builder",
+  "app_studio_subtitle": "Create and configure your store's mobile app",
+  "app_studio_failed": "The app builder could not be loaded",
+  "app_studio_save_failed": "Your change could not be saved",
+  "app_studio_name_required": "Enter an app name first",
+  "app_studio_create_cta": "Start building my app",
+  "app_studio_intro_title": "Build your own branded app",
+  "app_studio_intro_body":
+      "Set up a mobile app for your store — its name, look and features. Start here; you can refine it any time before it is built.",
+  "app_studio_identity_title": "App identity",
+  "app_studio_identity_subtitle": "The name your customers will see on their home screen",
+  "app_studio_app_name_label": "App name",
+  "app_studio_app_name_hint": "e.g. My Store",
+  "app_studio_save_cta": "Save configuration",
+  "app_studio_status_configured": "Your app is configured",
+  "app_studio_status_started": "Your app project is ready to configure",
+  "app_studio_key_label": "App key",
+  "app_studio_version_label": "Draft version",
+  "app_studio_export_coming_soon":
+      "Building and downloading your app is not available yet. Your configuration is saved and will be ready when the feature is enabled.",
   "backorder_policy_failed": "The backorder policy could not be loaded",
   "backorder_policy_empty": "No products accept backorders",
   "backorder_policy_default_label": "New products default to",

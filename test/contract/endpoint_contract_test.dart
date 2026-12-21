@@ -158,6 +158,9 @@ void main() {
     'backorderPolicyUrl': '/backorder-policy',
     'backorderPolicyDefaultUrl': '/backorder-policy/default',
     'backorderPolicyPromiseUrl': '/backorder-policy/products/{product}/promise',
+    'appStudioUrl': '/app-studio',
+    'appStudioProjectUrl': '/app-studio/project',
+    'appStudioDraftUrl': '/app-studio/draft',
     'priceListsUrl': '/price-lists',
     'priceListRowUrl': '/price-lists/{priceList}',
     'storeMarketsUrl': '/store-markets',
@@ -347,6 +350,9 @@ void main() {
     'backorderPolicyUrl': API.backorderPolicyUrl,
     'backorderPolicyDefaultUrl': API.backorderPolicyDefaultUrl,
     'backorderPolicyPromiseUrl': API.backorderPolicyPromiseUrl,
+    'appStudioUrl': API.appStudioUrl,
+    'appStudioProjectUrl': API.appStudioProjectUrl,
+    'appStudioDraftUrl': API.appStudioDraftUrl,
     'priceListsUrl': API.priceListsUrl,
     'priceListRowUrl': API.priceListRowUrl,
     'storeMarketsUrl': API.storeMarketsUrl,
@@ -1649,9 +1655,9 @@ void main() {
       // READ ONLY. Repo A declared the server route in the SAME change (server-api-routes.json
       // 271 -> 272). `expectedFragments` does NOT move (store from the principal, `lang` existing).
       // NO PII — role and permission names only.
-      expect(expectedEndpoints.length, 150);
+      expect(expectedEndpoints.length, 153);
       expect(expectedFragments.length, 21);
-      expect((published['endpoints'] as Map).length, 150);
+      expect((published['endpoints'] as Map).length, 153);
       expect((published['fragments'] as Map).length, 21);
     });
   });
