@@ -85,6 +85,18 @@ class AppStudioRepository {
     );
   }
 
+  /// A SIMULATED validation preview of the saved draft — `GET api/admin/app-studio/validate`
+  /// (`AppStudioApiController::validateDraft`). The server runs a platform-side preview check (NO
+  /// generator, persists nothing) over the saved draft + its uploaded asset kinds and answers
+  /// `{simulated: true, ok, issues}`, each issue carrying only `code`/`field`/`severity`. A `pass`
+  /// here does NOT promise the authoritative build will accept the configuration — it is a heads-up
+  /// for the merchant before an export is ever requested.
+  Future<Result<Map<String, dynamic>>> validate() {
+    final String endPoint = '${API.appStudioValidateUrl}${API.langUrl}${_lang()}';
+
+    return NetworkHttps.getRequest(endPoint);
+  }
+
   /// The language this app is rendering in, as a bare two-letter code; the server validates it and
   /// falls back on its own for an unknown one. `en` only because `Get.locale` is null before
   /// translations install.

@@ -348,7 +348,7 @@ void main() {
   /// `sourceWithoutComments` keeps string CONTENTS, so a literal `'['` or `')'` would unbalance
   /// it. `codeOnly` blanks comments and string literals both and preserves line numbers.
   group("the shape's population", () {
-    /// A `Column` whose `children:` is NOT a literal list cannot be read this way. FIVE exist in
+    /// A `Column` whose `children:` is NOT a literal list cannot be read this way. SIX exist in
     /// `lib/view/`, and each was read once: two are `List.generate` over a rate or currency list
     /// inside a decorated card (`exchange_currency_widget`, `lang_widget`), and two are a
     /// `children: children` list built in a loop -- `my_plan_widget`'s inside a `Container`, and
@@ -364,6 +364,16 @@ void main() {
     /// `RadioGroup` sits inside an `AlertDialog` `content:` whose height the keyboard does not
     /// squeeze. So it is the harmless half of this shape, declared rather than driven.
     ///
+    /// **6 SINCE 2026-12-21**: `app_studio_screen.dart` (`AB-04 v4`) arrived in the scan -- its
+    /// simulated-validation result builds `children: [Text(summary), SizedBox, ...v.issues.map(...)]`,
+    /// a literal list carrying a `.map()` SPREAD over the preview's `issues`, which the reader cannot
+    /// parse past. Read once and it CANNOT hold a flexible child: every spread element is a
+    /// `_issueRow` (a `Padding` wrapping a `Row`), the two fixed elements are a `Text` and a
+    /// `SizedBox`, there is no `Expanded`/`Flexible` anywhere in the `Column`, and the whole thing
+    /// sits inside a `Container` card inside the screen's `ListView` -- never a `Scaffold` body with a
+    /// fixed header above an `Expanded` list, so the keyboard cannot squeeze it. The harmless half of
+    /// this shape, declared rather than driven.
+    ///
     /// They are a DECLARED SET rather than ignored, because a loop that one day appends an
     /// `Expanded` is this shape and is invisible to the scan below. The eight other non-literal
     /// `children:` lists in `lib/view/` are on a `Row`, an `IndexedStack` or a `Wrap` and so are
@@ -375,6 +385,7 @@ void main() {
       'lib/view/new_widgets/my_plan_widget.dart',
       'lib/view/screen/announcement_screen/announcement_screen.dart',
       'lib/view/screen/product_screen/backorder_policy_screen.dart',
+      'lib/view/screen/app_studio_screen/app_studio_screen.dart',
     };
 
     /// The balanced `( ... )` beginning at [open].
@@ -485,7 +496,7 @@ void main() {
               'The scan has stopped reading the app');
       expect(literalLists, greaterThanOrEqualTo(columns - 10),
           reason: 'the children-list reader returned null for ${columns - literalLists} of '
-              '$columns columns, where the measured number is 4. It has stopped parsing the '
+              '$columns columns, where the measured number is 5. It has stopped parsing the '
               'literal lists and the population below is undercounted');
     });
 

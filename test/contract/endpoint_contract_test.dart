@@ -162,6 +162,7 @@ void main() {
     'appStudioProjectUrl': '/app-studio/project',
     'appStudioDraftUrl': '/app-studio/draft',
     'appStudioAssetsUrl': '/app-studio/assets',
+    'appStudioValidateUrl': '/app-studio/validate',
     'priceListsUrl': '/price-lists',
     'priceListRowUrl': '/price-lists/{priceList}',
     'storeMarketsUrl': '/store-markets',
@@ -355,6 +356,7 @@ void main() {
     'appStudioProjectUrl': API.appStudioProjectUrl,
     'appStudioDraftUrl': API.appStudioDraftUrl,
     'appStudioAssetsUrl': API.appStudioAssetsUrl,
+    'appStudioValidateUrl': API.appStudioValidateUrl,
     'priceListsUrl': API.priceListsUrl,
     'priceListRowUrl': API.priceListRowUrl,
     'storeMarketsUrl': API.storeMarketsUrl,
@@ -1657,9 +1659,17 @@ void main() {
       // READ ONLY. Repo A declared the server route in the SAME change (server-api-routes.json
       // 271 -> 272). `expectedFragments` does NOT move (store from the principal, `lang` existing).
       // NO PII — role and permission names only.
-      expect(expectedEndpoints.length, 154);
+      //
+      // 154 -> 155 endpoints on 2026-12-21 [AB-04 v4 App Builder simulated validation preview]:
+      //   appStudioValidateUrl   /app-studio/validate   GET
+      //
+      // A platform-side SIMULATED validation preview of the saved draft (no generator, persists
+      // nothing); answers {simulated:true, ok, issues} with issue code/field/severity only. NO source,
+      // NO export/download, NO money, NO PII. `expectedFragments` does NOT move (store from the
+      // principal, `lang` existing).
+      expect(expectedEndpoints.length, 155);
       expect(expectedFragments.length, 21);
-      expect((published['endpoints'] as Map).length, 154);
+      expect((published['endpoints'] as Map).length, 155);
       expect((published['fragments'] as Map).length, 21);
     });
   });

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 
+import 'package:store_go_app/core/controller/app_studio_controller/app_studio_controller.dart';
 import 'package:store_go_app/view/screen/app_studio_screen/app_studio_screen.dart';
 
 import '../support/golden_harness.dart';
@@ -90,7 +92,60 @@ void main() {
     expect(find.byKey(const Key('app-studio-upload-image')), findsOneWidget);
     expect(find.byKey(const Key('app-studio-upload-firebase')), findsOneWidget);
     expect(find.byKey(const Key('app-studio-assets-empty')), findsOneWidget);
+    // (the validation-preview card sits below the fold on a created project; the tap test scrolls to it)
     expectNoRealNetwork('the app studio project');
+  });
+
+  testWidgets('the preview panel renders the simulated blocking issues once run', (tester) async {
+    // The preview is RUN IN-ZONE via `register`, not by a widget tap: a tap handler fires its request
+    // in the original zone, which escapes the stub and hits HttpOverrides (a false 400). So the GET is
+    // driven before the pump, inside the client zone, and the screen then renders from the populated
+    // controller. The narrower `app-studio/validate` rule is registered BEFORE the broad `app-studio`
+    // read so it is not shadowed (the stub matches in insertion order).
+    final ApiStub api = ApiStub()
+      ..on(
+          'app-studio/validate',
+          <String, Object?>{
+            'status': 1,
+            'message': 'app_studio_validation',
+            'data': <String, Object?>{
+              'simulated': true,
+              'ok': false,
+              'issues': <Object?>[
+                <String, Object?>{'code': 'app_name_required', 'field': 'app_name', 'severity': 'error'},
+              ],
+            },
+          },
+          method: 'GET')
+      ..on('app-studio', created(), method: 'GET');
+
+    await pumpScreen(
+      tester,
+      const AppStudioScreen(),
+      api: api,
+      register: () {
+        final c = Get.put(AppStudioController());
+        // Fire-and-forget inside the client zone; it resolves against the stub during the pump frames.
+        c.validateDraft('preview failed');
+      },
+    );
+    await tester.pumpAndSettle();
+
+    // The preview ran and the controller holds the simulated, not-ok result with the one blocking issue.
+    final controller = Get.find<AppStudioController>();
+    expect(controller.validation.value.simulated, isTrue);
+    expect(controller.validation.value.ok, isFalse);
+    expect(controller.validation.value.issues.single.code, 'app_name_required');
+
+    // And the panel renders the localised sentence; scroll it into view (the card sits below the fold).
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('app-studio-preview-issues')),
+      200.0,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('app_studio_issue_app_name_required'.tr), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-preview-pass')), findsNothing);
+    expectNoRealNetwork('the app studio preview');
   });
 
   testWidgets('a refusal renders the error, not a false empty project', (tester) async {

@@ -171,7 +171,14 @@ void main() {
         // KPI tiles by `tile.labelKey.tr`. Human-confirmed: labelKey only ever takes one of
         // `merchant_analytics_{orders,visits,conversion,customers,retention}`, and all five are in
         // both en.dart and ar.dart (added in the same change).
-        15,
+        //
+        // 15 -> 16 on 2026-12-21: `AB-04 v4`'s `app_studio_screen.dart` renders a preview issue by
+        // `'app_studio_issue_${issue.code}'.tr` (via a `key` local). Human-confirmed: `issue.code`
+        // only ever takes one of `app_name_required`, `primary_color_invalid`, `short_description_long`,
+        // `no_app_icon`, `firebase_one_platform`, `not_created` — all six `app_studio_issue_*` keys are
+        // in both en.dart and ar.dart (added in the same change). AND the call site falls back to the
+        // raw code when the key is absent, so an unanticipated code renders text rather than blank.
+        16,
         reason: 'The number of `.tr` calls on a non-literal changed. These cannot be checked by '
             'reading the source, so each new one needs a human to confirm every value it can '
             'take is in both maps.\n${result.dynamicSites.join('\n')}',

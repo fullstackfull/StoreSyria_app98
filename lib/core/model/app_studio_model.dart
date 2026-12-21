@@ -184,6 +184,74 @@ class AppStudioAsset {
   }
 }
 
+/// `AB-04` v4 — ONE SIMULATED PREVIEW ISSUE, as the `validate` door reports it. Secret-free by
+/// construction: the server returns only `code`, `field` and `severity`, never a form value or asset
+/// content, so this model carries only those. [severity] is `error` (blocks a usable config) |
+/// `warning` (allowed but worth fixing) | `info` (a heads-up).
+class AppStudioValidationIssue {
+  final String code;
+  final String field;
+  final String severity;
+
+  const AppStudioValidationIssue({
+    required this.code,
+    required this.field,
+    required this.severity,
+  });
+
+  factory AppStudioValidationIssue.fromJson(Map<String, dynamic> json) => AppStudioValidationIssue(
+        code: json['code']?.toString() ?? '',
+        field: json['field']?.toString() ?? '',
+        severity: json['severity']?.toString() ?? '',
+      );
+
+  bool get isError => severity == 'error';
+  bool get isWarning => severity == 'warning';
+}
+
+/// `AB-04` v4 — THE SIMULATED VALIDATION PREVIEW RESULT. [simulated] is always true on a readable
+/// payload: this is a platform-side preview, NOT the authoritative generator `--check`, so [ok] being
+/// true does NOT promise the real build will accept the configuration. Fail-closed: an unreadable
+/// payload yields [AppStudioValidation.unreadable] (`readable == false`, `ok == false`).
+class AppStudioValidation {
+  final bool readable;
+  final bool simulated;
+  final bool ok;
+  final List<AppStudioValidationIssue> issues;
+
+  const AppStudioValidation({
+    required this.readable,
+    required this.simulated,
+    required this.ok,
+    required this.issues,
+  });
+
+  factory AppStudioValidation.unreadable() => const AppStudioValidation(
+        readable: false,
+        simulated: false,
+        ok: false,
+        issues: <AppStudioValidationIssue>[],
+      );
+
+  factory AppStudioValidation.fromData(Map<String, dynamic> data) {
+    final rawIssues = data['issues'];
+
+    return AppStudioValidation(
+      readable: true,
+      simulated: data['simulated'] == true,
+      ok: data['ok'] == true,
+      issues: rawIssues is! List
+          ? <AppStudioValidationIssue>[]
+          : rawIssues
+              .whereType<Map>()
+              .map((e) => AppStudioValidationIssue.fromJson(Map<String, dynamic>.from(e)))
+              .toList(),
+    );
+  }
+
+  bool get hasIssues => issues.isNotEmpty;
+}
+
 /// A strict non-negative int, or [fallback].
 int _int(dynamic value, {int fallback = 0}) {
   if (value is int) return value;

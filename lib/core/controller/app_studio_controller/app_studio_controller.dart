@@ -188,6 +188,50 @@ class AppStudioController extends GetxController {
     }
   }
 
+  /// The last simulated validation preview, and its own state signals (kept apart from the read and the
+  /// write so running a preview never disturbs either). [validation] fails closed to `unreadable`.
+  final Rx<AppStudioValidation> validation = AppStudioValidation.unreadable().obs;
+  final RxBool isValidating = false.obs;
+  final RxString validationMessage = ''.obs;
+
+  /// Whether a preview has been run and read in this session (so the screen shows the result panel only
+  /// once the merchant has asked for a check, never an empty "0 issues" on first paint).
+  final RxBool hasValidated = false.obs;
+
+  /// RUN A SIMULATED validation preview over the saved draft — `GET app-studio/validate`. A refusal
+  /// (non-merchant / no store) arrives at onSuccess as a 200 `status:0` and is surfaced in
+  /// [validationMessage] without overwriting the last good result. [fallback] is already translated.
+  Future<void> validateDraft(String fallback) async {
+    if (isValidating.value) {
+      return;
+    }
+    isValidating.value = true;
+    validationMessage.value = '';
+
+    try {
+      final result = await _repository.validate();
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            validationMessage.value = apiMessage(data, fallback: fallback);
+            return;
+          }
+          validation.value = AppStudioValidation.fromData(jsonMap(apiValueAt(data, ['data'])));
+          hasValidated.value = true;
+        },
+        onFailure: (reason, message, validationErrors) {
+          AppLog.d('❌ validateAppStudio onFailure: $reason $message');
+          validationMessage.value = failureMessage(reason, message, fallback);
+        },
+      );
+    } catch (e) {
+      AppLog.d('❌ validateAppStudio Error: $e');
+      validationMessage.value = fallback;
+    } finally {
+      isValidating.value = false;
+    }
+  }
+
   /// The shared write flow: run the request, adopt the refreshed project on a confirmed write, and
   /// surface the server's sentence either way.
   Future<bool> _write(Future<Result<Map<String, dynamic>>> Function() request, String fallback) async {

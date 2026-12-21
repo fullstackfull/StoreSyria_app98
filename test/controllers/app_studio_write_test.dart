@@ -252,4 +252,74 @@ void main() {
     expect(o.controller.uploadMessage.value, contains('firebase_admin_credentials_present'));
     expect(o.controller.assets, isEmpty);
   });
+
+  // -----------------------------------------------------------------------------------------------
+  //  AB-04 v4 — simulated validation preview
+  // -----------------------------------------------------------------------------------------------
+  //
+  // `validate` shares the `app-studio` stem, so each test uses a DEDICATED stub rather than the `open`
+  // helper's broad `GET app-studio` rule, which would shadow `app-studio/validate` (the stub matches a
+  // path fragment in insertion order). The properties that matter: the result carries `simulated:true`
+  // and `ok`; issues carry only code/field/severity; a refusal is surfaced without replacing the last
+  // good result; and `lang` is always asked for.
+
+  Map<String, Object?> validation(bool ok, List<Map<String, Object?>> issues) => <String, Object?>{
+        'status': 1,
+        'message': 'app_studio_validation',
+        'data': <String, Object?>{'simulated': true, 'ok': ok, 'issues': issues},
+      };
+
+  test('a passing preview reads ok with no issues and is labelled simulated', () async {
+    final api = ApiStub()..on('app-studio/validate', validation(true, const []), method: 'GET');
+    final controller = AppStudioController();
+
+    await runWithApi(api, () async => controller.validateDraft('preview failed'));
+
+    expect(controller.hasValidated.value, isTrue);
+    expect(controller.validation.value.simulated, isTrue);
+    expect(controller.validation.value.ok, isTrue);
+    expect(controller.validation.value.hasIssues, isFalse);
+    expect(controller.validationMessage.value, isEmpty);
+    expect(api.calls.any((c) => c.contains('lang=')), isTrue,
+        reason: 'the admin API never runs SetLocate, so the locale has to be asked for');
+  });
+
+  test('a blocking preview reads not-ok and carries the error issue, code/field/severity only', () async {
+    final api = ApiStub()
+      ..on(
+          'app-studio/validate',
+          validation(false, const [
+            <String, Object?>{'code': 'app_name_required', 'field': 'app_name', 'severity': 'error'},
+            <String, Object?>{'code': 'no_app_icon', 'field': 'assets', 'severity': 'warning'},
+          ]),
+          method: 'GET');
+    final controller = AppStudioController();
+
+    await runWithApi(api, () async => controller.validateDraft('preview failed'));
+
+    expect(controller.validation.value.ok, isFalse);
+    expect(controller.validation.value.issues.length, 2);
+    final first = controller.validation.value.issues.first;
+    expect(first.code, 'app_name_required');
+    expect(first.severity, 'error');
+    expect(first.isError, isTrue);
+    expect(controller.validation.value.issues[1].isWarning, isTrue);
+  });
+
+  test('a refused preview surfaces the message and does not replace the last good result', () async {
+    final controller = AppStudioController();
+
+    // First a good run, then a refusal: the good result must survive.
+    final good = ApiStub()..on('app-studio/validate', validation(true, const []), method: 'GET');
+    await runWithApi(good, () async => controller.validateDraft('preview failed'));
+    expect(controller.validation.value.ok, isTrue);
+
+    final refused = ApiStub()
+      ..on('app-studio/validate', refusal('not_authorised', 'This app builder is for store accounts.'),
+          method: 'GET');
+    await runWithApi(refused, () async => controller.validateDraft('preview failed'));
+
+    expect(controller.validationMessage.value, contains('store accounts'));
+    expect(controller.validation.value.ok, isTrue, reason: 'the last good result is kept on a refusal');
+  });
 }

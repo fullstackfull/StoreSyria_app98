@@ -137,6 +137,25 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
     );
   }
 
+  Future<void> _preview() async {
+    await _controller.validateDraft('app_studio_preview_failed'.tr);
+    if (!mounted) {
+      return;
+    }
+    final String msg = _controller.validationMessage.value;
+    if (msg.isNotEmpty) {
+      // Only a refusal/transport message reaches here; the issue list renders in the card itself.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const Key('app-studio-preview-failed'),
+          content: Text(msg),
+          backgroundColor: const Color(0xFFB00020),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   Future<void> _pickImage() async {
     final XFile? picked = await ImagePicker().pickImage(source: ImageSource.gallery);
     if (picked == null) {
@@ -220,6 +239,8 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
               if (project.created) ...[
                 const SizedBox(height: 16),
                 _assetsCard(isDark: isDark, accent: accent, primaryText: primaryText),
+                const SizedBox(height: 16),
+                _validationCard(isDark: isDark, accent: accent, primaryText: primaryText),
               ],
               const SizedBox(height: 20),
               _ExportGatedNote(isDark: isDark, primaryText: primaryText),
@@ -400,6 +421,136 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
                   Text(subtitle, style: TextStyle(color: primaryText.withValues(alpha: 0.6), fontSize: 11)),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The SIMULATED validation-preview card: a button that runs a platform-side preview check over the
+  /// saved draft, and — once run — the result (a pass line or the list of issues). The card is explicit
+  /// that this is a preview, NOT the authoritative build check, so a merchant does not read a pass as a
+  /// promise. Reactive on the controller's validation signals.
+  Widget _validationCard({required bool isDark, required Color accent, required Color primaryText}) {
+    final Color card = isDark ? const Color(0xFF18263F) : Colors.white;
+
+    return Container(
+      key: const Key('app-studio-validation'),
+      decoration: BoxDecoration(
+        color: card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: accent.withValues(alpha: 0.18)),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'app_studio_preview_title'.tr,
+            style: TextStyle(color: primaryText, fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'app_studio_preview_subtitle'.tr,
+            style: TextStyle(color: primaryText.withValues(alpha: 0.7), fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          Obx(() {
+            if (!_controller.hasValidated.value) {
+              return const SizedBox.shrink();
+            }
+            final AppStudioValidation v = _controller.validation.value;
+            return _validationResult(v, primaryText);
+          }),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const Key('app-studio-preview-button'),
+            onPressed: _controller.isValidating.value ? null : _preview,
+            icon: _controller.isValidating.value
+                ? SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(accent)),
+                  )
+                : Icon(Icons.fact_check_outlined, color: accent, size: 18),
+            label: Text('app_studio_preview_cta'.tr, style: TextStyle(color: accent)),
+            style: OutlinedButton.styleFrom(side: BorderSide(color: accent)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The preview outcome: a single pass line when `ok` and no issues, otherwise a summary line and one
+  /// row per issue, each a localised sentence coloured by severity.
+  Widget _validationResult(AppStudioValidation v, Color primaryText) {
+    if (!v.readable) {
+      return const SizedBox.shrink();
+    }
+    if (v.ok && !v.hasIssues) {
+      return Row(
+        key: const Key('app-studio-preview-pass'),
+        children: [
+          const Icon(Icons.check_circle, color: Color(0xFF1B7F4B), size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'app_studio_preview_pass'.tr,
+              style: TextStyle(color: primaryText, fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      );
+    }
+
+    // Two LITERAL `.tr` calls, not a ternary on the key, so the translation census can resolve both.
+    final String summary =
+        v.ok ? 'app_studio_preview_ok_with_notes'.tr : 'app_studio_preview_blocked'.tr;
+
+    return Column(
+      key: const Key('app-studio-preview-issues'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          summary,
+          style: TextStyle(
+            color: v.ok ? const Color(0xFF8A6D00) : const Color(0xFFB00020),
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        ...v.issues.map((i) => _issueRow(i, primaryText)),
+      ],
+    );
+  }
+
+  Widget _issueRow(AppStudioValidationIssue issue, Color primaryText) {
+    final Color colour = issue.isError
+        ? const Color(0xFFB00020)
+        : issue.isWarning
+            ? const Color(0xFF8A6D00)
+            : primaryText.withValues(alpha: 0.7);
+    final IconData icon = issue.isError
+        ? Icons.error_outline
+        : issue.isWarning
+            ? Icons.warning_amber_outlined
+            : Icons.info_outline;
+    // The server sends a stable `code`; the merchant reads a localised sentence keyed by it, falling
+    // back to the code itself for an unknown one so nothing shows blank.
+    final String key = 'app_studio_issue_${issue.code}';
+    final String translated = key.tr;
+    final String text = translated == key ? issue.code : translated;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: colour, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text, style: TextStyle(color: primaryText, fontSize: 13)),
           ),
         ],
       ),

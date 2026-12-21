@@ -740,6 +740,10 @@ class API {
   // image or a Firebase client file). The server refuses server-credential material before storing and
   // returns only a non-secret summary; the store is resolved from the principal, so no store id is sent.
   static String appStudioAssetsUrl = '/app-studio/assets';
+  // AB-04 v4 — a SIMULATED validation preview of the saved draft: GET runs a platform-side check (no
+  // generator, persists nothing) and answers {simulated:true, ok, issues}. A pass does NOT promise the
+  // authoritative build will accept the config; no source and no export/download travels here.
+  static String appStudioValidateUrl = '/app-studio/validate';
 
   // `PRICE-002(b)` — the store's configured price lists, READ-ONLY. `GET api/admin/price-lists`
   // (`PriceListApiController::index`), the admin twin of the web `PriceListController::index`, onto
