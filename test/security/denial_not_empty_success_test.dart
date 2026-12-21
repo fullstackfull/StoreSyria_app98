@@ -353,9 +353,25 @@ void main() {
       // returns a displayable result, never a silent success or a bare log line. The endpoints DO
       // send `store_id` (so a 403 is possible), which is exactly why the merchant must be — and is —
       // told. The recogniser stays strict, so a genuinely silent new handler still trips this list.
+      //
+      // FOUR AS OF 2026-12-21, AND THE FOURTH MEETS THE "no store_id" CRITERION THIS LIST IS NAMED
+      // FOR — stated and measured, not absorbed. `app_studio_controller.dart` (Phase 07 App Builder)
+      // has two log-only handlers, `loadAssets` and `loadCapabilities`, both SECONDARY reads of a
+      // created project's asset list and capability menu. Two facts put them outside the 403 blast
+      // radius this list is scoped by, both measured against the server: (1) their endpoints
+      // (`app-studio/assets`, `app-studio/capabilities`) send NO `store_id` — the store is resolved
+      // from the principal — so they are not store-ownership REQUEST sites; and (2) every refusal on
+      // the App Builder doors is `ApiResponser::error()` with no status argument, i.e. HTTP 200
+      // carrying `status: 0`, so an authorization denial lands on the onSuccess branch via
+      // `apiRefused` (where it is deliberately ignored for a secondary section), never here. These
+      // handlers are reached only by a transport error or a non-2xx, and leaving a secondary section
+      // empty is its true state, not a denial in empty-success costume — the PRIMARY project read
+      // reports its own failures visibly through `errorMessage` (`app_studio_screen.dart` renders an
+      // ErrorState with retry). So the growth is a genuine no-store_id entry, not a widened recogniser.
       expect(
         logOnly,
         const <String>[
+          'lib/core/controller/app_studio_controller/app_studio_controller.dart',
           'lib/core/controller/order_controller/custom_report_controller.dart',
           'lib/core/controller/stock_controller/stock_hold_controller.dart',
           'lib/core/services/fcm_token_service.dart',
