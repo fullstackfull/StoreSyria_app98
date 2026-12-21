@@ -322,4 +322,83 @@ void main() {
     expect(controller.validationMessage.value, contains('store accounts'));
     expect(controller.validation.value.ok, isTrue, reason: 'the last good result is kept on a refusal');
   });
+
+  // -----------------------------------------------------------------------------------------------
+  //  AB-04 v5 — capability menu
+  // -----------------------------------------------------------------------------------------------
+  //
+  // `capabilities` shares the `app-studio` stem, so a DEDICATED stub is used. The properties that
+  // matter: the menu + the merchant's merged `selected` are read; a locked capability cannot be
+  // toggled locally; and a save MERGES the choices onto the existing draft form (preserving identity
+  // fields) and posts them through the ordinary draft-save door under `form.capabilities`.
+
+  Map<String, Object?> capabilityMenu() => <String, Object?>{
+        'status': 1,
+        'message': 'app_studio_capabilities',
+        'data': <String, Object?>{
+          'template_version': '1.0.0',
+          'capabilities': <Object?>[
+            <String, Object?>{'key': 'push', 'default': true, 'locked': false, 'label_en': 'Push', 'label_ar': 'الإشعارات', 'selected': true},
+            <String, Object?>{'key': 'wishlist', 'default': false, 'locked': false, 'label_en': 'Wishlist', 'label_ar': 'المفضلة', 'selected': false},
+            <String, Object?>{'key': 'catalogue', 'default': true, 'locked': true, 'label_en': 'Catalogue', 'label_ar': 'الكتالوج', 'selected': true},
+          ],
+        },
+      };
+
+  test('loadCapabilities reads the menu, the template version and the merged selections', () async {
+    final api = ApiStub()..on('app-studio/capabilities', capabilityMenu(), method: 'GET');
+    final controller = AppStudioController();
+
+    await runWithApi(api, () async => controller.loadCapabilities());
+
+    expect(controller.capabilitiesLoaded.value, isTrue);
+    expect(controller.templateVersion.value, '1.0.0');
+    expect(controller.capabilities.length, 3);
+    expect(controller.capabilities.firstWhere((c) => c.key == 'push').selected, isTrue);
+    expect(controller.capabilities.firstWhere((c) => c.key == 'wishlist').selected, isFalse);
+    // Bilingual labels travel; pick by language.
+    expect(controller.capabilities.firstWhere((c) => c.key == 'wishlist').label(true), 'المفضلة');
+    expect(api.calls.any((c) => c.contains('lang=')), isTrue);
+  });
+
+  test('toggleCapability flips an unlocked capability and ignores a locked one', () async {
+    final api = ApiStub()..on('app-studio/capabilities', capabilityMenu(), method: 'GET');
+    final controller = AppStudioController();
+    await runWithApi(api, () async => controller.loadCapabilities());
+
+    controller.toggleCapability('wishlist', true);
+    expect(controller.capabilities.firstWhere((c) => c.key == 'wishlist').selected, isTrue);
+
+    controller.toggleCapability('catalogue', false);
+    expect(controller.capabilities.firstWhere((c) => c.key == 'catalogue').selected, isTrue,
+        reason: 'a locked capability cannot be toggled off locally');
+  });
+
+  test('saveCapabilities merges the choices onto the draft form and posts them, no store id', () async {
+    // Start from a created project carrying an app_name, so the merge must preserve it.
+    final List<({String path, String body})> writes = <({String path, String body})>[];
+    final api = ApiStub()
+      ..on('app-studio/draft', created(configured: true, rowVersion: 3, outcome: 'saved'), method: 'POST')
+      ..on('app-studio/capabilities', capabilityMenu(), method: 'GET')
+      ..on('app-studio', created(configured: true, rowVersion: 2), method: 'GET')
+      ..onRequest = (path, body) {
+        if (path.contains('app-studio/draft')) writes.add((path: path, body: body));
+      };
+    final controller = AppStudioController();
+
+    final bool ok = await runWithApi(api, () async {
+      await controller.load();
+      await controller.loadCapabilities();
+      controller.toggleCapability('wishlist', true);
+      return controller.saveCapabilities('capabilities failed');
+    });
+
+    expect(ok, isTrue);
+    final write = writes.firstWhere((w) => w.path.contains('app-studio/draft'));
+    final sent = jsonDecode(write.body) as Map<String, dynamic>;
+    final form = sent['form'] as Map<String, dynamic>;
+    expect(form['app_name'], 'Acme', reason: 'the identity field is preserved by the merge');
+    expect((form['capabilities'] as Map)['wishlist'], true, reason: 'the chosen capability is sent');
+    expect(sent.containsKey('store_id'), isFalse);
+  });
 }

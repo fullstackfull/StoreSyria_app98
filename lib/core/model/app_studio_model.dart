@@ -252,6 +252,66 @@ class AppStudioValidation {
   bool get hasIssues => issues.isNotEmpty;
 }
 
+/// `AB-04` v5 — ONE CAPABILITY in the template's menu, as the `capabilities` door returns it. The
+/// template (operator-defined) decides which features exist, their [defaultOn] and whether a feature
+/// is [locked] (required — always its default). [selected] is the merchant's effective choice. Labels
+/// are non-secret and bilingual, chosen server-side from the template; nothing secret travels.
+class AppStudioCapability {
+  final String key;
+  final String labelEn;
+  final String labelAr;
+  final bool defaultOn;
+  final bool locked;
+  final bool selected;
+
+  const AppStudioCapability({
+    required this.key,
+    required this.labelEn,
+    required this.labelAr,
+    required this.defaultOn,
+    required this.locked,
+    required this.selected,
+  });
+
+  factory AppStudioCapability.fromJson(Map<String, dynamic> json) => AppStudioCapability(
+        key: json['key']?.toString() ?? '',
+        labelEn: json['label_en']?.toString() ?? (json['key']?.toString() ?? ''),
+        labelAr: json['label_ar']?.toString() ?? (json['key']?.toString() ?? ''),
+        defaultOn: json['default'] == true,
+        locked: json['locked'] == true,
+        selected: json['selected'] == true,
+      );
+
+  /// The label for [isArabic], falling back to the other language then the key so nothing shows blank.
+  String label(bool isArabic) {
+    final String primary = isArabic ? labelAr : labelEn;
+    if (primary.isNotEmpty) return primary;
+    final String other = isArabic ? labelEn : labelAr;
+    return other.isNotEmpty ? other : key;
+  }
+
+  AppStudioCapability copyWith({bool? selected}) => AppStudioCapability(
+        key: key,
+        labelEn: labelEn,
+        labelAr: labelAr,
+        defaultOn: defaultOn,
+        locked: locked,
+        selected: selected ?? this.selected,
+      );
+
+  static List<AppStudioCapability> listFrom(dynamic raw) {
+    if (raw is! List) {
+      return <AppStudioCapability>[];
+    }
+
+    return raw
+        .whereType<Map>()
+        .map((e) => AppStudioCapability.fromJson(Map<String, dynamic>.from(e)))
+        .where((c) => c.key.isNotEmpty)
+        .toList();
+  }
+}
+
 /// A strict non-negative int, or [fallback].
 int _int(dynamic value, {int fallback = 0}) {
   if (value is int) return value;

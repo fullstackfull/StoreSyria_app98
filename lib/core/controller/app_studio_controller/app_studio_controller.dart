@@ -80,9 +80,10 @@ class AppStudioController extends GetxController {
           }
 
           project.value = AppStudioProject.fromData(jsonMap(apiValueAt(data, ['data'])));
-          // Once a project exists, load its assets too (fire and forget; its own signals).
+          // Once a project exists, load its assets and the capability menu too (fire and forget).
           if (project.value.created) {
             loadAssets();
+            loadCapabilities();
           }
         },
         onFailure: (reason, message, validationErrors) {
@@ -229,6 +230,96 @@ class AppStudioController extends GetxController {
       validationMessage.value = fallback;
     } finally {
       isValidating.value = false;
+    }
+  }
+
+  /// The template's capability MENU merged with the merchant's saved choices, and the save's state.
+  /// The template version string is kept for display ('' when none is published yet).
+  final RxList<AppStudioCapability> capabilities = <AppStudioCapability>[].obs;
+  final RxBool capabilitiesLoaded = false.obs;
+  final RxString templateVersion = ''.obs;
+  final RxBool isSavingCapabilities = false.obs;
+  final RxString capabilityMessage = ''.obs;
+
+  /// Load the capability menu. Silent on failure (secondary to the project read); when no template
+  /// version is published the list is simply empty.
+  Future<void> loadCapabilities() async {
+    try {
+      final result = await _repository.capabilities();
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            return;
+          }
+          final map = jsonMap(apiValueAt(data, ['data']));
+          templateVersion.value = map['template_version']?.toString() ?? '';
+          capabilities.assignAll(AppStudioCapability.listFrom(map['capabilities']));
+          capabilitiesLoaded.value = true;
+        },
+        onFailure: (reason, message, validationErrors) {
+          AppLog.d('❌ loadAppStudioCapabilities onFailure: $reason $message');
+        },
+      );
+    } catch (e) {
+      AppLog.d('❌ loadAppStudioCapabilities Error: $e');
+    }
+  }
+
+  /// Flip one capability locally (a locked one cannot be changed; the server would ignore it anyway).
+  /// The change is only persisted on [saveCapabilities].
+  void toggleCapability(String key, bool value) {
+    final int i = capabilities.indexWhere((c) => c.key == key);
+    if (i < 0 || capabilities[i].locked) {
+      return;
+    }
+    capabilities[i] = capabilities[i].copyWith(selected: value);
+  }
+
+  /// SAVE the capability choices into the draft (`form.capabilities`), MERGING onto the last-saved form
+  /// so identity/branding fields are preserved. Goes through the ordinary draft-save door — there is no
+  /// separate capability write door. Returns true on a confirmed save; [fallback] is already translated.
+  Future<bool> saveCapabilities(String fallback) async {
+    if (isSavingCapabilities.value) {
+      return false;
+    }
+    isSavingCapabilities.value = true;
+    capabilityMessage.value = '';
+
+    try {
+      final Map<String, dynamic> form = Map<String, dynamic>.from(project.value.draftForm);
+      final Map<String, dynamic> caps = <String, dynamic>{};
+      for (final c in capabilities) {
+        caps[c.key] = c.selected;
+      }
+      form['capabilities'] = caps;
+
+      final result = await _repository.saveDraft(form, rowVersion: project.value.rowVersion);
+      final bool ok = result.fold<bool>(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            capabilityMessage.value = apiMessage(data, fallback: fallback);
+            return false;
+          }
+          project.value = AppStudioProject.fromData(jsonMap(apiValueAt(data, ['data'])));
+          capabilityMessage.value = apiMessage(data, fallback: fallback);
+          return true;
+        },
+        onFailure: (reason, message, validationErrors) {
+          AppLog.d('❌ saveAppStudioCapabilities onFailure: $reason $message');
+          capabilityMessage.value = failureMessage(reason, message, fallback);
+          return false;
+        },
+      );
+      if (ok) {
+        await loadCapabilities();
+      }
+      return ok;
+    } catch (e) {
+      AppLog.d('❌ saveAppStudioCapabilities Error: $e');
+      capabilityMessage.value = fallback;
+      return false;
+    } finally {
+      isSavingCapabilities.value = false;
     }
   }
 

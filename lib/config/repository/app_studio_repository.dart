@@ -97,6 +97,17 @@ class AppStudioRepository {
     return NetworkHttps.getRequest(endPoint);
   }
 
+  /// THE CAPABILITY MENU — `GET api/admin/app-studio/capabilities`
+  /// (`AppStudioApiController::capabilities`). The optional features the active template version
+  /// declares (operator-defined, with non-secret bilingual labels), each merged with the merchant's own
+  /// saved choice. READ ONLY: a toggle is saved through [saveDraft] under `form.capabilities`, never
+  /// here. When no template version is published the menu is empty. No source/export travels.
+  Future<Result<Map<String, dynamic>>> capabilities() {
+    final String endPoint = '${API.appStudioCapabilitiesUrl}${API.langUrl}${_lang()}';
+
+    return NetworkHttps.getRequest(endPoint);
+  }
+
   /// The language this app is rendering in, as a bare two-letter code; the server validates it and
   /// falls back on its own for an unknown one. `en` only because `Get.locale` is null before
   /// translations install.

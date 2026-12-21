@@ -163,6 +163,7 @@ void main() {
     'appStudioDraftUrl': '/app-studio/draft',
     'appStudioAssetsUrl': '/app-studio/assets',
     'appStudioValidateUrl': '/app-studio/validate',
+    'appStudioCapabilitiesUrl': '/app-studio/capabilities',
     'priceListsUrl': '/price-lists',
     'priceListRowUrl': '/price-lists/{priceList}',
     'storeMarketsUrl': '/store-markets',
@@ -357,6 +358,7 @@ void main() {
     'appStudioDraftUrl': API.appStudioDraftUrl,
     'appStudioAssetsUrl': API.appStudioAssetsUrl,
     'appStudioValidateUrl': API.appStudioValidateUrl,
+    'appStudioCapabilitiesUrl': API.appStudioCapabilitiesUrl,
     'priceListsUrl': API.priceListsUrl,
     'priceListRowUrl': API.priceListRowUrl,
     'storeMarketsUrl': API.storeMarketsUrl,
@@ -1667,9 +1669,16 @@ void main() {
       // nothing); answers {simulated:true, ok, issues} with issue code/field/severity only. NO source,
       // NO export/download, NO money, NO PII. `expectedFragments` does NOT move (store from the
       // principal, `lang` existing).
-      expect(expectedEndpoints.length, 155);
+      //
+      // 155 -> 156 endpoints on 2026-12-21 [AB-04 v5 App Builder capability menu]:
+      //   appStudioCapabilitiesUrl   /app-studio/capabilities   GET
+      //
+      // The template's optional-feature menu (operator-defined, bilingual labels) merged with the
+      // merchant's saved choices; READ ONLY — choices are saved through the draft-save door. NO source,
+      // NO export/download, NO money, NO PII. `expectedFragments` does NOT move.
+      expect(expectedEndpoints.length, 156);
       expect(expectedFragments.length, 21);
-      expect((published['endpoints'] as Map).length, 155);
+      expect((published['endpoints'] as Map).length, 156);
       expect((published['fragments'] as Map).length, 21);
     });
   });

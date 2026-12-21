@@ -148,6 +148,53 @@ void main() {
     expectNoRealNetwork('the app studio preview');
   });
 
+  testWidgets('the capabilities card renders a switch per template feature', (tester) async {
+    // Seeded in-zone via `register` (a tap-triggered request escapes the stub's zone). The narrower
+    // `app-studio/capabilities` rule precedes the broad `app-studio` read so it is not shadowed.
+    final ApiStub api = ApiStub()
+      ..on(
+          'app-studio/capabilities',
+          <String, Object?>{
+            'status': 1,
+            'message': 'app_studio_capabilities',
+            'data': <String, Object?>{
+              'template_version': '1.0.0',
+              'capabilities': <Object?>[
+                <String, Object?>{'key': 'push', 'default': true, 'locked': false, 'label_en': 'Push', 'label_ar': 'الإشعارات', 'selected': true},
+                <String, Object?>{'key': 'catalogue', 'default': true, 'locked': true, 'label_en': 'Catalogue', 'label_ar': 'الكتالوج', 'selected': true},
+              ],
+            },
+          },
+          method: 'GET')
+      ..on('app-studio', created(), method: 'GET');
+
+    await pumpScreen(
+      tester,
+      const AppStudioScreen(),
+      api: api,
+      register: () {
+        final c = Get.put(AppStudioController());
+        c.loadCapabilities();
+      },
+    );
+    await tester.pumpAndSettle();
+
+    final controller = Get.find<AppStudioController>();
+    expect(controller.templateVersion.value, '1.0.0');
+    expect(controller.capabilities.length, 2);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('app-studio-capability-push')),
+      200.0,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byKey(const Key('app-studio-capability-push')), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-capability-catalogue')), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-capabilities-save')), findsOneWidget);
+    expect(find.text('Push'), findsOneWidget);
+    expectNoRealNetwork('the app studio capabilities');
+  });
+
   testWidgets('a refusal renders the error, not a false empty project', (tester) async {
     await pump(tester, refusal());
 

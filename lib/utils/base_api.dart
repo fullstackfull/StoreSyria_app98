@@ -744,6 +744,10 @@ class API {
   // generator, persists nothing) and answers {simulated:true, ok, issues}. A pass does NOT promise the
   // authoritative build will accept the config; no source and no export/download travels here.
   static String appStudioValidateUrl = '/app-studio/validate';
+  // AB-04 v5 — the capability MENU: the optional features the active template version declares
+  // (operator-defined, bilingual labels), merged with the merchant's saved choices. READ ONLY — the
+  // merchant's choices are saved through the draft-save door (form.capabilities). No source, no export.
+  static String appStudioCapabilitiesUrl = '/app-studio/capabilities';
 
   // `PRICE-002(b)` — the store's configured price lists, READ-ONLY. `GET api/admin/price-lists`
   // (`PriceListApiController::index`), the admin twin of the web `PriceListController::index`, onto

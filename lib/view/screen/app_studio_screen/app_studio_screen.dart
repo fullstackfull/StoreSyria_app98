@@ -156,6 +156,23 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
     }
   }
 
+  Future<void> _saveCapabilities() async {
+    final bool ok = await _controller.saveCapabilities('app_studio_capabilities_failed'.tr);
+    if (!mounted) {
+      return;
+    }
+    final String text =
+        _controller.capabilityMessage.value.isNotEmpty ? _controller.capabilityMessage.value : 'app_studio_capabilities_failed'.tr;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        key: Key(ok ? 'app-studio-capabilities-saved' : 'app-studio-capabilities-failed'),
+        content: Text(text),
+        backgroundColor: ok ? const Color(0xFF1B7F4B) : const Color(0xFFB00020),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   Future<void> _pickImage() async {
     final XFile? picked = await ImagePicker().pickImage(source: ImageSource.gallery);
     if (picked == null) {
@@ -239,6 +256,8 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
               if (project.created) ...[
                 const SizedBox(height: 16),
                 _assetsCard(isDark: isDark, accent: accent, primaryText: primaryText),
+                const SizedBox(height: 16),
+                _capabilitiesCard(isDark: isDark, accent: accent, primaryText: primaryText),
                 const SizedBox(height: 16),
                 _validationCard(isDark: isDark, accent: accent, primaryText: primaryText),
               ],
@@ -421,6 +440,101 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
                   Text(subtitle, style: TextStyle(color: primaryText.withValues(alpha: 0.6), fontSize: 11)),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The capabilities card: a switch per feature the template offers (operator-defined), each labelled
+  /// in the current language from the server's non-secret labels. A LOCKED feature is shown disabled
+  /// (the template requires it). The merchant's choices are saved through the draft-save door. When the
+  /// template publishes no capabilities the card shows a short "nothing to configure yet" note.
+  Widget _capabilitiesCard({required bool isDark, required Color accent, required Color primaryText}) {
+    final Color card = isDark ? const Color(0xFF18263F) : Colors.white;
+    final bool isArabic = Directionality.of(context) == TextDirection.rtl;
+
+    return Container(
+      key: const Key('app-studio-capabilities'),
+      decoration: BoxDecoration(
+        color: card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: accent.withValues(alpha: 0.18)),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'app_studio_capabilities_title'.tr,
+            style: TextStyle(color: primaryText, fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'app_studio_capabilities_subtitle'.tr,
+            style: TextStyle(color: primaryText.withValues(alpha: 0.7), fontSize: 13),
+          ),
+          const SizedBox(height: 8),
+          Obx(() {
+            final List<AppStudioCapability> items = _controller.capabilities;
+            if (items.isEmpty) {
+              return Padding(
+                key: const Key('app-studio-capabilities-empty'),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  'app_studio_capabilities_empty'.tr,
+                  style: TextStyle(color: primaryText.withValues(alpha: 0.6), fontSize: 13),
+                ),
+              );
+            }
+            return Column(
+              children: [
+                ...items.map((c) => _capabilityRow(c, isArabic, primaryText, accent)),
+                const SizedBox(height: 8),
+                _primaryButton(
+                  key: const Key('app-studio-capabilities-save'),
+                  label: 'app_studio_capabilities_save'.tr,
+                  accent: accent,
+                  busy: _controller.isSavingCapabilities.value,
+                  onPressed: _saveCapabilities,
+                ),
+              ],
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  /// One capability as a label + a `Switch` (a plain `Row`, not a `SwitchListTile`, which would paint
+  /// its ink on the card's `DecoratedBox` and warn). A locked feature's switch is disabled and labelled
+  /// "always on".
+  Widget _capabilityRow(AppStudioCapability c, bool isArabic, Color primaryText, Color accent) {
+    return Padding(
+      key: Key('app-studio-capability-${c.key}'),
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  c.label(isArabic),
+                  style: TextStyle(color: primaryText, fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+                if (c.locked)
+                  Text(
+                    'app_studio_capability_required'.tr,
+                    style: TextStyle(color: primaryText.withValues(alpha: 0.6), fontSize: 11),
+                  ),
+              ],
+            ),
+          ),
+          Switch(
+            value: c.selected,
+            onChanged: c.locked ? null : (v) => _controller.toggleCapability(c.key, v),
+            activeThumbColor: accent,
           ),
         ],
       ),

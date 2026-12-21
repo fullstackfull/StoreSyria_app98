@@ -372,7 +372,11 @@ void main() {
     /// `SizedBox`, there is no `Expanded`/`Flexible` anywhere in the `Column`, and the whole thing
     /// sits inside a `Container` card inside the screen's `ListView` -- never a `Scaffold` body with a
     /// fixed header above an `Expanded` list, so the keyboard cannot squeeze it. The harmless half of
-    /// this shape, declared rather than driven.
+    /// this shape, declared rather than driven. `AB-04 v5` later added a SECOND such `Column` in the
+    /// SAME file -- the capabilities card's `[...items.map(SwitchListTile), SizedBox, _primaryButton]` --
+    /// read once with the same conclusion (no `Expanded`, inside a card inside the `ListView`); the set
+    /// below is keyed by FILE, so the file is still one entry, but the repo-wide null-return count the
+    /// premise test measures rose to 6.
     ///
     /// They are a DECLARED SET rather than ignored, because a loop that one day appends an
     /// `Expanded` is this shape and is invisible to the scan below. The eight other non-literal
@@ -496,7 +500,7 @@ void main() {
               'The scan has stopped reading the app');
       expect(literalLists, greaterThanOrEqualTo(columns - 10),
           reason: 'the children-list reader returned null for ${columns - literalLists} of '
-              '$columns columns, where the measured number is 5. It has stopped parsing the '
+              '$columns columns, where the measured number is 6. It has stopped parsing the '
               'literal lists and the population below is undercounted');
     });
 
