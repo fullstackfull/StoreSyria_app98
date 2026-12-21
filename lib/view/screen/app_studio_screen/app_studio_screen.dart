@@ -1,5 +1,7 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/controller/app_studio_controller/app_studio_controller.dart';
 import '../../../core/model/app_studio_model.dart';
@@ -117,6 +119,46 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
     _flash(ok);
   }
 
+  void _flashUpload(bool ok) {
+    if (!mounted) {
+      return;
+    }
+    final String text = _controller.uploadMessage.value;
+    if (text.isEmpty) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        key: Key(ok ? 'app-studio-upload-ok' : 'app-studio-upload-failed'),
+        content: Text(text),
+        backgroundColor: ok ? const Color(0xFF1B7F4B) : const Color(0xFFB00020),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _pickImage() async {
+    final XFile? picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked == null) {
+      return;
+    }
+    final bool ok = await _controller.uploadAsset('image', picked.path, 'app_studio_upload_failed'.tr);
+    _flashUpload(ok);
+  }
+
+  Future<void> _pickFirebase(String kind) async {
+    final FilePickerResult? picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['json', 'plist'],
+    );
+    final String? path = picked?.files.single.path;
+    if (path == null) {
+      return;
+    }
+    final bool ok = await _controller.uploadAsset(kind, path, 'app_studio_upload_failed'.tr);
+    _flashUpload(ok);
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
@@ -175,6 +217,10 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
                 )
               else
                 _configEditor(isDark: isDark, accent: accent, primaryText: primaryText),
+              if (project.created) ...[
+                const SizedBox(height: 16),
+                _assetsCard(isDark: isDark, accent: accent, primaryText: primaryText),
+              ],
               const SizedBox(height: 20),
               _ExportGatedNote(isDark: isDark, primaryText: primaryText),
             ],
@@ -251,6 +297,109 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
             accent: accent,
             busy: _controller.isSaving.value,
             onPressed: _save,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The assets section: the store's uploaded images and Firebase client files, plus pickers to add
+  /// one. Reactive on [AppStudioController.assets]; a Firebase row shows its parsed non-secret summary,
+  /// never a key.
+  Widget _assetsCard({required bool isDark, required Color accent, required Color primaryText}) {
+    final Color card = isDark ? const Color(0xFF18263F) : Colors.white;
+
+    return Container(
+      key: const Key('app-studio-assets'),
+      decoration: BoxDecoration(
+        color: card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: accent.withValues(alpha: 0.18)),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'app_studio_assets_title'.tr,
+            style: TextStyle(color: primaryText, fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'app_studio_assets_subtitle'.tr,
+            style: TextStyle(color: primaryText.withValues(alpha: 0.7), fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          Obx(() {
+            final List<AppStudioAsset> items = _controller.assets;
+            if (items.isEmpty) {
+              return Padding(
+                key: const Key('app-studio-assets-empty'),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  'app_studio_assets_empty'.tr,
+                  style: TextStyle(color: primaryText.withValues(alpha: 0.6), fontSize: 13),
+                ),
+              );
+            }
+            return Column(
+              children: items.map((a) => _assetRow(a, primaryText, accent)).toList(),
+            );
+          }),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('app-studio-upload-image'),
+                  onPressed: _controller.isUploading.value ? null : _pickImage,
+                  icon: Icon(Icons.image_outlined, color: accent, size: 18),
+                  label: Text('app_studio_upload_image'.tr, style: TextStyle(color: accent)),
+                  style: OutlinedButton.styleFrom(side: BorderSide(color: accent)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('app-studio-upload-firebase'),
+                  onPressed: _controller.isUploading.value ? null : () => _pickFirebase('firebase_android'),
+                  icon: Icon(Icons.cloud_outlined, color: accent, size: 18),
+                  label: Text('app_studio_upload_firebase'.tr, style: TextStyle(color: accent)),
+                  style: OutlinedButton.styleFrom(side: BorderSide(color: accent)),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _assetRow(AppStudioAsset asset, Color primaryText, Color accent) {
+    final IconData icon = asset.isImage ? Icons.image : Icons.cloud_done_outlined;
+    final String subtitle = asset.isFirebase
+        ? (asset.meta['project_id']?.toString() ?? asset.clientAppId)
+        : (asset.width != null && asset.height != null ? '${asset.width}×${asset.height}' : asset.mediaType);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Icon(icon, color: accent, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  asset.originalName.isEmpty ? asset.kind : asset.originalName,
+                  style: TextStyle(color: primaryText, fontSize: 13, fontWeight: FontWeight.w600),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (subtitle.isNotEmpty)
+                  Text(subtitle, style: TextStyle(color: primaryText.withValues(alpha: 0.6), fontSize: 11)),
+              ],
+            ),
           ),
         ],
       ),

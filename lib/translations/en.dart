@@ -1733,6 +1733,12 @@ const Map<String, String> en = {
   "app_studio_version_label": "Draft version",
   "app_studio_export_coming_soon":
       "Building and downloading your app is not available yet. Your configuration is saved and will be ready when the feature is enabled.",
+  "app_studio_assets_title": "App images & Firebase",
+  "app_studio_assets_subtitle": "Your app icon, onboarding images and Firebase client files",
+  "app_studio_assets_empty": "No files uploaded yet",
+  "app_studio_upload_image": "Upload image",
+  "app_studio_upload_firebase": "Upload Firebase file",
+  "app_studio_upload_failed": "The file could not be uploaded",
   "backorder_policy_failed": "The backorder policy could not be loaded",
   "backorder_policy_empty": "No products accept backorders",
   "backorder_policy_default_label": "New products default to",

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store_go_app/core/controller/app_studio_controller/app_studio_controller.dart';
@@ -173,5 +174,82 @@ void main() {
     expect(o.controller.errorMessage.value, isNotEmpty);
     expect(o.controller.project.value.created, isFalse);
     expect(o.controller.project.value.readable, isFalse);
+  });
+
+  // -----------------------------------------------------------------------------------------------
+  //  AB-04 v3 — asset upload
+  // -----------------------------------------------------------------------------------------------
+
+  Map<String, Object?> assetsEnvelope(List<Map<String, Object?>> assets, {String? outcome}) {
+    final data = <String, Object?>{'assets': assets};
+    if (outcome != null) data['outcome'] = outcome;
+
+    return <String, Object?>{'status': 1, 'message': 'app_studio_assets', 'data': data};
+  }
+
+  Map<String, Object?> imageAsset(int id, String name) => <String, Object?>{
+        'id': id, 'kind': 'image', 'media_type': 'image/png', 'size_bytes': 12,
+        'width': 1, 'height': 1, 'original_name': name, 'client_app_id': null,
+        'meta': null, 'created_at': '2026-12-21T00:00:00+00:00',
+      };
+
+  test('loadAssets parses the asset list', () async {
+    // A dedicated stub: the only GET loadAssets makes is to app-studio/assets.
+    final api = ApiStub()..on('app-studio/assets', assetsEnvelope([imageAsset(1, 'logo.png')]), method: 'GET');
+    final controller = AppStudioController();
+
+    await runWithApi(api, () async => controller.loadAssets());
+
+    expect(controller.assets.length, 1);
+    expect(controller.assets.first.kind, 'image');
+    expect(controller.assets.first.originalName, 'logo.png');
+  });
+
+  test('uploadAsset sends the kind and adopts the refreshed list on success', () async {
+    final tmp = File('${Directory.systemTemp.path}/appstudio_upload_${DateTime.now().microsecondsSinceEpoch}.png')
+      ..writeAsBytesSync(<int>[1, 2, 3]);
+    addTearDown(() {
+      if (tmp.existsSync()) tmp.deleteSync();
+    });
+
+    final o = open();
+    final List<({String path, String body})> uploads = <({String path, String body})>[];
+    o.api
+      ..on('app-studio/assets', assetsEnvelope([imageAsset(9, 'icon.png')], outcome: 'saved'), method: 'POST')
+      ..onRequest = (path, body) {
+        if (path.contains('app-studio/assets')) uploads.add((path: path, body: body));
+      };
+
+    final bool ok = await runWithApi(o.api, () => o.controller.uploadAsset('image', tmp.path, 'upload failed'));
+
+    expect(ok, isTrue);
+    expect(o.controller.uploadSuccess.value, isTrue);
+    expect(o.controller.assets.length, 1);
+    expect(o.controller.assets.first.id, 9);
+    // The multipart body carried the kind and no store id.
+    expect(uploads.single.body, contains('image'));
+    expect(uploads.single.body.contains('store_id'), isFalse);
+  });
+
+  test('uploadAsset surfaces a server refusal without adopting anything', () async {
+    final tmp = File('${Directory.systemTemp.path}/appstudio_upload_bad_${DateTime.now().microsecondsSinceEpoch}.json')
+      ..writeAsStringSync('{"type":"service_account"}');
+    addTearDown(() {
+      if (tmp.existsSync()) tmp.deleteSync();
+    });
+
+    final o = open();
+    o.api.on('app-studio/assets', <String, Object?>{
+      'status': 0,
+      'message': 'firebase_admin_credentials_present',
+      'data': <String, Object?>{'outcome': 'upload_rejected', 'code': 'firebase_admin_credentials_present'},
+    }, method: 'POST');
+
+    final bool ok = await runWithApi(o.api, () => o.controller.uploadAsset('firebase_android', tmp.path, 'upload failed'));
+
+    expect(ok, isFalse);
+    expect(o.controller.uploadSuccess.value, isFalse);
+    expect(o.controller.uploadMessage.value, contains('firebase_admin_credentials_present'));
+    expect(o.controller.assets, isEmpty);
   });
 }

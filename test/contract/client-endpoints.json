@@ -91,6 +91,7 @@
     "appStudioUrl": "/app-studio",
     "appStudioProjectUrl": "/app-studio/project",
     "appStudioDraftUrl": "/app-studio/draft",
+    "appStudioAssetsUrl": "/app-studio/assets",
     "priceListsUrl": "/price-lists",
     "priceListRowUrl": "/price-lists/{priceList}",
     "storeMarketsUrl": "/store-markets",

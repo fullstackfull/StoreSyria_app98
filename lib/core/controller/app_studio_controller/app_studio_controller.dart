@@ -42,6 +42,13 @@ class AppStudioController extends GetxController {
   final RxString writeMessage = ''.obs;
   final RxBool writeSuccess = false.obs;
 
+  /// The store's uploaded assets, and the upload's own state signals (kept apart from the draft-save
+  /// signals so an upload's progress/outcome never overwrites a config save's).
+  final RxList<AppStudioAsset> assets = <AppStudioAsset>[].obs;
+  final RxBool isUploading = false.obs;
+  final RxString uploadMessage = ''.obs;
+  final RxBool uploadSuccess = false.obs;
+
   bool get hasProject => project.value.created;
 
   @override
@@ -73,6 +80,10 @@ class AppStudioController extends GetxController {
           }
 
           project.value = AppStudioProject.fromData(jsonMap(apiValueAt(data, ['data'])));
+          // Once a project exists, load its assets too (fire and forget; its own signals).
+          if (project.value.created) {
+            loadAssets();
+          }
         },
         onFailure: (reason, message, validationErrors) {
           AppLog.d('❌ loadAppStudio onFailure: $reason $message');
@@ -105,6 +116,76 @@ class AppStudioController extends GetxController {
   /// `outcome: conflict` and this returns false without overwriting. [fallback] is already translated.
   Future<bool> saveConfiguration(Map<String, dynamic> form, String fallback) {
     return _write(() => _repository.saveDraft(form, rowVersion: project.value.rowVersion), fallback);
+  }
+
+  /// Load the store's uploaded assets. Silent on failure (the list simply stays as it was); the asset
+  /// section is secondary to the project read, so a failed asset fetch never overwrites the project's
+  /// own error signal.
+  Future<void> loadAssets() async {
+    try {
+      final result = await _repository.assets();
+      result.fold(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            return;
+          }
+          assets.assignAll(AppStudioAsset.listFrom(jsonMap(apiValueAt(data, ['data']))['assets']));
+        },
+        onFailure: (reason, message, validationErrors) {
+          AppLog.d('❌ loadAppStudioAssets onFailure: $reason $message');
+        },
+      );
+    } catch (e) {
+      AppLog.d('❌ loadAppStudioAssets Error: $e');
+    }
+  }
+
+  /// Upload one asset (an app image or a Firebase client file). [kind] is `image`, `firebase_android`
+  /// or `firebase_ios`; [filePath] is the picker's local path. Returns true only on a confirmed upload;
+  /// the server's refusal (a bad type/size, `firebase_admin_credentials_present`, or the D-019
+  /// `firebase_app_already_registered`) arrives at onSuccess as a 200 `status:0` and is surfaced in
+  /// [uploadMessage]. On success the refreshed asset list is adopted from the envelope. [fallback] is
+  /// already translated by the caller.
+  Future<bool> uploadAsset(String kind, String filePath, String fallback) async {
+    if (isUploading.value) {
+      return false;
+    }
+    isUploading.value = true;
+    uploadMessage.value = '';
+    uploadSuccess.value = false;
+
+    try {
+      final result = await _repository.uploadAsset(kind, filePath);
+
+      final bool outcome = result.fold<bool>(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            uploadSuccess.value = false;
+            uploadMessage.value = apiMessage(data, fallback: fallback);
+            return false;
+          }
+          final map = jsonMap(apiValueAt(data, ['data']));
+          assets.assignAll(AppStudioAsset.listFrom(map['assets']));
+          uploadSuccess.value = true;
+          uploadMessage.value = apiMessage(data, fallback: fallback);
+          return true;
+        },
+        onFailure: (reason, message, validationErrors) {
+          AppLog.d('❌ uploadAppStudioAsset onFailure: $reason $message');
+          uploadSuccess.value = false;
+          uploadMessage.value = failureMessage(reason, message, fallback);
+          return false;
+        },
+      );
+      return outcome;
+    } catch (e) {
+      AppLog.d('❌ uploadAppStudioAsset Error: $e');
+      uploadSuccess.value = false;
+      uploadMessage.value = fallback;
+      return false;
+    } finally {
+      isUploading.value = false;
+    }
   }
 
   /// The shared write flow: run the request, adopt the refreshed project on a confirmed write, and

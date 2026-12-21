@@ -118,6 +118,72 @@ class AppStudioProject {
   Map<String, dynamic> get draftForm => draft?.form ?? <String, dynamic>{};
 }
 
+/// One uploaded asset, as the server summarises it (secret-free: ids, kind, media type, size,
+/// dimensions, display name, the PUBLIC Firebase app id and a non-secret meta summary — never a key,
+/// never the storage path). `AB-04` v3.
+class AppStudioAsset {
+  final int id;
+
+  /// `image` | `firebase_android` | `firebase_ios`.
+  final String kind;
+  final String mediaType;
+  final int sizeBytes;
+  final int? width;
+  final int? height;
+
+  /// Sanitised display name only.
+  final String originalName;
+
+  /// The Firebase mobile app id (public), or empty for an image.
+  final String clientAppId;
+
+  /// Parsed NON-SECRET Firebase summary (project id/number, bucket, application id), or empty.
+  final Map<String, dynamic> meta;
+
+  const AppStudioAsset({
+    required this.id,
+    required this.kind,
+    required this.mediaType,
+    required this.sizeBytes,
+    required this.width,
+    required this.height,
+    required this.originalName,
+    required this.clientAppId,
+    required this.meta,
+  });
+
+  factory AppStudioAsset.fromJson(Map<String, dynamic> json) {
+    final rawMeta = json['meta'];
+
+    return AppStudioAsset(
+      id: _int(json['id']),
+      kind: json['kind']?.toString() ?? '',
+      mediaType: json['media_type']?.toString() ?? '',
+      sizeBytes: _int(json['size_bytes']),
+      width: json['width'] == null ? null : _int(json['width']),
+      height: json['height'] == null ? null : _int(json['height']),
+      originalName: json['original_name']?.toString() ?? '',
+      clientAppId: json['client_app_id']?.toString() ?? '',
+      meta: rawMeta is Map ? Map<String, dynamic>.from(rawMeta) : <String, dynamic>{},
+    );
+  }
+
+  bool get isImage => kind == 'image';
+  bool get isFirebase => kind.startsWith('firebase');
+
+  /// Read a list of assets from a `data.assets` payload, skipping any malformed entry.
+  static List<AppStudioAsset> listFrom(dynamic rawAssets) {
+    if (rawAssets is! List) {
+      return <AppStudioAsset>[];
+    }
+
+    return rawAssets
+        .whereType<Map>()
+        .map((e) => AppStudioAsset.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+}
+
 /// A strict non-negative int, or [fallback].
 int _int(dynamic value, {int fallback = 0}) {
   if (value is int) return value;

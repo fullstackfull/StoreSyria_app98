@@ -62,6 +62,29 @@ class AppStudioRepository {
     return NetworkHttps.postRequest(endPoint, body);
   }
 
+  /// THE STORE'S UPLOADED ASSETS (secret-free summaries) — `GET api/admin/app-studio/assets`.
+  Future<Result<Map<String, dynamic>>> assets() {
+    final String endPoint = '${API.appStudioAssetsUrl}${API.langUrl}${_lang()}';
+
+    return NetworkHttps.getRequest(endPoint);
+  }
+
+  /// UPLOAD one asset — `POST api/admin/app-studio/assets` (multipart). [kind] is `image`,
+  /// `firebase_android` or `firebase_ios`; [filePath] is the local file the picker returned. The file
+  /// rides the multipart body (never a path in a field the server would read); the store is resolved
+  /// from the principal, so no store id is sent. The server refuses a Firebase file carrying
+  /// server-credential material (`firebase_admin_credentials_present`) and a cross-store duplicate
+  /// (`firebase_app_already_registered`) as a 200 `status:0` with the reason in `data.code`.
+  Future<Result<Map<String, dynamic>>> uploadAsset(String kind, String filePath) {
+    final String endPoint = '${API.appStudioAssetsUrl}${API.langUrl}${_lang()}';
+
+    return NetworkHttps.multipartRequest(
+      endPoint: endPoint,
+      fields: <String, String>{'kind': kind},
+      files: <String, String>{'file': filePath},
+    );
+  }
+
   /// The language this app is rendering in, as a bare two-letter code; the server validates it and
   /// falls back on its own for an unknown one. `en` only because `Get.locale` is null before
   /// translations install.

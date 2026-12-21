@@ -736,6 +736,10 @@ class API {
   static String appStudioUrl = '/app-studio';
   static String appStudioProjectUrl = '/app-studio/project';
   static String appStudioDraftUrl = '/app-studio/draft';
+  // AB-04 v3 — the store's App Studio assets: GET lists them, POST (multipart) uploads one (an app
+  // image or a Firebase client file). The server refuses server-credential material before storing and
+  // returns only a non-secret summary; the store is resolved from the principal, so no store id is sent.
+  static String appStudioAssetsUrl = '/app-studio/assets';
 
   // `PRICE-002(b)` — the store's configured price lists, READ-ONLY. `GET api/admin/price-lists`
   // (`PriceListApiController::index`), the admin twin of the web `PriceListController::index`, onto

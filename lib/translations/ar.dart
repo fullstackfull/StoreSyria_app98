@@ -1611,6 +1611,12 @@ const Map<String, String> ar = {
   "app_studio_version_label": "إصدار المسودة",
   "app_studio_export_coming_soon":
       "إنشاء التطبيق وتنزيله غير متاح بعد. تم حفظ إعداداتك وستكون جاهزة عند تفعيل الميزة.",
+  "app_studio_assets_title": "صور التطبيق و Firebase",
+  "app_studio_assets_subtitle": "أيقونة تطبيقك وصور التعريف وملفات Firebase للعميل",
+  "app_studio_assets_empty": "لم يتم رفع أي ملفات بعد",
+  "app_studio_upload_image": "رفع صورة",
+  "app_studio_upload_firebase": "رفع ملف Firebase",
+  "app_studio_upload_failed": "تعذّر رفع الملف",
   "backorder_policy_failed": "تعذّر تحميل سياسة الطلب المسبق",
   "backorder_policy_empty": "لا توجد منتجات تقبل الطلب المسبق",
   "backorder_policy_default_label": "المنتجات الجديدة تبدأ بـ",

@@ -80,11 +80,16 @@ void main() {
     expect(find.byKey(const Key('app-studio-short-description')), findsOneWidget);
     expect(find.byKey(const Key('app-studio-primary-color')), findsOneWidget);
     expect(find.byKey(const Key('app-studio-save-button')), findsOneWidget);
-    expect(find.byKey(const Key('app-studio-export-note')), findsOneWidget);
+    // (the export-gated note sits below the fold on a created project; the not-created test asserts it)
     expect(find.byKey(const Key('app-studio-intro')), findsNothing);
     // The editor prefilled from the saved form.
     expect(find.text('My Store'), findsOneWidget);
     expect(find.text('#0A7CFF'), findsOneWidget);
+    // The assets section and its upload controls render, empty by default.
+    expect(find.byKey(const Key('app-studio-assets')), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-upload-image')), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-upload-firebase')), findsOneWidget);
+    expect(find.byKey(const Key('app-studio-assets-empty')), findsOneWidget);
     expectNoRealNetwork('the app studio project');
   });
 
