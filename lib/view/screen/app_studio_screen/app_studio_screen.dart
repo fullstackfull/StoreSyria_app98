@@ -530,14 +530,17 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
               () => _pickFirebase('firebase_ios'),
             ),
           ])
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                key: Key(key),
-                onPressed: _controller.isUploading.value ? null : pick,
-                icon: Icon(icon, color: accent, size: 18),
-                label: Text(label, style: TextStyle(color: accent)),
-                style: OutlinedButton.styleFrom(side: BorderSide(color: accent), minimumSize: const Size(0, 48)),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: Key(key),
+                  onPressed: _controller.isUploading.value ? null : pick,
+                  icon: Icon(icon, color: accent, size: 18),
+                  label: Text(label, style: TextStyle(color: accent)),
+                  style: OutlinedButton.styleFrom(side: BorderSide(color: accent), minimumSize: const Size(0, 48)),
+                ),
               ),
             ),
         ],
@@ -704,7 +707,7 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
               return const SizedBox.shrink();
             }
             final AppStudioValidation v = _controller.validation.value;
-            return _validationResult(v, primaryText);
+            return _validationResult(v, primaryText, isDark);
           }),
           const SizedBox(height: 12),
           OutlinedButton.icon(
@@ -727,7 +730,7 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
 
   /// The preview outcome: a single pass line when `ok` and no issues, otherwise a summary line and one
   /// row per issue, each a localised sentence coloured by severity.
-  Widget _validationResult(AppStudioValidation v, Color primaryText) {
+  Widget _validationResult(AppStudioValidation v, Color primaryText, bool isDark) {
     if (!v.readable) {
       return const SizedBox.shrink();
     }
@@ -735,7 +738,7 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
       return Row(
         key: const Key('app-studio-preview-pass'),
         children: [
-          const Icon(Icons.check_circle, color: Color(0xFF1B7F4B), size: 20),
+          Icon(Icons.check_circle, color: AppStudioTone.good(isDark), size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -758,22 +761,22 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
         Text(
           summary,
           style: TextStyle(
-            color: v.ok ? const Color(0xFF8A6D00) : const Color(0xFFB00020),
+            color: v.ok ? AppStudioTone.caution(isDark) : AppStudioTone.bad(isDark),
             fontSize: 13,
             fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 8),
-        ...v.issues.map((i) => _issueRow(i, primaryText)),
+        ...v.issues.map((i) => _issueRow(i, primaryText, isDark)),
       ],
     );
   }
 
-  Widget _issueRow(AppStudioValidationIssue issue, Color primaryText) {
+  Widget _issueRow(AppStudioValidationIssue issue, Color primaryText, bool isDark) {
     final Color colour = issue.isError
-        ? const Color(0xFFB00020)
+        ? AppStudioTone.bad(isDark)
         : issue.isWarning
-            ? const Color(0xFF8A6D00)
+            ? AppStudioTone.caution(isDark)
             : primaryText.withValues(alpha: 0.7);
     final IconData icon = issue.isError
         ? Icons.error_outline

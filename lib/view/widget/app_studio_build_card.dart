@@ -6,6 +6,13 @@ import 'package:get/get.dart';
 import '../../core/controller/app_studio_controller/app_studio_controller.dart';
 import '../../core/model/app_studio_model.dart';
 
+/// Status colours that stay readable on the workspace's white and navy cards (4.5:1 or better).
+abstract final class AppStudioTone {
+  static Color good(bool isDark) => isDark ? const Color(0xFF4CC38A) : const Color(0xFF1B7F4B);
+  static Color caution(bool isDark) => isDark ? const Color(0xFFE0B341) : const Color(0xFF8A6D00);
+  static Color bad(bool isDark) => isDark ? const Color(0xFFFF6B6B) : const Color(0xFFB00020);
+}
+
 /// `AB-04` — REQUEST A BUILD of the store's app, follow it, and see the earlier ones.
 ///
 /// The source archive never reaches this app: handing it over is the platform's own step. While a
@@ -144,9 +151,9 @@ class _AppStudioBuildCardState extends State<AppStudioBuildCard> {
 
   Widget _row(AppStudioExport export) {
     final Color colour = export.isReady
-        ? const Color(0xFF1B7F4B)
+        ? AppStudioTone.good(widget.isDark)
         : export.isFailed
-            ? const Color(0xFFB00020)
+            ? AppStudioTone.bad(widget.isDark)
             : widget.accent;
     final IconData icon = export.isReady
         ? Icons.check_circle_outline
