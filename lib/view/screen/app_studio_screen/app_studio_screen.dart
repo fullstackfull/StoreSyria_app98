@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/controller/app_studio_controller/app_studio_controller.dart';
 import '../../../core/model/app_studio_model.dart';
 import '../../../utils/store_syria_brand.dart';
+import '../../widget/app_studio_build_card.dart';
 import '../../widget/error_empty_state.dart';
 
 /// `AB-04` (Phase 07 App Builder / منشئ تطبيقات المتجر) — THE MERCHANT APP STUDIO WORKSPACE.
@@ -14,9 +15,9 @@ import '../../widget/error_empty_state.dart';
 /// Where a merchant sets up their own branded customer app: it reads `api/admin/app-studio`, creates
 /// the store's one project, and saves the working configuration (optimistic-locked). The server's
 /// `AppStudioProjectService` is the authority; this screen gathers input and DISPLAYS. There is NO
-/// MONEY here, and — deliberately — NO EXPORT OR DOWNLOAD: generating and handing over the app source is
-/// owner-gated (source redistribution, disabled pending rights), so this surface only configures and
-/// says so. The store is resolved server-side from the signed-in principal, so no store id is sent.
+/// MONEY here, and — deliberately — NO DOWNLOAD: a build can be requested and followed, but handing the
+/// app source over is owner-gated (source redistribution, disabled pending rights), and the screen says
+/// so. The store is resolved server-side from the signed-in principal, so no store id is sent.
 ///
 /// RTL/LTR is the app's `Directionality`; light/dark read from `Theme.of(context).brightness`.
 class AppStudioScreen extends StatefulWidget {
@@ -31,6 +32,25 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
   final TextEditingController _appName = TextEditingController();
   final TextEditingController _shortDesc = TextEditingController();
   final TextEditingController _primaryColor = TextEditingController();
+
+  /// The rest of the form, by the key the server reads. The publishing names are the ones Google Play
+  /// and Apple gave the merchant; without them the source cannot become a published app.
+  static const List<String> _publishingFields = <String>[
+    'android_application_id',
+    'ios_bundle_id',
+    'upload_key_alias',
+    'ios_team_id',
+    'provisioning_profile_name',
+  ];
+  final Map<String, TextEditingController> _publishing = <String, TextEditingController>{
+    // `upload` is the name Google's own instructions give the key.
+    for (final String key in _publishingFields)
+      key: TextEditingController(text: key == 'upload_key_alias' ? 'upload' : ''),
+  };
+
+  /// Which uploaded image is used where (slot to asset id). A slot left out is the server's default:
+  /// the newest image as the icon, and the icon as the logo.
+  final Map<String, int> _slots = <String, int>{};
 
   /// The prefill is applied ONCE from the first created project that arrives, so a later reactive
   /// repaint (e.g. after a save adopts the server envelope) never clobbers what the merchant is typing.
@@ -57,6 +77,20 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
     _appName.text = draft.field('app_name');
     _shortDesc.text = draft.field('short_description');
     _primaryColor.text = draft.field('primary_color');
+    _publishing.forEach((String key, TextEditingController c) {
+      if (draft.field(key).isNotEmpty) {
+        c.text = draft.field(key);
+      }
+    });
+    final dynamic slots = draft.form['assets'];
+    if (slots is Map) {
+      slots.forEach((dynamic key, dynamic value) {
+        final int? id = int.tryParse(value.toString());
+        if (id != null) {
+          _slots[key.toString()] = id;
+        }
+      });
+    }
     _prefilled = true;
   }
 
@@ -66,6 +100,9 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
     _appName.dispose();
     _shortDesc.dispose();
     _primaryColor.dispose();
+    for (final TextEditingController c in _publishing.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -105,15 +142,15 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
       );
       return;
     }
-    final Map<String, dynamic> form = <String, dynamic>{'app_name': name};
-    final String desc = _shortDesc.text.trim();
-    final String colour = _primaryColor.text.trim();
-    if (desc.isNotEmpty) {
-      form['short_description'] = desc;
-    }
-    if (colour.isNotEmpty) {
-      form['primary_color'] = colour;
-    }
+    // An emptied field is sent as null, which removes it; the rest of the saved form is kept.
+    String? textOrNull(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+    final Map<String, dynamic> form = <String, dynamic>{
+      'app_name': name,
+      'short_description': textOrNull(_shortDesc),
+      'primary_color': textOrNull(_primaryColor),
+      for (final String key in _publishingFields) key: textOrNull(_publishing[key]!),
+      'assets': _slots.isEmpty ? null : Map<String, int>.from(_slots),
+    };
 
     final bool ok = await _controller.saveConfiguration(form, 'app_studio_save_failed'.tr);
     _flash(ok);
@@ -260,6 +297,13 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
                 _capabilitiesCard(isDark: isDark, accent: accent, primaryText: primaryText),
                 const SizedBox(height: 16),
                 _validationCard(isDark: isDark, accent: accent, primaryText: primaryText),
+                const SizedBox(height: 16),
+                AppStudioBuildCard(
+                  controller: _controller,
+                  isDark: isDark,
+                  accent: accent,
+                  primaryText: primaryText,
+                ),
               ],
               const SizedBox(height: 20),
               _ExportGatedNote(isDark: isDark, primaryText: primaryText),
@@ -330,6 +374,38 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
               focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: accent, width: 2)),
             ),
           ),
+          const SizedBox(height: 18),
+          Text(
+            'app_studio_publishing_title'.tr,
+            style: TextStyle(color: primaryText, fontSize: 14, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'app_studio_publishing_subtitle'.tr,
+            style: TextStyle(color: primaryText.withValues(alpha: 0.7), fontSize: 13),
+          ),
+          for (final (String key, String label) in <(String, String)>[
+            ('android_application_id', 'app_studio_android_id_label'.tr),
+            ('ios_bundle_id', 'app_studio_ios_id_label'.tr),
+            ('upload_key_alias', 'app_studio_key_alias_label'.tr),
+            ('ios_team_id', 'app_studio_team_id_label'.tr),
+            ('provisioning_profile_name', 'app_studio_profile_label'.tr),
+          ]) ...[
+            const SizedBox(height: 14),
+            TextField(
+              key: Key('app-studio-field-$key'),
+              controller: _publishing[key],
+              autocorrect: false,
+              textDirection: TextDirection.ltr,
+              style: TextStyle(color: primaryText),
+              decoration: InputDecoration(
+                labelText: label,
+                border: const OutlineInputBorder(),
+                focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: accent, width: 2)),
+              ),
+            ),
+          ],
+          _artworkSlots(accent: accent, primaryText: primaryText),
           const SizedBox(height: 16),
           _primaryButton(
             key: const Key('app-studio-save-button'),
@@ -341,6 +417,57 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
         ],
       ),
     );
+  }
+
+  /// Which uploaded image is the icon, the logo and so on. Shown once there is an image to choose, and
+  /// saved with the rest of the form.
+  Widget _artworkSlots({required Color accent, required Color primaryText}) {
+    return Obx(() {
+      final List<AppStudioAsset> images = _controller.assets.where((a) => a.isImage).toList();
+      if (images.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 18),
+          Text(
+            'app_studio_artwork_title'.tr,
+            style: TextStyle(color: primaryText, fontSize: 14, fontWeight: FontWeight.w700),
+          ),
+          for (final (String slot, String label) in <(String, String)>[
+            ('app_icon', 'app_studio_slot_icon'.tr),
+            ('app_logo', 'app_studio_slot_logo'.tr),
+            ('app_logo_white', 'app_studio_slot_logo_white'.tr),
+            ('onboarding_1', 'app_studio_slot_onboarding_1'.tr),
+            ('onboarding_2', 'app_studio_slot_onboarding_2'.tr),
+            ('onboarding_3', 'app_studio_slot_onboarding_3'.tr),
+          ]) ...[
+            const SizedBox(height: 14),
+            DropdownButtonFormField<int?>(
+              key: Key('app-studio-slot-$slot'),
+              initialValue: images.any((a) => a.id == _slots[slot]) ? _slots[slot] : null,
+              isExpanded: true,
+              style: TextStyle(color: primaryText, fontSize: 14),
+              decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+              items: <DropdownMenuItem<int?>>[
+                DropdownMenuItem<int?>(value: null, child: Text('app_studio_slot_default'.tr)),
+                for (final AppStudioAsset image in images)
+                  DropdownMenuItem<int?>(
+                    value: image.id,
+                    child: Text(
+                      '${image.originalName.isEmpty ? '#${image.id}' : image.originalName}'
+                      ' (${image.width}×${image.height})',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (int? id) => id == null ? _slots.remove(slot) : _slots[slot] = id,
+            ),
+          ],
+        ],
+      );
+    });
   }
 
   /// The assets section: the store's uploaded images and Firebase client files, plus pickers to add
@@ -387,29 +514,32 @@ class _AppStudioScreenState extends State<AppStudioScreen> {
             );
           }),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const Key('app-studio-upload-image'),
-                  onPressed: _controller.isUploading.value ? null : _pickImage,
-                  icon: Icon(Icons.image_outlined, color: accent, size: 18),
-                  label: Text('app_studio_upload_image'.tr, style: TextStyle(color: accent)),
-                  style: OutlinedButton.styleFrom(side: BorderSide(color: accent)),
-                ),
+          for (final (String key, IconData icon, String label, VoidCallback pick)
+              in <(String, IconData, String, VoidCallback)>[
+            ('app-studio-upload-image', Icons.image_outlined, 'app_studio_upload_image'.tr, _pickImage),
+            (
+              'app-studio-upload-firebase',
+              Icons.cloud_outlined,
+              'app_studio_upload_firebase_android'.tr,
+              () => _pickFirebase('firebase_android'),
+            ),
+            (
+              'app-studio-upload-firebase-ios',
+              Icons.cloud_outlined,
+              'app_studio_upload_firebase_ios'.tr,
+              () => _pickFirebase('firebase_ios'),
+            ),
+          ])
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: Key(key),
+                onPressed: _controller.isUploading.value ? null : pick,
+                icon: Icon(icon, color: accent, size: 18),
+                label: Text(label, style: TextStyle(color: accent)),
+                style: OutlinedButton.styleFrom(side: BorderSide(color: accent), minimumSize: const Size(0, 48)),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const Key('app-studio-upload-firebase'),
-                  onPressed: _controller.isUploading.value ? null : () => _pickFirebase('firebase_android'),
-                  icon: Icon(Icons.cloud_outlined, color: accent, size: 18),
-                  label: Text('app_studio_upload_firebase'.tr, style: TextStyle(color: accent)),
-                  style: OutlinedButton.styleFrom(side: BorderSide(color: accent)),
-                ),
-              ),
-            ],
-          ),
+            ),
         ],
       ),
     );

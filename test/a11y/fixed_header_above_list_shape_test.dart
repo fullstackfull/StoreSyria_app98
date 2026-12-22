@@ -378,6 +378,11 @@ void main() {
     /// below is keyed by FILE, so the file is still one entry, but the repo-wide null-return count the
     /// premise test measures rose to 6.
     ///
+    /// **7 SINCE 2026-12-22**: `app_studio_build_card.dart` (`AB-04 v6`) builds
+    /// `Column(children: items.take(10).map(_row).toList())`. Read once and it CANNOT hold a flexible
+    /// child: every element is `_row`, a `Padding` around a `Row` (the `Expanded` there is the ROW's),
+    /// and the card sits inside the App Studio screen's `ListView`.
+    ///
     /// They are a DECLARED SET rather than ignored, because a loop that one day appends an
     /// `Expanded` is this shape and is invisible to the scan below. The eight other non-literal
     /// `children:` lists in `lib/view/` are on a `Row`, an `IndexedStack` or a `Wrap` and so are
@@ -390,6 +395,7 @@ void main() {
       'lib/view/screen/announcement_screen/announcement_screen.dart',
       'lib/view/screen/product_screen/backorder_policy_screen.dart',
       'lib/view/screen/app_studio_screen/app_studio_screen.dart',
+      'lib/view/widget/app_studio_build_card.dart',
     };
 
     /// The balanced `( ... )` beginning at [open].

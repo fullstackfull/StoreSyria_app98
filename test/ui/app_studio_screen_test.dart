@@ -88,6 +88,10 @@ void main() {
     expect(find.text('My Store'), findsOneWidget);
     expect(find.text('#0A7CFF'), findsOneWidget);
     // The assets section and its upload controls render, empty by default.
+    // Below the publishing fields, so they are scrolled to.
+    expect(find.byKey(const Key('app-studio-field-android_application_id')), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('app-studio-upload-firebase-ios')), 300.0,
+        scrollable: find.byType(Scrollable).first);
     expect(find.byKey(const Key('app-studio-assets')), findsOneWidget);
     expect(find.byKey(const Key('app-studio-upload-image')), findsOneWidget);
     expect(find.byKey(const Key('app-studio-upload-firebase')), findsOneWidget);
@@ -193,6 +197,58 @@ void main() {
     expect(find.byKey(const Key('app-studio-capabilities-save')), findsOneWidget);
     expect(find.text('Push'), findsOneWidget);
     expectNoRealNetwork('the app studio capabilities');
+  });
+
+  Future<AppStudioController> pumpBuilds(WidgetTester tester, List<Map<String, Object?>> rows,
+      {GoldenCombination combination =
+          const GoldenCombination('light-ltr', dark: false, direction: TextDirection.ltr)}) async {
+    final ApiStub api = ApiStub()
+      ..on(
+          'app-studio/exports',
+          <String, Object?>{
+            'status': 1,
+            'message': 'app_studio_exports',
+            'data': <String, Object?>{'exports': rows},
+          },
+          method: 'GET')
+      ..on('app-studio', created(), method: 'GET');
+    await pumpScreen(tester, const AppStudioScreen(), api: api, combination: combination);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.scrollUntilVisible(find.byKey(const Key('app-studio-build-button')), 300.0,
+        scrollable: find.byType(Scrollable).first);
+    return Get.find<AppStudioController>();
+  }
+
+  ElevatedButton buildButton(WidgetTester tester) =>
+      tester.widget<ElevatedButton>(find.byKey(const Key('app-studio-build-button')));
+
+  testWidgets('a running build is shown and cannot be requested twice', (tester) async {
+    await pumpBuilds(tester, <Map<String, Object?>>[
+      <String, Object?>{'id': 9, 'state': 'running', 'created_at': '2026-12-22T08:00:00+00:00'},
+    ]);
+
+    expect(buildButton(tester).onPressed, isNull);
+    await tester.scrollUntilVisible(find.byKey(const Key('app-studio-build-9')), 200.0,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('app_studio_build_state_running'.tr), findsOneWidget);
+
+    // Leaving the screen stops the refresh; a timer left behind would fail this test.
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('finished builds say whose turn it is', (tester) async {
+    await pumpBuilds(tester, <Map<String, Object?>>[
+      <String, Object?>{'id': 3, 'state': 'succeeded'},
+      <String, Object?>{'id': 2, 'state': 'failed', 'failure_class': 'input_invalid'},
+      <String, Object?>{'id': 1, 'state': 'failed', 'failure_class': 'platform_error'},
+    ]);
+
+    expect(buildButton(tester).onPressed, isNotNull);
+    await tester.scrollUntilVisible(find.byKey(const Key('app-studio-build-1')), 200.0,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('app_studio_build_state_ready'.tr), findsOneWidget);
+    expect(find.text('app_studio_build_state_input'.tr), findsOneWidget);
+    expect(find.text('app_studio_build_state_platform'.tr), findsOneWidget);
   });
 
   testWidgets('a refusal renders the error, not a false empty project', (tester) async {

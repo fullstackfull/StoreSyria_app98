@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store_go_app/core/controller/app_studio_controller/app_studio_controller.dart';
+import 'package:store_go_app/translations/ar.dart';
+import 'package:store_go_app/translations/en.dart';
 
 import '../support/screen_harness.dart';
 
@@ -400,5 +402,99 @@ void main() {
     expect(form['app_name'], 'Acme', reason: 'the identity field is preserved by the merge');
     expect((form['capabilities'] as Map)['wishlist'], true, reason: 'the chosen capability is sent');
     expect(sent.containsKey('store_id'), isFalse);
+  });
+
+  test('saving some fields keeps the rest of the saved form, and null removes one', () async {
+    final o = open(readBody: created(configured: true, rowVersion: 3));
+    await runWithApi(o.api, () async {
+      await o.controller.load();
+      return o.controller.saveConfiguration(
+          <String, dynamic>{'android_application_id': 'test.acme.shop', 'primary_color': null}, 'save failed');
+    });
+
+    final Map<String, dynamic> body =
+        jsonDecode(o.writes.lastWhere((w) => w.path.contains('app-studio/draft')).body) as Map<String, dynamic>;
+    expect(body['form'], <String, dynamic>{'app_name': 'Acme', 'android_application_id': 'test.acme.shop'});
+  });
+
+  Map<String, Object?> builds(List<Map<String, Object?>> rows) => <String, Object?>{
+        'status': 1,
+        'message': 'app_studio_exports',
+        'data': <String, Object?>{'exports': rows},
+      };
+
+  test('a build is requested without a store id and the history is read back', () async {
+    final ApiStub api = ApiStub()
+      ..on('app-studio/generate',
+          <String, Object?>{'status': 1, 'message': 'ok', 'data': <String, Object?>{'outcome': 'queued', 'id': 7}},
+          method: 'POST')
+      ..on('app-studio/exports', builds(<Map<String, Object?>>[
+        <String, Object?>{'id': 7, 'state': 'queued', 'created_at': '2026-12-22T08:00:00+00:00'},
+      ]), method: 'GET');
+    final AppStudioController controller = AppStudioController();
+
+    expect(await runWithApi(api, () => controller.generate('failed')), isTrue);
+    expect(controller.exports.single.id, 7);
+    expect(controller.exports.single.isLive, isTrue);
+    expect(api.calls.any((c) => c.contains('store_id=')), isFalse);
+  });
+
+  test('a build refused for an incomplete form shows the reasons in the check panel', () async {
+    final ApiStub api = ApiStub()
+      ..on('app-studio/generate', <String, Object?>{
+        'status': 0,
+        'message': 'Some app details are missing.',
+        'data': <String, Object?>{
+          'outcome': 'generate_rejected',
+          'code': 'configuration_incomplete',
+          'issues': <Object?>[
+            <String, Object?>{'code': 'firebase_ios_required', 'field': 'firebase_ios', 'severity': 'error'},
+          ],
+        },
+      }, method: 'POST');
+    final AppStudioController controller = AppStudioController();
+
+    expect(await runWithApi(api, () => controller.generate('failed')), isFalse);
+    expect(controller.generateMessage.value, 'Some app details are missing.');
+    expect(controller.hasValidated.value, isTrue);
+    expect(controller.validation.value.ok, isFalse);
+    expect(controller.validation.value.issues.single.code, 'firebase_ios_required');
+  });
+
+  test('an unreadable history says so, and never empties a list already shown', () async {
+    final AppStudioController controller = AppStudioController();
+    final ApiStub down = ApiStub()..on('app-studio/exports', refusal('no_store', 'no'), method: 'GET');
+    await runWithApi(down, () => controller.loadExports());
+    expect(controller.exportsFailed.value, isTrue);
+
+    final ApiStub up = ApiStub()
+      ..on('app-studio/exports', builds(<Map<String, Object?>>[
+        <String, Object?>{'id': 1, 'state': 'succeeded'},
+      ]), method: 'GET');
+    await runWithApi(up, () => controller.loadExports());
+    expect(controller.exportsFailed.value, isFalse);
+
+    await runWithApi(down, () => controller.loadExports());
+    expect(controller.exports.length, 1);
+    expect(controller.exportsFailed.value, isFalse);
+  });
+
+  /// Every code `AppStudioDraftValidator`, `AppStudioManifestCompiler` and `AppStudioArtworkBuilder`
+  /// can send. A code missing here reaches the merchant as `ios_team_id_invalid`.
+  test('every reason the server can give has a sentence in both languages', () {
+    for (final String code in <String>[
+      'app_name_required', 'app_name_long', 'slogan_long', 'short_description_long',
+      'short_description_too_long', 'version_invalid', 'build_number_invalid',
+      'android_application_id_required', 'android_application_id_invalid', 'ios_bundle_id_invalid',
+      'url_scheme_invalid', 'primary_color_invalid', 'secondary_color_invalid', 'upload_key_alias_required',
+      'upload_key_alias_invalid', 'upload_certificate_invalid', 'ios_team_id_required', 'ios_team_id_invalid',
+      'provisioning_profile_required', 'provisioning_profile_invalid', 'asset_unavailable', 'no_app_icon',
+      'firebase_one_platform', 'firebase_android_required', 'firebase_ios_required', 'firebase_app_mismatch',
+      'platform_api_url_invalid', 'store_unavailable', 'not_created', 'image_too_large', 'image_too_small',
+      'image_unreadable', 'icon_not_square', 'icon_too_small', 'icon_small', 'logo_needs_transparency',
+    ]) {
+      expect(en, contains('app_studio_issue_$code'));
+      expect(ar, contains('app_studio_issue_$code'));
+    }
   });
 }

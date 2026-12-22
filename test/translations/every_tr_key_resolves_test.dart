@@ -173,9 +173,8 @@ void main() {
         // both en.dart and ar.dart (added in the same change).
         //
         // 15 -> 16 on 2026-12-21: `AB-04 v4`'s `app_studio_screen.dart` renders a preview issue by
-        // `'app_studio_issue_${issue.code}'.tr` (via a `key` local). Human-confirmed: `issue.code`
-        // only ever takes one of `app_name_required`, `primary_color_invalid`, `short_description_long`,
-        // `no_app_icon`, `firebase_one_platform`, `not_created` — all six `app_studio_issue_*` keys are
+        // `'app_studio_issue_${issue.code}'.tr` (via a `key` local). Human-confirmed: every
+        // `issue.code` the server's configuration check can send has an `app_studio_issue_*` key
         // in both en.dart and ar.dart (added in the same change). AND the call site falls back to the
         // raw code when the key is absent, so an unanticipated code renders text rather than blank.
         16,

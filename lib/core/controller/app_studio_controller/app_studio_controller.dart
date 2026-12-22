@@ -84,6 +84,7 @@ class AppStudioController extends GetxController {
           if (project.value.created) {
             loadAssets();
             loadCapabilities();
+            loadExports();
           }
         },
         onFailure: (reason, message, validationErrors) {
@@ -115,8 +116,86 @@ class AppStudioController extends GetxController {
   /// SAVE the working-draft configuration with the optimistic-lock version the read returned. [form] is
   /// the secret-free dashboard model. Returns true on a confirmed save; a stale version is refused with
   /// `outcome: conflict` and this returns false without overwriting. [fallback] is already translated.
+  ///
+  /// [form] is laid OVER what is saved, because the server stores what it is sent as the whole draft:
+  /// sending the edited fields alone used to erase the merchant's feature choices. A null value removes
+  /// a field.
   Future<bool> saveConfiguration(Map<String, dynamic> form, String fallback) {
-    return _write(() => _repository.saveDraft(form, rowVersion: project.value.rowVersion), fallback);
+    final Map<String, dynamic> merged = <String, dynamic>{...project.value.draftForm, ...form}
+      ..removeWhere((_, value) => value == null);
+
+    return _write(() => _repository.saveDraft(merged, rowVersion: project.value.rowVersion), fallback);
+  }
+
+  /// The store's builds, newest first, and the state of asking for one.
+  final RxList<AppStudioExport> exports = <AppStudioExport>[].obs;
+  final RxBool exportsFailed = false.obs;
+  final RxBool isGenerating = false.obs;
+  final RxString generateMessage = ''.obs;
+
+  /// Read the build history. A failure is SHOWN ([exportsFailed]) unless a list is already on screen:
+  /// "no builds yet" would be untrue, and a missed refresh should not take the list away.
+  Future<void> loadExports() async {
+    bool read = false;
+    try {
+      final result = await _repository.exports();
+      read = result.fold<bool>(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            return false;
+          }
+          exports.assignAll(AppStudioExport.listFrom(jsonMap(apiValueAt(data, ['data']))['exports']));
+          return true;
+        },
+        onFailure: (reason, message, validationErrors) => false,
+      );
+    } catch (e) {
+      AppLog.d('❌ loadAppStudioExports Error: $e');
+    }
+    exportsFailed.value = !read && exports.isEmpty;
+  }
+
+  /// ASK FOR A BUILD. True once it is queued. A refusal that names issues puts them in [validation],
+  /// so the merchant sees the same list the check shows.
+  Future<bool> generate(String fallback) async {
+    if (isGenerating.value) {
+      return false;
+    }
+    isGenerating.value = true;
+    generateMessage.value = '';
+
+    try {
+      final result = await _repository.generate();
+      final bool ok = result.fold<bool>(
+        onSuccess: (data) {
+          if (apiRefused(data)) {
+            generateMessage.value = apiMessage(data, fallback: fallback);
+            final Map<String, dynamic> refused = jsonMap(apiValueAt(data, ['data']));
+            if (refused['issues'] is List) {
+              validation.value =
+                  AppStudioValidation.fromData(<String, dynamic>{'ok': false, 'issues': refused['issues']});
+              hasValidated.value = true;
+            }
+            return false;
+          }
+          return true;
+        },
+        onFailure: (reason, message, validationErrors) {
+          generateMessage.value = failureMessage(reason, message, fallback);
+          return false;
+        },
+      );
+      if (ok) {
+        await loadExports();
+      }
+      return ok;
+    } catch (e) {
+      AppLog.d('❌ generateAppStudio Error: $e');
+      generateMessage.value = fallback;
+      return false;
+    } finally {
+      isGenerating.value = false;
+    }
   }
 
   /// Load the store's uploaded assets. Silent on failure (the list simply stays as it was); the asset

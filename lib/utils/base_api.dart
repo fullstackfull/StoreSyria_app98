@@ -748,6 +748,10 @@ class API {
   // (operator-defined, bilingual labels), merged with the merchant's saved choices. READ ONLY — the
   // merchant's choices are saved through the draft-save door (form.capabilities). No source, no export.
   static String appStudioCapabilitiesUrl = '/app-studio/capabilities';
+  // AB-04 v6 — POST asks for a build of the saved draft (queued; a second press returns the same one);
+  // GET lists the store's own builds and their state. Neither carries source, an archive path or a link.
+  static String appStudioGenerateUrl = '/app-studio/generate';
+  static String appStudioExportsUrl = '/app-studio/exports';
 
   // `PRICE-002(b)` — the store's configured price lists, READ-ONLY. `GET api/admin/price-lists`
   // (`PriceListApiController::index`), the admin twin of the web `PriceListController::index`, onto

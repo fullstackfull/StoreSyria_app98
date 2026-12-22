@@ -108,6 +108,23 @@ class AppStudioRepository {
     return NetworkHttps.getRequest(endPoint);
   }
 
+  /// ASK FOR A BUILD of the saved draft — `POST api/admin/app-studio/generate`
+  /// (`AppStudioApiController::generate`). No body: the store is the principal's and the template
+  /// version is the platform's. A second press returns the build already queued. A form that cannot
+  /// become an app is refused with `code: configuration_incomplete` and the same `issues` as [validate].
+  Future<Result<Map<String, dynamic>>> generate() {
+    final String endPoint = '${API.appStudioGenerateUrl}${API.langUrl}${_lang()}';
+
+    return NetworkHttps.postRequest(endPoint, <String, dynamic>{});
+  }
+
+  /// THE STORE'S BUILDS, newest first — `GET api/admin/app-studio/exports`.
+  Future<Result<Map<String, dynamic>>> exports() {
+    final String endPoint = '${API.appStudioExportsUrl}${API.langUrl}${_lang()}';
+
+    return NetworkHttps.getRequest(endPoint);
+  }
+
   /// The language this app is rendering in, as a bare two-letter code; the server validates it and
   /// falls back on its own for an unknown one. `en` only because `Get.locale` is null before
   /// translations install.

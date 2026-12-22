@@ -7,8 +7,8 @@ Sanitized, offline, static architecture graph of the Flutter admin application (
 ## Provenance
 
 - **Source repository:** StoreSyria_app98 (Flutter admin app)
-- **Source SHA:** `badbf702e27561c4859d4a507e4fa558b3fbc417`
-- **Generated:** 2026-12-17
+- **Source SHA:** `0737693ed565d5a2af6ca707ae42fef2796d7c6b`
+- **Generated:** 2026-12-21
 - **Tool:** tool/graph/build_graph.py (committed generator v2)
 - **Dart package:** `store_go_app`
 - **Scope:** first-party Dart only (lib/**/*.dart) — screens, widgets, controllers, services, repositories, models, routes, bindings and the HTTP/API client, plus the admin-API endpoint paths the app calls.
@@ -25,13 +25,13 @@ The first artifacts under `graphify-out/` were built on 2026-12-12 by a script t
 
 | Metric | Value |
 |---|---:|
-| First-party Dart files | 252 |
-| Type declarations (class/enum) | 507 |
-| Distinct admin-API endpoints called | 110 |
-| Graph nodes (files + endpoints) | 362 |
-| Graph edges (imports + calls) | 1226 |
-| — import edges (file → file, first-party) | 1116 |
-| — calls edges (file → endpoint) | 110 |
+| First-party Dart files | 350 |
+| Type declarations (class/enum) | 708 |
+| Distinct admin-API endpoints called | 158 |
+| Graph nodes (files + endpoints) | 508 |
+| Graph edges (imports + calls) | 1615 |
+| — import edges (file → file, first-party) | 1456 |
+| — calls edges (file → endpoint) | 159 |
 | Distinct external pub packages referenced | 35 |
 
 ## File nodes by kind
@@ -41,13 +41,13 @@ The first artifacts under `graphify-out/` were built on 2026-12-12 by a script t
 | app | 2 | application entrypoints (main / root widget) |
 | route | 1 | GetX route table |
 | binding | 11 | GetX dependency bindings (per feature) |
-| screen | 52 | pages / screens (view/screen/**) |
-| widget | 50 | reusable widgets (view/new_widgets, view/widget) |
-| controller | 36 | GetX controllers (core/controller/**) |
+| screen | 77 | pages / screens (view/screen/**) |
+| widget | 52 | reusable widgets (view/new_widgets, view/widget) |
+| controller | 58 | GetX controllers (core/controller/**) |
 | service | 2 | cross-cutting services (fcm token, messaging) |
-| repository | 27 | data repositories (config/repository/**) |
+| repository | 50 | data repositories (config/repository/**) |
 | network | 3 | HTTP client + endpoint catalog (network/**, utils/base_api.dart) |
-| model | 50 | DTO / domain models (core/model/**) |
+| model | 76 | DTO / domain models (core/model/**) |
 | logic | 2 | permissions & stock logic (core/permissions, core/stock) |
 | config | 2 | theme / config |
 | util | 11 | utilities (utils/**) |
@@ -59,7 +59,7 @@ The first artifacts under `graphify-out/` were built on 2026-12-12 by a script t
 - Endpoint fragments are declared centrally in the **`API`** class (`lib/utils/base_api.dart`). Each caller references `API.<field>`; the callers are listed per endpoint below.
 - Request/response envelopes: `lib/network/result.dart`.
 
-## Called admin-API endpoint paths (110)
+## Called admin-API endpoint paths (158)
 
 Rendered as `api/admin/<path>` (no scheme, no host). These correspond to routes inside repo A's `routes/api.php` `Route::prefix('admin')` group and are useful for Laravel↔Flutter contract reconciliation.
 
@@ -73,17 +73,35 @@ Rendered as `api/admin/<path>` (no scheme, no host). These correspond to routes 
 - `api/admin/addreview`  — review_repository.dart
 - `api/admin/addshipping`  — shipping_repository.dart
 - `api/admin/addtax`  — tax_repository.dart
+- `api/admin/addtaxmethod`  — tax_rate_repository.dart
 - `api/admin/adminlogin`  — auth_controller.dart
 - `api/admin/adminlogout`  — auth_controller.dart
+- `api/admin/analytics-custom-report-run`  — custom_report_repository.dart
+- `api/admin/analytics-custom-reports`  — custom_report_repository.dart
 - `api/admin/announcements`  — support_repository.dart
+- `api/admin/app-studio`  — app_studio_repository.dart
+- `api/admin/app-studio/assets`  — app_studio_repository.dart
+- `api/admin/app-studio/capabilities`  — app_studio_repository.dart
+- `api/admin/app-studio/draft`  — app_studio_repository.dart
+- `api/admin/app-studio/exports`  — app_studio_repository.dart
+- `api/admin/app-studio/generate`  — app_studio_repository.dart
+- `api/admin/app-studio/project`  — app_studio_repository.dart
+- `api/admin/app-studio/validate`  — app_studio_repository.dart
 - `api/admin/assignOrders`  — order_repository.dart
+- `api/admin/backorder-policy`  — backorder_policy_repository.dart
+- `api/admin/backorder-policy/default`  — backorder_policy_repository.dart
+- `api/admin/backorder-policy/products/{product}/promise`  — backorder_policy_repository.dart
 - `api/admin/base_url`  — dashboard_repository.dart
 - `api/admin/categorylist`  — category_repository.dart
 - `api/admin/changestore`  — dashboard_repository.dart
+- `api/admin/countries`  — geo_repository.dart
 - `api/admin/couponlist`  — coupon_repository.dart
 - `api/admin/createOrderViaApi`  — order_repository.dart
 - `api/admin/createproduct`  — product_repository.dart
 - `api/admin/customer-segments`  — membership_tier_repository.dart
+- `api/admin/customer-segments/{segment}`  — membership_tier_repository.dart
+- `api/admin/customer-segments/{segment}/members`  — segment_member_repository.dart
+- `api/admin/customer-segments/{segment}/members/{customer}`  — segment_member_repository.dart
 - `api/admin/customer-segments/{segment}/tier`  — membership_tier_repository.dart
 - `api/admin/customer/orders`  — customer_repository.dart
 - `api/admin/customerlist`  — customer_repository.dart
@@ -96,6 +114,7 @@ Rendered as `api/admin/<path>` (no scheme, no host). These correspond to routes 
 - `api/admin/deleteshipping`  — shipping_repository.dart
 - `api/admin/deletestore`  — store_settings_repository.dart
 - `api/admin/deletetax`  — tax_repository.dart
+- `api/admin/deletetaxmethod`  — tax_rate_repository.dart
 - `api/admin/deliveryboyStore`  — delivery_boy_repository.dart
 - `api/admin/deliveryboysDestroy`  — delivery_boy_repository.dart
 - `api/admin/deliveryboysIndex`  — delivery_boy_repository.dart
@@ -108,38 +127,59 @@ Rendered as `api/admin/<path>` (no scheme, no host). These correspond to routes 
 - `api/admin/get-currency-rates`  — store_settings_repository.dart
 - `api/admin/getActivePaymentMethods`  — payment_setting_repository.dart
 - `api/admin/getAvailableLanguages`  — store_settings_repository.dart
+- `api/admin/getCitiesByState`  — geo_repository.dart
 - `api/admin/getCurrenciesApi`  — store_settings_repository.dart
 - `api/admin/getCurrentLanguageAndCurrency`  — store_settings_repository.dart
-- `api/admin/getStatesByCountry`  — customer_repository.dart
+- `api/admin/getStatesByCountry`  — customer_repository.dart, geo_repository.dart
 - `api/admin/getStoreInfo`  — store_settings_repository.dart
 - `api/admin/getemailsetting`  — setting_repository.dart
 - `api/admin/getloyalitysetting`  — loyalty_repository.dart
 - `api/admin/help-topics`  — support_repository.dart
 - `api/admin/indexAllPlan`  — plan_repository.dart
+- `api/admin/inventory`  — inventory_repository.dart
+- `api/admin/inventory-history`  — stock_history_repository.dart
 - `api/admin/loyalitysetting`  — loyalty_repository.dart
+- `api/admin/loyalty-programme`  — loyalty_programme_repository.dart
+- `api/admin/marketing-campaigns`  — campaign_repository.dart
+- `api/admin/merchant-analytics`  — merchant_analytics_repository.dart
 - `api/admin/merchant-release-notes`  — release_notes_repository.dart
 - `api/admin/my-features`  — feature_availability_repository.dart
 - `api/admin/notification`  — notification_controller.dart
 - `api/admin/notification/mark-all-as-read`  — notification_repository.dart
 - `api/admin/notification/mark-as-read`  — notification_repository.dart
+- `api/admin/order-exchange`  — order_repository.dart
+- `api/admin/order-exchanges`  — order_repository.dart
+- `api/admin/order-follow-up`  — order_follow_up_repository.dart
+- `api/admin/order-return-inspection`  — order_repository.dart
+- `api/admin/order-returns`  — order_repository.dart
+- `api/admin/order-status-report`  — order_repository.dart
 - `api/admin/orderlist`  — order_repository.dart
 - `api/admin/orders/cod-collection`  — order_repository.dart
 - `api/admin/orders/fulfilment-stage`  — order_repository.dart
 - `api/admin/orders/notes/create`  — order_repository.dart
 - `api/admin/orders/notes/delete`  — order_repository.dart
+- `api/admin/orders/notes/update`  — order_repository.dart
 - `api/admin/orders/pick-list`  — order_pick_list_repository.dart
 - `api/admin/orders/shipment`  — order_repository.dart
 - `api/admin/orders/shipment-state`  — order_repository.dart
 - `api/admin/orders/update-status`  — order_repository.dart
+- `api/admin/price-lists`  — price_list_repository.dart
+- `api/admin/price-lists/{priceList}`  — price_list_repository.dart
+- `api/admin/product-price-explanation`  — price_explanation_repository.dart
 - `api/admin/productbrandlist`  — product_repository.dart
 - `api/admin/productlabellist`  — product_repository.dart
 - `api/admin/productlist`  — product_repository.dart
+- `api/admin/recovery-queue`  — recovery_repository.dart
+- `api/admin/referral-programme`  — referral_programme_repository.dart
+- `api/admin/return-policy`  — return_policy_repository.dart
 - `api/admin/reviewlist`  — review_repository.dart
 - `api/admin/reviewstatus`  — review_repository.dart
+- `api/admin/sales-channels`  — sales_channel_repository.dart
 - `api/admin/searchCustomerByName`  — customer_repository.dart
 - `api/admin/searchProductsByName`  — product_repository.dart
 - `api/admin/searchdata`  — search_repository.dart
 - `api/admin/searchproduct`  — product_repository.dart
+- `api/admin/shipping-zones`  — shipping_zone_repository.dart
 - `api/admin/shippinglist`  — shipping_repository.dart
 - `api/admin/staticsdata`  — statistics_repository.dart
 - `api/admin/stock-holds`  — stock_hold_repository.dart
@@ -147,7 +187,13 @@ Rendered as `api/admin/<path>` (no scheme, no host). These correspond to routes 
 - `api/admin/stocktake`  — stocktake_repository.dart
 - `api/admin/stocktake/adjust`  — stocktake_repository.dart
 - `api/admin/stocktake/count`  — stocktake_repository.dart
+- `api/admin/store-markets`  — store_market_repository.dart
+- `api/admin/store-roles`  — store_role_repository.dart
+- `api/admin/store-staff`  — staff_repository.dart
 - `api/admin/store/fcm-token`  — fcm_token_service.dart
+- `api/admin/subscription-invoice`  — subscription_invoice_repository.dart
+- `api/admin/subscription-invoices`  — subscription_invoice_repository.dart
+- `api/admin/tax-rates`  — tax_rate_repository.dart
 - `api/admin/taxlist`  — tax_repository.dart
 - `api/admin/testmail`  — setting_repository.dart
 - `api/admin/toggle-currency-status`  — store_settings_repository.dart
@@ -163,6 +209,7 @@ Rendered as `api/admin/<path>` (no scheme, no host). These correspond to routes 
 - `api/admin/updatereview`  — review_repository.dart
 - `api/admin/updateshipping`  — shipping_repository.dart
 - `api/admin/updatetax`  — tax_repository.dart
+- `api/admin/updatetaxmethod`  — tax_rate_repository.dart
 - `api/admin/view-used-coupon`  — coupon_repository.dart
 - `api/admin/vieworder`  — order_repository.dart
 - `api/admin/viewproduct`  — product_repository.dart
@@ -173,6 +220,7 @@ Rendered as `api/admin/<path>` (no scheme, no host). These correspond to routes 
 - `api/admin/warehouses/stock`  — warehouse_repository.dart
 - `api/admin/warehouses/stock/{product}`  — warehouse_repository.dart
 - `api/admin/warehouses/transfer/{product}`  — warehouse_repository.dart
+- `api/admin/warehouses/{warehouse}`  — warehouse_repository.dart
 
 ## External pub packages referenced (names only)
 
@@ -180,19 +228,20 @@ Import counts across first-party files; versions are in `pubspec.lock` and are n
 
 | Package | Import sites |
 |---|---:|
-| `get` | 163 |
-| `flutter` | 159 |
-| `flutter_screenutil` | 77 |
+| `get` | 240 |
+| `flutter` | 188 |
+| `flutter_screenutil` | 83 |
 | `cached_network_image` | 7 |
 | `flutter_svg` | 5 |
 | `http` | 5 |
 | `intl` | 5 |
+| `file_picker` | 3 |
 | `flutter_html` | 3 |
 | `pdf` | 3 |
 | `url_launcher` | 3 |
 | `dotted_border` | 2 |
-| `file_picker` | 2 |
 | `firebase_messaging` | 2 |
+| `image_picker` | 2 |
 | `lottie` | 2 |
 | `device_info_plus` | 1 |
 | `device_preview` | 1 |
@@ -205,7 +254,6 @@ Import counts across first-party files; versions are in `pubspec.lock` and are n
 | `flutter_slidable` | 1 |
 | `get_storage` | 1 |
 | `html` | 1 |
-| `image_picker` | 1 |
 | `liquid_pull_to_refresh` | 1 |
 | `logger` | 1 |
 | `open_file` | 1 |

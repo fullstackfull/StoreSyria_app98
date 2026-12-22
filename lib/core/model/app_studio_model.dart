@@ -252,6 +252,45 @@ class AppStudioValidation {
   bool get hasIssues => issues.isNotEmpty;
 }
 
+/// ONE BUILD of the store's app, as the history door summarises it: its state and when, never the
+/// archive, its path or a link.
+class AppStudioExport {
+  final int id;
+
+  /// `queued` | `claimed` | `running` | `succeeded` | `failed` | `expired`.
+  final String state;
+
+  /// `input_invalid` is the merchant's to fix; anything else is the platform's. Empty unless failed.
+  final String failureClass;
+  final String createdAt;
+
+  const AppStudioExport({
+    required this.id,
+    required this.state,
+    required this.failureClass,
+    required this.createdAt,
+  });
+
+  factory AppStudioExport.fromJson(Map<String, dynamic> json) => AppStudioExport(
+        id: _int(json['id']),
+        state: json['state']?.toString() ?? '',
+        failureClass: json['failure_class']?.toString() ?? '',
+        createdAt: json['created_at']?.toString() ?? '',
+      );
+
+  bool get isLive => state == 'queued' || state == 'claimed' || state == 'running';
+  bool get isReady => state == 'succeeded';
+  bool get isFailed => state == 'failed';
+
+  static List<AppStudioExport> listFrom(dynamic raw) => raw is! List
+      ? <AppStudioExport>[]
+      : raw
+          .whereType<Map>()
+          .map((e) => AppStudioExport.fromJson(Map<String, dynamic>.from(e)))
+          .where((e) => e.id > 0)
+          .toList();
+}
+
 /// `AB-04` v5 — ONE CAPABILITY in the template's menu, as the `capabilities` door returns it. The
 /// template (operator-defined) decides which features exist, their [defaultOn] and whether a feature
 /// is [locked] (required — always its default). [selected] is the merchant's effective choice. Labels

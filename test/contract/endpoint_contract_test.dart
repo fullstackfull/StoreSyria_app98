@@ -164,6 +164,8 @@ void main() {
     'appStudioAssetsUrl': '/app-studio/assets',
     'appStudioValidateUrl': '/app-studio/validate',
     'appStudioCapabilitiesUrl': '/app-studio/capabilities',
+    'appStudioGenerateUrl': '/app-studio/generate',
+    'appStudioExportsUrl': '/app-studio/exports',
     'priceListsUrl': '/price-lists',
     'priceListRowUrl': '/price-lists/{priceList}',
     'storeMarketsUrl': '/store-markets',
@@ -359,6 +361,8 @@ void main() {
     'appStudioAssetsUrl': API.appStudioAssetsUrl,
     'appStudioValidateUrl': API.appStudioValidateUrl,
     'appStudioCapabilitiesUrl': API.appStudioCapabilitiesUrl,
+    'appStudioGenerateUrl': API.appStudioGenerateUrl,
+    'appStudioExportsUrl': API.appStudioExportsUrl,
     'priceListsUrl': API.priceListsUrl,
     'priceListRowUrl': API.priceListRowUrl,
     'storeMarketsUrl': API.storeMarketsUrl,
@@ -1676,9 +1680,16 @@ void main() {
       // The template's optional-feature menu (operator-defined, bilingual labels) merged with the
       // merchant's saved choices; READ ONLY — choices are saved through the draft-save door. NO source,
       // NO export/download, NO money, NO PII. `expectedFragments` does NOT move.
-      expect(expectedEndpoints.length, 156);
+      //
+      // 156 -> 158 endpoints on 2026-12-22 [AB-04 v6 App Builder build request and history]:
+      //   appStudioGenerateUrl   /app-studio/generate   POST
+      //   appStudioExportsUrl    /app-studio/exports    GET
+      //
+      // Ask for a build and follow it. State and times only: no source, no archive path, no link, no
+      // money, no PII. `expectedFragments` does NOT move.
+      expect(expectedEndpoints.length, 158);
       expect(expectedFragments.length, 21);
-      expect((published['endpoints'] as Map).length, 156);
+      expect((published['endpoints'] as Map).length, 158);
       expect((published['fragments'] as Map).length, 21);
     });
   });
