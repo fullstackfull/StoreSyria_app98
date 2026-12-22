@@ -1,14 +1,14 @@
 {
  "meta": {
   "tool": "tool/graph/build_graph.py (committed generator v2)",
-  "generated_date": "2026-12-21",
+  "generated_date": "2026-12-22",
   "source_repo": "StoreSyria_app98 (Flutter admin app)",
-  "source_sha": "0737693ed565d5a2af6ca707ae42fef2796d7c6b",
+  "source_sha": "cdff27384dc0829e5db50c4f75e94caf4dd19270",
   "package": "store_go_app",
   "scope": "first-party Dart only (lib/**/*.dart)",
   "counts": {
    "dart_files": 350,
-   "classes": 708,
+   "classes": 709,
    "endpoints": 158,
    "nodes_total": 508,
    "edges_total": 1615,
@@ -2361,7 +2361,7 @@
    "type": "file",
    "kind": "controller",
    "dir": "lib/core/controller/app_studio_controller",
-   "loc": 453,
+   "loc": 467,
    "classes": [
     "AppStudioController"
    ],
@@ -7758,7 +7758,7 @@
    "type": "file",
    "kind": "i18n",
    "dir": "lib/translations",
-   "loc": 1952,
+   "loc": 1977,
    "classes": [],
    "class_info": [],
    "api_fields": [],
@@ -7771,7 +7771,7 @@
    "type": "file",
    "kind": "i18n",
    "dir": "lib/translations",
-   "loc": 2074,
+   "loc": 2099,
    "classes": [],
    "class_info": [],
    "api_fields": [],
@@ -9048,7 +9048,7 @@
    "type": "file",
    "kind": "screen",
    "dir": "lib/view/screen/app_studio_screen",
-   "loc": 979,
+   "loc": 982,
    "classes": [
     "AppStudioScreen",
     "_AppStudioScreenState",
@@ -11973,12 +11973,21 @@
    "type": "file",
    "kind": "widget",
    "dir": "lib/view/widget",
-   "loc": 216,
+   "loc": 223,
    "classes": [
+    "AppStudioTone",
     "AppStudioBuildCard",
     "_AppStudioBuildCardState"
    ],
    "class_info": [
+    {
+     "name": "AppStudioTone",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
     {
      "name": "AppStudioBuildCard",
      "decl": "class",

@@ -7,8 +7,8 @@ Sanitized, offline, static architecture graph of the Flutter admin application (
 ## Provenance
 
 - **Source repository:** StoreSyria_app98 (Flutter admin app)
-- **Source SHA:** `0737693ed565d5a2af6ca707ae42fef2796d7c6b`
-- **Generated:** 2026-12-21
+- **Source SHA:** `cdff27384dc0829e5db50c4f75e94caf4dd19270`
+- **Generated:** 2026-12-22
 - **Tool:** tool/graph/build_graph.py (committed generator v2)
 - **Dart package:** `store_go_app`
 - **Scope:** first-party Dart only (lib/**/*.dart) — screens, widgets, controllers, services, repositories, models, routes, bindings and the HTTP/API client, plus the admin-API endpoint paths the app calls.
@@ -26,7 +26,7 @@ The first artifacts under `graphify-out/` were built on 2026-12-12 by a script t
 | Metric | Value |
 |---|---:|
 | First-party Dart files | 350 |
-| Type declarations (class/enum) | 708 |
+| Type declarations (class/enum) | 709 |
 | Distinct admin-API endpoints called | 158 |
 | Graph nodes (files + endpoints) | 508 |
 | Graph edges (imports + calls) | 1615 |

@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 import 'package:store_go_app/core/controller/app_studio_controller/app_studio_controller.dart';
 import 'package:store_go_app/translations/ar.dart';
 import 'package:store_go_app/translations/en.dart';
@@ -253,6 +255,22 @@ void main() {
     expect(o.controller.uploadSuccess.value, isFalse);
     expect(o.controller.uploadMessage.value, contains('firebase_admin_credentials_present'));
     expect(o.controller.assets, isEmpty);
+
+    // The sentence is the merchant's language, and a reason this version does not know keeps the server's own.
+    Get.addTranslations({'en': en, 'ar': ar});
+    Get.locale = const Locale('ar');
+    addTearDown(() => Get.locale = null);
+    await runWithApi(o.api, () => o.controller.uploadAsset('firebase_android', tmp.path, 'upload failed'));
+    expect(o.controller.uploadMessage.value, ar['app_studio_refused_firebase_admin_credentials_present']);
+
+    final later = ApiStub()
+      ..on('app-studio/assets', <String, Object?>{
+        'status': 0,
+        'message': 'A reason from a later server.',
+        'data': <String, Object?>{'outcome': 'upload_rejected', 'code': 'something_new'},
+      }, method: 'POST');
+    await runWithApi(later, () => o.controller.uploadAsset('firebase_android', tmp.path, 'upload failed'));
+    expect(o.controller.uploadMessage.value, 'A reason from a later server.');
   });
 
   // -----------------------------------------------------------------------------------------------
@@ -492,9 +510,20 @@ void main() {
       'firebase_one_platform', 'firebase_android_required', 'firebase_ios_required', 'firebase_app_mismatch',
       'platform_api_url_invalid', 'store_unavailable', 'not_created', 'image_too_large', 'image_too_small',
       'image_unreadable', 'icon_not_square', 'icon_too_small', 'icon_small', 'logo_needs_transparency',
+      'logo_no_shape', 'app_name_invalid', 'slogan_invalid', 'short_description_invalid',
+      'firebase_app_already_registered',
     ]) {
       expect(en, contains('app_studio_issue_$code'));
       expect(ar, contains('app_studio_issue_$code'));
+    }
+    for (final String code in <String>[
+      'not_authorised', 'no_store', 'conflict', 'busy', 'no_template', 'empty_draft', 'configuration_incomplete',
+      'form_too_long', 'save_rejected', 'unknown_kind', 'no_file', 'file_empty', 'image_file_too_big',
+      'image_type_unsupported', 'firebase_file_too_big', 'firebase_file_unreadable',
+      'firebase_admin_credentials_present', 'firebase_app_already_registered', 'storage_full', 'storage_unavailable',
+    ]) {
+      expect(en, contains('app_studio_refused_$code'));
+      expect(ar, contains('app_studio_refused_$code'));
     }
   });
 }

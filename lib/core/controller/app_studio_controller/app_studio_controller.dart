@@ -72,7 +72,7 @@ class AppStudioController extends GetxController {
           if (apiRefused(data)) {
             // A 200 carrying `status: 0` — most often `not_authorised` (a non-merchant principal) or
             // `no_store` (an operator with no store selected). The server's own sentence is printed.
-            errorMessage.value = apiMessage(data, fallback: 'app_studio_failed'.tr);
+            errorMessage.value = _refusalText(data, 'app_studio_failed'.tr);
             if (!hasProject) {
               project.value = AppStudioProject.unreadable();
             }
@@ -169,7 +169,7 @@ class AppStudioController extends GetxController {
       final bool ok = result.fold<bool>(
         onSuccess: (data) {
           if (apiRefused(data)) {
-            generateMessage.value = apiMessage(data, fallback: fallback);
+            generateMessage.value = _refusalText(data, fallback);
             final Map<String, dynamic> refused = jsonMap(apiValueAt(data, ['data']));
             if (refused['issues'] is List) {
               validation.value =
@@ -241,7 +241,7 @@ class AppStudioController extends GetxController {
         onSuccess: (data) {
           if (apiRefused(data)) {
             uploadSuccess.value = false;
-            uploadMessage.value = apiMessage(data, fallback: fallback);
+            uploadMessage.value = _refusalText(data, fallback);
             return false;
           }
           final map = jsonMap(apiValueAt(data, ['data']));
@@ -293,7 +293,7 @@ class AppStudioController extends GetxController {
       result.fold(
         onSuccess: (data) {
           if (apiRefused(data)) {
-            validationMessage.value = apiMessage(data, fallback: fallback);
+            validationMessage.value = _refusalText(data, fallback);
             return;
           }
           validation.value = AppStudioValidation.fromData(jsonMap(apiValueAt(data, ['data'])));
@@ -376,7 +376,7 @@ class AppStudioController extends GetxController {
       final bool ok = result.fold<bool>(
         onSuccess: (data) {
           if (apiRefused(data)) {
-            capabilityMessage.value = apiMessage(data, fallback: fallback);
+            capabilityMessage.value = _refusalText(data, fallback);
             return false;
           }
           project.value = AppStudioProject.fromData(jsonMap(apiValueAt(data, ['data'])));
@@ -402,6 +402,20 @@ class AppStudioController extends GetxController {
     }
   }
 
+  /// Why the server refused, in the merchant's language. The server names the reason by a code and adds an
+  /// English sentence, which is shown for a code this version of the app does not know.
+  String _refusalText(dynamic data, String fallback) {
+    final Map<String, dynamic> refused = jsonMap(apiValueAt(data, ['data']));
+    for (final dynamic reason in <dynamic>[refused['code'], refused['outcome']]) {
+      final String key = 'app_studio_refused_$reason';
+      final String translated = key.tr;
+      if (reason is String && translated != key) {
+        return translated;
+      }
+    }
+    return apiMessage(data, fallback: fallback);
+  }
+
   /// The shared write flow: run the request, adopt the refreshed project on a confirmed write, and
   /// surface the server's sentence either way.
   Future<bool> _write(Future<Result<Map<String, dynamic>>> Function() request, String fallback) async {
@@ -421,7 +435,7 @@ class AppStudioController extends GetxController {
         onSuccess: (data) {
           if (apiRefused(data)) {
             writeSuccess.value = false;
-            writeMessage.value = apiMessage(data, fallback: fallback);
+            writeMessage.value = _refusalText(data, fallback);
             return false;
           }
 

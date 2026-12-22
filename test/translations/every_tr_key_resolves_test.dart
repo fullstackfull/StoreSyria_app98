@@ -177,7 +177,11 @@ void main() {
         // `issue.code` the server's configuration check can send has an `app_studio_issue_*` key
         // in both en.dart and ar.dart (added in the same change). AND the call site falls back to the
         // raw code when the key is absent, so an unanticipated code renders text rather than blank.
-        16,
+        //
+        // 16 -> 17 on 2026-12-22: `_refusalText()` in `app_studio_controller.dart` says why the server refused, by
+        // `'app_studio_refused_$reason'.tr`. Human-confirmed: every key that begins `app_studio_refused_` is in both
+        // maps, and for a code with no key the server's own sentence is shown.
+        17,
         reason: 'The number of `.tr` calls on a non-literal changed. These cannot be checked by '
             'reading the source, so each new one needs a human to confirm every value it can '
             'take is in both maps.\n${result.dynamicSites.join('\n')}',
