@@ -12,6 +12,7 @@ import 'package:store_go_app/view/screen/marketing_screen/referral_programme_scr
 import 'package:store_go_app/view/screen/marketing_screen/membership_tier_screen.dart';
 import 'package:store_go_app/view/screen/marketing_screen/recovery_queue_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/backorder_policy_screen.dart';
+import 'package:store_go_app/view/screen/app_studio_screen/app_studio_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/price_list_screen.dart';
 import 'package:store_go_app/view/screen/product_screen/store_market_screen.dart';
 import 'package:store_go_app/view/screen/order_screen/sales_channel_screen.dart';
@@ -266,6 +267,22 @@ class SettingScreen extends StatelessWidget {
                           Get.to(() => const BackorderPolicyScreen());
                         },
                       ),
+
+                    // `AB-04` (Phase 07 App Builder) — the merchant App Studio workspace. NOT wrapped in
+                    // a `mayOffer` permission guard, because the door invents no fine-grained permission:
+                    // it gates on an authenticated merchant that resolves its OWN store (operators pass),
+                    // so any merchant principal reaching this screen can open it, and a principal that
+                    // cannot resolve a store sees the server's own `no_store`/`not_authorised` sentence.
+                    // The screen configures only; building and downloading the app stays owner-gated.
+                    settingCard(
+                      isDark: isDark,
+                      icon: DefaultImages.productIcn,
+                      title: 'app_studio_title'.tr,
+                      subtitle: 'app_studio_subtitle'.tr,
+                      function: () {
+                        Get.to(() => const AppStudioScreen());
+                      },
+                    ),
 
                     // `PRICE-002(b)` — the configured price lists (READ-ONLY), offered on `Manage
                     // Products`. The server's read door gates operator first, then the tenant owner,

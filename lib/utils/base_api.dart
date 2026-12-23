@@ -726,6 +726,33 @@ class API {
   static String backorderPolicyDefaultUrl = '/backorder-policy/default';
   static String backorderPolicyPromiseUrl = '/backorder-policy/products/{product}/promise';
 
+  // `AB-04` (Phase 07 App Builder / منشئ تطبيقات المتجر) — the merchant's App Studio workspace doors.
+  // `GET app-studio` reads the store's one project and its working draft (or a not-created state);
+  // `POST app-studio/project` idempotently creates that one project; `POST app-studio/draft` saves the
+  // working configuration with an optimistic-lock `row_version`. The store is resolved SERVER-SIDE from
+  // the signed-in principal, so no store id is ever sent; a non-merchant token is refused HTTP 200
+  // `status:0` (never 401). The payload is secret-free (state, the opaque store_key, versions) and NO
+  // app source and NO export/download travels on these doors -- that surface is owner-gated and absent.
+  static String appStudioUrl = '/app-studio';
+  static String appStudioProjectUrl = '/app-studio/project';
+  static String appStudioDraftUrl = '/app-studio/draft';
+  // AB-04 v3 — the store's App Studio assets: GET lists them, POST (multipart) uploads one (an app
+  // image or a Firebase client file). The server refuses server-credential material before storing and
+  // returns only a non-secret summary; the store is resolved from the principal, so no store id is sent.
+  static String appStudioAssetsUrl = '/app-studio/assets';
+  // AB-04 v4 — a SIMULATED validation preview of the saved draft: GET runs a platform-side check (no
+  // generator, persists nothing) and answers {simulated:true, ok, issues}. A pass does NOT promise the
+  // authoritative build will accept the config; no source and no export/download travels here.
+  static String appStudioValidateUrl = '/app-studio/validate';
+  // AB-04 v5 — the capability MENU: the optional features the active template version declares
+  // (operator-defined, bilingual labels), merged with the merchant's saved choices. READ ONLY — the
+  // merchant's choices are saved through the draft-save door (form.capabilities). No source, no export.
+  static String appStudioCapabilitiesUrl = '/app-studio/capabilities';
+  // AB-04 v6 — POST asks for a build of the saved draft (queued; a second press returns the same one);
+  // GET lists the store's own builds and their state. Neither carries source, an archive path or a link.
+  static String appStudioGenerateUrl = '/app-studio/generate';
+  static String appStudioExportsUrl = '/app-studio/exports';
+
   // `PRICE-002(b)` — the store's configured price lists, READ-ONLY. `GET api/admin/price-lists`
   // (`PriceListApiController::index`), the admin twin of the web `PriceListController::index`, onto
   // the same `PriceListDirectory::forStore()` reader: per-product base prices, each with its customer

@@ -1,52 +1,53 @@
 {
  "meta": {
   "tool": "tool/graph/build_graph.py (committed generator v2)",
-  "generated_date": "2026-12-17",
+  "generated_date": "2026-12-22",
   "source_repo": "StoreSyria_app98 (Flutter admin app)",
-  "source_sha": "badbf702e27561c4859d4a507e4fa558b3fbc417",
+  "source_sha": "cdff27384dc0829e5db50c4f75e94caf4dd19270",
   "package": "store_go_app",
   "scope": "first-party Dart only (lib/**/*.dart)",
   "counts": {
-   "dart_files": 252,
-   "classes": 507,
-   "endpoints": 110,
-   "nodes_total": 362,
-   "edges_total": 1226,
-   "import_edges": 1116,
-   "calls_edges": 110,
+   "dart_files": 350,
+   "classes": 709,
+   "endpoints": 158,
+   "nodes_total": 508,
+   "edges_total": 1615,
+   "import_edges": 1456,
+   "calls_edges": 159,
    "external_packages": 35
   },
   "kind_counts": {
    "app": 2,
    "binding": 11,
    "config": 2,
-   "controller": 36,
+   "controller": 58,
    "i18n": 3,
    "logic": 2,
-   "model": 50,
+   "model": 76,
    "network": 3,
-   "repository": 27,
+   "repository": 50,
    "route": 1,
-   "screen": 52,
+   "screen": 77,
    "service": 2,
    "util": 11,
-   "widget": 50
+   "widget": 52
   }
  },
  "external_packages": {
-  "get": 163,
-  "flutter": 159,
-  "flutter_screenutil": 77,
+  "get": 240,
+  "flutter": 188,
+  "flutter_screenutil": 83,
   "cached_network_image": 7,
   "flutter_svg": 5,
   "http": 5,
   "intl": 5,
+  "file_picker": 3,
   "flutter_html": 3,
   "pdf": 3,
   "url_launcher": 3,
   "dotted_border": 2,
-  "file_picker": 2,
   "firebase_messaging": 2,
+  "image_picker": 2,
   "lottie": 2,
   "device_info_plus": 1,
   "device_preview": 1,
@@ -59,7 +60,6 @@
   "flutter_slidable": 1,
   "get_storage": 1,
   "html": 1,
-  "image_picker": 1,
   "liquid_pull_to_refresh": 1,
   "logger": 1,
   "open_file": 1,
@@ -81,17 +81,35 @@
   "api/admin/addreview",
   "api/admin/addshipping",
   "api/admin/addtax",
+  "api/admin/addtaxmethod",
   "api/admin/adminlogin",
   "api/admin/adminlogout",
+  "api/admin/analytics-custom-report-run",
+  "api/admin/analytics-custom-reports",
   "api/admin/announcements",
+  "api/admin/app-studio",
+  "api/admin/app-studio/assets",
+  "api/admin/app-studio/capabilities",
+  "api/admin/app-studio/draft",
+  "api/admin/app-studio/exports",
+  "api/admin/app-studio/generate",
+  "api/admin/app-studio/project",
+  "api/admin/app-studio/validate",
   "api/admin/assignOrders",
+  "api/admin/backorder-policy",
+  "api/admin/backorder-policy/default",
+  "api/admin/backorder-policy/products/{product}/promise",
   "api/admin/base_url",
   "api/admin/categorylist",
   "api/admin/changestore",
+  "api/admin/countries",
   "api/admin/couponlist",
   "api/admin/createOrderViaApi",
   "api/admin/createproduct",
   "api/admin/customer-segments",
+  "api/admin/customer-segments/{segment}",
+  "api/admin/customer-segments/{segment}/members",
+  "api/admin/customer-segments/{segment}/members/{customer}",
   "api/admin/customer-segments/{segment}/tier",
   "api/admin/customer/orders",
   "api/admin/customerlist",
@@ -104,6 +122,7 @@
   "api/admin/deleteshipping",
   "api/admin/deletestore",
   "api/admin/deletetax",
+  "api/admin/deletetaxmethod",
   "api/admin/deliveryboyStore",
   "api/admin/deliveryboysDestroy",
   "api/admin/deliveryboysIndex",
@@ -116,6 +135,7 @@
   "api/admin/get-currency-rates",
   "api/admin/getActivePaymentMethods",
   "api/admin/getAvailableLanguages",
+  "api/admin/getCitiesByState",
   "api/admin/getCurrenciesApi",
   "api/admin/getCurrentLanguageAndCurrency",
   "api/admin/getStatesByCountry",
@@ -124,30 +144,50 @@
   "api/admin/getloyalitysetting",
   "api/admin/help-topics",
   "api/admin/indexAllPlan",
+  "api/admin/inventory",
+  "api/admin/inventory-history",
   "api/admin/loyalitysetting",
+  "api/admin/loyalty-programme",
+  "api/admin/marketing-campaigns",
+  "api/admin/merchant-analytics",
   "api/admin/merchant-release-notes",
   "api/admin/my-features",
   "api/admin/notification",
   "api/admin/notification/mark-all-as-read",
   "api/admin/notification/mark-as-read",
+  "api/admin/order-exchange",
+  "api/admin/order-exchanges",
+  "api/admin/order-follow-up",
+  "api/admin/order-return-inspection",
+  "api/admin/order-returns",
+  "api/admin/order-status-report",
   "api/admin/orderlist",
   "api/admin/orders/cod-collection",
   "api/admin/orders/fulfilment-stage",
   "api/admin/orders/notes/create",
   "api/admin/orders/notes/delete",
+  "api/admin/orders/notes/update",
   "api/admin/orders/pick-list",
   "api/admin/orders/shipment",
   "api/admin/orders/shipment-state",
   "api/admin/orders/update-status",
+  "api/admin/price-lists",
+  "api/admin/price-lists/{priceList}",
+  "api/admin/product-price-explanation",
   "api/admin/productbrandlist",
   "api/admin/productlabellist",
   "api/admin/productlist",
+  "api/admin/recovery-queue",
+  "api/admin/referral-programme",
+  "api/admin/return-policy",
   "api/admin/reviewlist",
   "api/admin/reviewstatus",
+  "api/admin/sales-channels",
   "api/admin/searchCustomerByName",
   "api/admin/searchProductsByName",
   "api/admin/searchdata",
   "api/admin/searchproduct",
+  "api/admin/shipping-zones",
   "api/admin/shippinglist",
   "api/admin/staticsdata",
   "api/admin/stock-holds",
@@ -155,7 +195,13 @@
   "api/admin/stocktake",
   "api/admin/stocktake/adjust",
   "api/admin/stocktake/count",
+  "api/admin/store-markets",
+  "api/admin/store-roles",
+  "api/admin/store-staff",
   "api/admin/store/fcm-token",
+  "api/admin/subscription-invoice",
+  "api/admin/subscription-invoices",
+  "api/admin/tax-rates",
   "api/admin/taxlist",
   "api/admin/testmail",
   "api/admin/toggle-currency-status",
@@ -171,6 +217,7 @@
   "api/admin/updatereview",
   "api/admin/updateshipping",
   "api/admin/updatetax",
+  "api/admin/updatetaxmethod",
   "api/admin/view-used-coupon",
   "api/admin/vieworder",
   "api/admin/viewproduct",
@@ -180,7 +227,8 @@
   "api/admin/warehouses",
   "api/admin/warehouses/stock",
   "api/admin/warehouses/stock/{product}",
-  "api/admin/warehouses/transfer/{product}"
+  "api/admin/warehouses/transfer/{product}",
+  "api/admin/warehouses/{warehouse}"
  ],
  "nodes": [
   {
@@ -426,6 +474,121 @@
    "net_methods": []
   },
   {
+   "id": "lib/config/repository/app_studio_repository.dart",
+   "label": "app_studio_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 133,
+   "classes": [
+    "AppStudioRepository"
+   ],
+   "class_info": [
+    {
+     "name": "AppStudioRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "appStudioAssetsUrl",
+    "appStudioCapabilitiesUrl",
+    "appStudioDraftUrl",
+    "appStudioExportsUrl",
+    "appStudioGenerateUrl",
+    "appStudioProjectUrl",
+    "appStudioUrl",
+    "appStudioValidateUrl",
+    "langUrl"
+   ],
+   "endpoints": [
+    "api/admin/app-studio",
+    "api/admin/app-studio/assets",
+    "api/admin/app-studio/capabilities",
+    "api/admin/app-studio/draft",
+    "api/admin/app-studio/exports",
+    "api/admin/app-studio/generate",
+    "api/admin/app-studio/project",
+    "api/admin/app-studio/validate"
+   ],
+   "net_methods": [
+    "getRequest",
+    "multipartRequest",
+    "postRequest"
+   ]
+  },
+  {
+   "id": "lib/config/repository/backorder_policy_repository.dart",
+   "label": "backorder_policy_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 93,
+   "classes": [
+    "BackorderPolicyRepository"
+   ],
+   "class_info": [
+    {
+     "name": "BackorderPolicyRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "backorderPolicyDefaultUrl",
+    "backorderPolicyPromiseUrl",
+    "backorderPolicyUrl",
+    "langUrl"
+   ],
+   "endpoints": [
+    "api/admin/backorder-policy",
+    "api/admin/backorder-policy/default",
+    "api/admin/backorder-policy/products/{product}/promise"
+   ],
+   "net_methods": [
+    "getRequest",
+    "postRequest"
+   ]
+  },
+  {
+   "id": "lib/config/repository/campaign_repository.dart",
+   "label": "campaign_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 25,
+   "classes": [
+    "CampaignRepository"
+   ],
+   "class_info": [
+    {
+     "name": "CampaignRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "andPageUrl",
+    "marketingCampaignsUrl",
+    "storeIdUrl"
+   ],
+   "endpoints": [
+    "api/admin/marketing-campaigns"
+   ],
+   "net_methods": [
+    "getRequest"
+   ]
+  },
+  {
    "id": "lib/config/repository/category_repository.dart",
    "label": "category_repository.dart",
    "type": "file",
@@ -499,6 +662,41 @@
     "api/admin/generatecode",
     "api/admin/updatecoupon",
     "api/admin/view-used-coupon"
+   ],
+   "net_methods": [
+    "deleteRequest",
+    "getRequest",
+    "postRequest"
+   ]
+  },
+  {
+   "id": "lib/config/repository/custom_report_repository.dart",
+   "label": "custom_report_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 62,
+   "classes": [
+    "CustomReportRepository"
+   ],
+   "class_info": [
+    {
+     "name": "CustomReportRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "analyticsCustomReportRunUrl",
+    "analyticsCustomReportsUrl",
+    "storeIdUrl"
+   ],
+   "endpoints": [
+    "api/admin/analytics-custom-report-run",
+    "api/admin/analytics-custom-reports"
    ],
    "net_methods": [
     "deleteRequest",
@@ -666,6 +864,103 @@
    ]
   },
   {
+   "id": "lib/config/repository/geo_repository.dart",
+   "label": "geo_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 55,
+   "classes": [
+    "GeoRepository"
+   ],
+   "class_info": [
+    {
+     "name": "GeoRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "countryQueryUrl",
+    "getCitiesUrl",
+    "getCountriesUrl",
+    "getStatesUrl"
+   ],
+   "endpoints": [
+    "api/admin/countries",
+    "api/admin/getCitiesByState",
+    "api/admin/getStatesByCountry"
+   ],
+   "net_methods": [
+    "getRequest"
+   ]
+  },
+  {
+   "id": "lib/config/repository/inventory_repository.dart",
+   "label": "inventory_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 53,
+   "classes": [
+    "InventoryRepository"
+   ],
+   "class_info": [
+    {
+     "name": "InventoryRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "inventoryUrl",
+    "langUrl"
+   ],
+   "endpoints": [
+    "api/admin/inventory"
+   ],
+   "net_methods": [
+    "getRequest"
+   ]
+  },
+  {
+   "id": "lib/config/repository/loyalty_programme_repository.dart",
+   "label": "loyalty_programme_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 33,
+   "classes": [
+    "LoyaltyProgrammeRepository"
+   ],
+   "class_info": [
+    {
+     "name": "LoyaltyProgrammeRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "langUrl",
+    "loyaltyProgrammeUrl"
+   ],
+   "endpoints": [
+    "api/admin/loyalty-programme"
+   ],
+   "net_methods": [
+    "getRequest"
+   ]
+  },
+  {
    "id": "lib/config/repository/loyalty_repository.dart",
    "label": "loyalty_repository.dart",
    "type": "file",
@@ -705,7 +1000,7 @@
    "type": "file",
    "kind": "repository",
    "dir": "lib/config/repository",
-   "loc": 106,
+   "loc": 137,
    "classes": [
     "MembershipTierRepository"
    ],
@@ -722,16 +1017,50 @@
    "api_fields": [
     "andPageUrl",
     "customerSegmentTierUrl",
+    "customerSegmentUrl",
     "customerSegmentsUrl",
     "storeIdUrl"
    ],
    "endpoints": [
     "api/admin/customer-segments",
+    "api/admin/customer-segments/{segment}",
     "api/admin/customer-segments/{segment}/tier"
    ],
    "net_methods": [
+    "deleteRequest",
     "getRequest",
     "postRequest"
+   ]
+  },
+  {
+   "id": "lib/config/repository/merchant_analytics_repository.dart",
+   "label": "merchant_analytics_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 43,
+   "classes": [
+    "MerchantAnalyticsRepository"
+   ],
+   "class_info": [
+    {
+     "name": "MerchantAnalyticsRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "langUrl",
+    "merchantAnalyticsUrl"
+   ],
+   "endpoints": [
+    "api/admin/merchant-analytics"
+   ],
+   "net_methods": [
+    "getRequest"
    ]
   },
   {
@@ -764,6 +1093,37 @@
    ],
    "net_methods": [
     "postRequest"
+   ]
+  },
+  {
+   "id": "lib/config/repository/order_follow_up_repository.dart",
+   "label": "order_follow_up_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 50,
+   "classes": [
+    "OrderFollowUpRepository"
+   ],
+   "class_info": [
+    {
+     "name": "OrderFollowUpRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "langUrl",
+    "orderFollowUpUrl"
+   ],
+   "endpoints": [
+    "api/admin/order-follow-up"
+   ],
+   "net_methods": [
+    "getRequest"
    ]
   },
   {
@@ -804,7 +1164,7 @@
    "type": "file",
    "kind": "repository",
    "dir": "lib/config/repository",
-   "loc": 271,
+   "loc": 420,
    "classes": [
     "OrderRepository",
     "OrderDetailRepository"
@@ -837,9 +1197,16 @@
     "createOrderUrl",
     "deleteOrderNoteUrl",
     "deleteOrderUrl",
+    "editOrderNoteUrl",
+    "langUrl",
+    "orderExchangesUrl",
     "orderIdUrl",
     "orderListUrl",
+    "orderReturnInspectionUrl",
+    "orderReturnsUrl",
+    "orderStatusReportUrl",
     "recordCodCollectionUrl",
+    "recordOrderExchangeUrl",
     "recordOrderShipmentUrl",
     "storeIdUrl",
     "topOrdersUrl",
@@ -853,11 +1220,17 @@
     "api/admin/assignOrders",
     "api/admin/createOrderViaApi",
     "api/admin/deleteorder",
+    "api/admin/order-exchange",
+    "api/admin/order-exchanges",
+    "api/admin/order-return-inspection",
+    "api/admin/order-returns",
+    "api/admin/order-status-report",
     "api/admin/orderlist",
     "api/admin/orders/cod-collection",
     "api/admin/orders/fulfilment-stage",
     "api/admin/orders/notes/create",
     "api/admin/orders/notes/delete",
+    "api/admin/orders/notes/update",
     "api/admin/orders/shipment",
     "api/admin/orders/shipment-state",
     "api/admin/orders/update-status",
@@ -932,6 +1305,71 @@
    ]
   },
   {
+   "id": "lib/config/repository/price_explanation_repository.dart",
+   "label": "price_explanation_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 53,
+   "classes": [
+    "PriceExplanationRepository"
+   ],
+   "class_info": [
+    {
+     "name": "PriceExplanationRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "priceExplanationUrl"
+   ],
+   "endpoints": [
+    "api/admin/product-price-explanation"
+   ],
+   "net_methods": [
+    "getRequest"
+   ]
+  },
+  {
+   "id": "lib/config/repository/price_list_repository.dart",
+   "label": "price_list_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 127,
+   "classes": [
+    "PriceListRepository"
+   ],
+   "class_info": [
+    {
+     "name": "PriceListRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "langUrl",
+    "priceListRowUrl",
+    "priceListsUrl"
+   ],
+   "endpoints": [
+    "api/admin/price-lists",
+    "api/admin/price-lists/{priceList}"
+   ],
+   "net_methods": [
+    "deleteRequest",
+    "getRequest",
+    "postRequest"
+   ]
+  },
+  {
    "id": "lib/config/repository/product_repository.dart",
    "label": "product_repository.dart",
    "type": "file",
@@ -990,6 +1428,68 @@
    ]
   },
   {
+   "id": "lib/config/repository/recovery_repository.dart",
+   "label": "recovery_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 53,
+   "classes": [
+    "RecoveryRepository"
+   ],
+   "class_info": [
+    {
+     "name": "RecoveryRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "langUrl",
+    "recoveryQueueUrl"
+   ],
+   "endpoints": [
+    "api/admin/recovery-queue"
+   ],
+   "net_methods": [
+    "getRequest"
+   ]
+  },
+  {
+   "id": "lib/config/repository/referral_programme_repository.dart",
+   "label": "referral_programme_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 33,
+   "classes": [
+    "ReferralProgrammeRepository"
+   ],
+   "class_info": [
+    {
+     "name": "ReferralProgrammeRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "langUrl",
+    "referralProgrammeUrl"
+   ],
+   "endpoints": [
+    "api/admin/referral-programme"
+   ],
+   "net_methods": [
+    "getRequest"
+   ]
+  },
+  {
    "id": "lib/config/repository/release_notes_repository.dart",
    "label": "release_notes_repository.dart",
    "type": "file",
@@ -1018,6 +1518,38 @@
    ],
    "net_methods": [
     "getRequest"
+   ]
+  },
+  {
+   "id": "lib/config/repository/return_policy_repository.dart",
+   "label": "return_policy_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 57,
+   "classes": [
+    "ReturnPolicyRepository"
+   ],
+   "class_info": [
+    {
+     "name": "ReturnPolicyRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "langUrl",
+    "returnPolicyUrl"
+   ],
+   "endpoints": [
+    "api/admin/return-policy"
+   ],
+   "net_methods": [
+    "getRequest",
+    "postRequest"
    ]
   },
   {
@@ -1063,6 +1595,37 @@
    ]
   },
   {
+   "id": "lib/config/repository/sales_channel_repository.dart",
+   "label": "sales_channel_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 37,
+   "classes": [
+    "SalesChannelRepository"
+   ],
+   "class_info": [
+    {
+     "name": "SalesChannelRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "langUrl",
+    "salesChannelsUrl"
+   ],
+   "endpoints": [
+    "api/admin/sales-channels"
+   ],
+   "net_methods": [
+    "getRequest"
+   ]
+  },
+  {
    "id": "lib/config/repository/search_repository.dart",
    "label": "search_repository.dart",
    "type": "file",
@@ -1089,6 +1652,42 @@
     "api/admin/searchdata"
    ],
    "net_methods": [
+    "postRequest"
+   ]
+  },
+  {
+   "id": "lib/config/repository/segment_member_repository.dart",
+   "label": "segment_member_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 56,
+   "classes": [
+    "SegmentMemberRepository"
+   ],
+   "class_info": [
+    {
+     "name": "SegmentMemberRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "andPageUrl",
+    "customerSegmentMemberUrl",
+    "customerSegmentMembersUrl",
+    "storeIdUrl"
+   ],
+   "endpoints": [
+    "api/admin/customer-segments/{segment}/members",
+    "api/admin/customer-segments/{segment}/members/{customer}"
+   ],
+   "net_methods": [
+    "deleteRequest",
+    "getRequest",
     "postRequest"
    ]
   },
@@ -1170,6 +1769,68 @@
    ]
   },
   {
+   "id": "lib/config/repository/shipping_zone_repository.dart",
+   "label": "shipping_zone_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 54,
+   "classes": [
+    "ShippingZoneRepository"
+   ],
+   "class_info": [
+    {
+     "name": "ShippingZoneRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "langUrl",
+    "shippingZonesUrl"
+   ],
+   "endpoints": [
+    "api/admin/shipping-zones"
+   ],
+   "net_methods": [
+    "getRequest"
+   ]
+  },
+  {
+   "id": "lib/config/repository/staff_repository.dart",
+   "label": "staff_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 21,
+   "classes": [
+    "StaffRepository"
+   ],
+   "class_info": [
+    {
+     "name": "StaffRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "storeIdUrl",
+    "storeStaffUrl"
+   ],
+   "endpoints": [
+    "api/admin/store-staff"
+   ],
+   "net_methods": [
+    "getRequest"
+   ]
+  },
+  {
    "id": "lib/config/repository/statistics_repository.dart",
    "label": "statistics_repository.dart",
    "type": "file",
@@ -1195,6 +1856,37 @@
    ],
    "endpoints": [
     "api/admin/staticsdata"
+   ],
+   "net_methods": [
+    "getRequest"
+   ]
+  },
+  {
+   "id": "lib/config/repository/stock_history_repository.dart",
+   "label": "stock_history_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 51,
+   "classes": [
+    "StockHistoryRepository"
+   ],
+   "class_info": [
+    {
+     "name": "StockHistoryRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "inventoryHistoryUrl",
+    "langUrl"
+   ],
+   "endpoints": [
+    "api/admin/inventory-history"
    ],
    "net_methods": [
     "getRequest"
@@ -1272,6 +1964,68 @@
    ]
   },
   {
+   "id": "lib/config/repository/store_market_repository.dart",
+   "label": "store_market_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 55,
+   "classes": [
+    "StoreMarketRepository"
+   ],
+   "class_info": [
+    {
+     "name": "StoreMarketRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "langUrl",
+    "storeMarketsUrl"
+   ],
+   "endpoints": [
+    "api/admin/store-markets"
+   ],
+   "net_methods": [
+    "getRequest"
+   ]
+  },
+  {
+   "id": "lib/config/repository/store_role_repository.dart",
+   "label": "store_role_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 21,
+   "classes": [
+    "StoreRoleRepository"
+   ],
+   "class_info": [
+    {
+     "name": "StoreRoleRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "storeIdUrl",
+    "storeRolesUrl"
+   ],
+   "endpoints": [
+    "api/admin/store-roles"
+   ],
+   "net_methods": [
+    "getRequest"
+   ]
+  },
+  {
    "id": "lib/config/repository/store_settings_repository.dart",
    "label": "store_settings_repository.dart",
    "type": "file",
@@ -1327,6 +2081,39 @@
    ]
   },
   {
+   "id": "lib/config/repository/subscription_invoice_repository.dart",
+   "label": "subscription_invoice_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 51,
+   "classes": [
+    "SubscriptionInvoiceRepository"
+   ],
+   "class_info": [
+    {
+     "name": "SubscriptionInvoiceRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "langUrl",
+    "subscriptionInvoiceUrl",
+    "subscriptionInvoicesUrl"
+   ],
+   "endpoints": [
+    "api/admin/subscription-invoice",
+    "api/admin/subscription-invoices"
+   ],
+   "net_methods": [
+    "getRequest"
+   ]
+  },
+  {
    "id": "lib/config/repository/support_repository.dart",
    "label": "support_repository.dart",
    "type": "file",
@@ -1358,6 +2145,47 @@
    ],
    "net_methods": [
     "getRequest"
+   ]
+  },
+  {
+   "id": "lib/config/repository/tax_rate_repository.dart",
+   "label": "tax_rate_repository.dart",
+   "type": "file",
+   "kind": "repository",
+   "dir": "lib/config/repository",
+   "loc": 113,
+   "classes": [
+    "TaxRateRepository"
+   ],
+   "class_info": [
+    {
+     "name": "TaxRateRepository",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [
+    "addTaxMethodUrl",
+    "deleteTaxMethodUrl",
+    "langUrl",
+    "storeIdUrl",
+    "taxMethodIdUrl",
+    "taxRatesUrl",
+    "updateTaxMethodUrl"
+   ],
+   "endpoints": [
+    "api/admin/addtaxmethod",
+    "api/admin/deletetaxmethod",
+    "api/admin/tax-rates",
+    "api/admin/updatetaxmethod"
+   ],
+   "net_methods": [
+    "deleteRequest",
+    "getRequest",
+    "postRequest"
    ]
   },
   {
@@ -1443,7 +2271,7 @@
    "type": "file",
    "kind": "repository",
    "dir": "lib/config/repository",
-   "loc": 118,
+   "loc": 231,
    "classes": [
     "WarehouseRepository"
    ],
@@ -1461,6 +2289,7 @@
     "productIdUrl",
     "storeIdUrl",
     "warehouseAllocateUrl",
+    "warehousePlaceUrl",
     "warehouseStockUrl",
     "warehouseTransferUrl",
     "warehousesUrl"
@@ -1469,9 +2298,11 @@
     "api/admin/warehouses",
     "api/admin/warehouses/stock",
     "api/admin/warehouses/stock/{product}",
-    "api/admin/warehouses/transfer/{product}"
+    "api/admin/warehouses/transfer/{product}",
+    "api/admin/warehouses/{warehouse}"
    ],
    "net_methods": [
+    "deleteRequest",
     "getRequest",
     "postRequest"
    ]
@@ -1515,6 +2346,30 @@
      "name": "AppLightTheme",
      "decl": "class",
      "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/controller/app_studio_controller/app_studio_controller.dart",
+   "label": "app_studio_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/app_studio_controller",
+   "loc": 467,
+   "classes": [
+    "AppStudioController"
+   ],
+   "class_info": [
+    {
+     "name": "AppStudioController",
+     "decl": "class",
+     "extends": "GetxController",
      "implements": [],
      "with": [],
      "on": null
@@ -1877,18 +2732,138 @@
    "net_methods": []
   },
   {
+   "id": "lib/core/controller/marketing_controller/campaign_controller.dart",
+   "label": "campaign_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/marketing_controller",
+   "loc": 62,
+   "classes": [
+    "CampaignController"
+   ],
+   "class_info": [
+    {
+     "name": "CampaignController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/controller/marketing_controller/loyalty_programme_controller.dart",
+   "label": "loyalty_programme_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/marketing_controller",
+   "loc": 78,
+   "classes": [
+    "LoyaltyProgrammeController"
+   ],
+   "class_info": [
+    {
+     "name": "LoyaltyProgrammeController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/core/controller/marketing_controller/membership_tier_controller.dart",
    "label": "membership_tier_controller.dart",
    "type": "file",
    "kind": "controller",
    "dir": "lib/core/controller/marketing_controller",
-   "loc": 239,
+   "loc": 361,
    "classes": [
     "MembershipTierController"
    ],
    "class_info": [
     {
      "name": "MembershipTierController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/controller/marketing_controller/recovery_queue_controller.dart",
+   "label": "recovery_queue_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/marketing_controller",
+   "loc": 88,
+   "classes": [
+    "RecoveryQueueController"
+   ],
+   "class_info": [
+    {
+     "name": "RecoveryQueueController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/controller/marketing_controller/referral_programme_controller.dart",
+   "label": "referral_programme_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/marketing_controller",
+   "loc": 78,
+   "classes": [
+    "ReferralProgrammeController"
+   ],
+   "class_info": [
+    {
+     "name": "ReferralProgrammeController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/controller/marketing_controller/segment_members_controller.dart",
+   "label": "segment_members_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/marketing_controller",
+   "loc": 119,
+   "classes": [
+    "SegmentMembersController"
+   ],
+   "class_info": [
+    {
+     "name": "SegmentMembersController",
      "decl": "class",
      "extends": "GetxController",
      "implements": [],
@@ -1959,12 +2934,60 @@
    "net_methods": []
   },
   {
+   "id": "lib/core/controller/order_controller/custom_report_controller.dart",
+   "label": "custom_report_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/order_controller",
+   "loc": 147,
+   "classes": [
+    "CustomReportController"
+   ],
+   "class_info": [
+    {
+     "name": "CustomReportController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/controller/order_controller/merchant_analytics_controller.dart",
+   "label": "merchant_analytics_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/order_controller",
+   "loc": 84,
+   "classes": [
+    "MerchantAnalyticsController"
+   ],
+   "class_info": [
+    {
+     "name": "MerchantAnalyticsController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/core/controller/order_controller/order_controller.dart",
    "label": "order_controller.dart",
    "type": "file",
    "kind": "controller",
    "dir": "lib/core/controller/order_controller",
-   "loc": 1355,
+   "loc": 1759,
    "classes": [
     "OrderListMode",
     "OrderLineItem",
@@ -2003,6 +3026,30 @@
    "net_methods": []
   },
   {
+   "id": "lib/core/controller/order_controller/order_follow_up_controller.dart",
+   "label": "order_follow_up_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/order_controller",
+   "loc": 87,
+   "classes": [
+    "OrderFollowUpController"
+   ],
+   "class_info": [
+    {
+     "name": "OrderFollowUpController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/core/controller/order_controller/order_pick_list_controller.dart",
    "label": "order_pick_list_controller.dart",
    "type": "file",
@@ -2015,6 +3062,126 @@
    "class_info": [
     {
      "name": "OrderPickListController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/controller/order_controller/return_policy_controller.dart",
+   "label": "return_policy_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/order_controller",
+   "loc": 148,
+   "classes": [
+    "ReturnPolicyController"
+   ],
+   "class_info": [
+    {
+     "name": "ReturnPolicyController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/controller/order_controller/sales_channel_controller.dart",
+   "label": "sales_channel_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/order_controller",
+   "loc": 84,
+   "classes": [
+    "SalesChannelController"
+   ],
+   "class_info": [
+    {
+     "name": "SalesChannelController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/controller/order_controller/staff_controller.dart",
+   "label": "staff_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/order_controller",
+   "loc": 60,
+   "classes": [
+    "StaffController"
+   ],
+   "class_info": [
+    {
+     "name": "StaffController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/controller/order_controller/store_role_controller.dart",
+   "label": "store_role_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/order_controller",
+   "loc": 60,
+   "classes": [
+    "StoreRoleController"
+   ],
+   "class_info": [
+    {
+     "name": "StoreRoleController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/controller/order_controller/tax_rate_controller.dart",
+   "label": "tax_rate_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/order_controller",
+   "loc": 200,
+   "classes": [
+    "TaxRateController"
+   ],
+   "class_info": [
+    {
+     "name": "TaxRateController",
      "decl": "class",
      "extends": "GetxController",
      "implements": [],
@@ -2099,6 +3266,78 @@
    "net_methods": []
   },
   {
+   "id": "lib/core/controller/product_controller/backorder_policy_controller.dart",
+   "label": "backorder_policy_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/product_controller",
+   "loc": 164,
+   "classes": [
+    "BackorderPolicyController"
+   ],
+   "class_info": [
+    {
+     "name": "BackorderPolicyController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/controller/product_controller/price_explanation_controller.dart",
+   "label": "price_explanation_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/product_controller",
+   "loc": 92,
+   "classes": [
+    "PriceExplanationController"
+   ],
+   "class_info": [
+    {
+     "name": "PriceExplanationController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/controller/product_controller/price_list_controller.dart",
+   "label": "price_list_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/product_controller",
+   "loc": 196,
+   "classes": [
+    "PriceListController"
+   ],
+   "class_info": [
+    {
+     "name": "PriceListController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/core/controller/product_controller/product_controller.dart",
    "label": "product_controller.dart",
    "type": "file",
@@ -2158,6 +3397,54 @@
    "net_methods": []
   },
   {
+   "id": "lib/core/controller/product_controller/shipping_zone_controller.dart",
+   "label": "shipping_zone_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/product_controller",
+   "loc": 88,
+   "classes": [
+    "ShippingZoneController"
+   ],
+   "class_info": [
+    {
+     "name": "ShippingZoneController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/controller/product_controller/store_market_controller.dart",
+   "label": "store_market_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/product_controller",
+   "loc": 88,
+   "classes": [
+    "StoreMarketController"
+   ],
+   "class_info": [
+    {
+     "name": "StoreMarketController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/core/controller/profile_controller/profile_controller.dart",
    "label": "profile_controller.dart",
    "type": "file",
@@ -2191,6 +3478,30 @@
     "handleUnauthorized",
     "postRequest"
    ]
+  },
+  {
+   "id": "lib/core/controller/saas_controller/subscription_invoice_controller.dart",
+   "label": "subscription_invoice_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/saas_controller",
+   "loc": 129,
+   "classes": [
+    "SubscriptionInvoiceController"
+   ],
+   "class_info": [
+    {
+     "name": "SubscriptionInvoiceController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
   },
   {
    "id": "lib/core/controller/setting_controller/email_setting_controller.dart",
@@ -2315,6 +3626,54 @@
    "net_methods": []
   },
   {
+   "id": "lib/core/controller/stock_controller/inventory_controller.dart",
+   "label": "inventory_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/stock_controller",
+   "loc": 88,
+   "classes": [
+    "InventoryController"
+   ],
+   "class_info": [
+    {
+     "name": "InventoryController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/controller/stock_controller/stock_history_controller.dart",
+   "label": "stock_history_controller.dart",
+   "type": "file",
+   "kind": "controller",
+   "dir": "lib/core/controller/stock_controller",
+   "loc": 94,
+   "classes": [
+    "StockHistoryController"
+   ],
+   "class_info": [
+    {
+     "name": "StockHistoryController",
+     "decl": "class",
+     "extends": "GetxController",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/core/controller/stock_controller/stock_hold_controller.dart",
    "label": "stock_hold_controller.dart",
    "type": "file",
@@ -2377,7 +3736,7 @@
    "type": "file",
    "kind": "controller",
    "dir": "lib/core/controller/stock_controller",
-   "loc": 343,
+   "loc": 474,
    "classes": [
     "WarehouseController"
    ],
@@ -2531,6 +3890,150 @@
     },
     {
      "name": "HelpTopics",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/app_studio_model.dart",
+   "label": "app_studio_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 360,
+   "classes": [
+    "AppStudioDraftSummary",
+    "AppStudioProject",
+    "AppStudioAsset",
+    "AppStudioValidationIssue",
+    "AppStudioValidation",
+    "AppStudioExport",
+    "AppStudioCapability"
+   ],
+   "class_info": [
+    {
+     "name": "AppStudioDraftSummary",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "AppStudioProject",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "AppStudioAsset",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "AppStudioValidationIssue",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "AppStudioValidation",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "AppStudioExport",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "AppStudioCapability",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/backorder_policy_model.dart",
+   "label": "backorder_policy_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 170,
+   "classes": [
+    "BackorderProduct",
+    "BackorderPolicyPage"
+   ],
+   "class_info": [
+    {
+     "name": "BackorderProduct",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "BackorderPolicyPage",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/campaign_model.dart",
+   "label": "campaign_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 136,
+   "classes": [
+    "Campaign",
+    "CampaignPage"
+   ],
+   "class_info": [
+    {
+     "name": "Campaign",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "CampaignPage",
      "decl": "class",
      "extends": null,
      "implements": [],
@@ -2864,6 +4367,93 @@
     },
     {
      "name": "CurrencyRateItem",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/custom_report_model.dart",
+   "label": "custom_report_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 388,
+   "classes": [
+    "CustomReportDefinition",
+    "CustomReportVocabularyEntry",
+    "CustomReportOrderState",
+    "CustomReportLibrary",
+    "CustomReportWriteResult",
+    "CustomReportColumn",
+    "CustomReportRow",
+    "CustomReportResult"
+   ],
+   "class_info": [
+    {
+     "name": "CustomReportDefinition",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "CustomReportVocabularyEntry",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "CustomReportOrderState",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "CustomReportLibrary",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "CustomReportWriteResult",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "CustomReportColumn",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "CustomReportRow",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "CustomReportResult",
      "decl": "class",
      "extends": null,
      "implements": [],
@@ -3284,6 +4874,30 @@
    "net_methods": []
   },
   {
+   "id": "lib/core/model/geo_region_model.dart",
+   "label": "geo_region_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 73,
+   "classes": [
+    "GeoRegion"
+   ],
+   "class_info": [
+    {
+     "name": "GeoRegion",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/core/model/get_user_review_model.dart",
    "label": "get_user_review_model.dart",
    "type": "file",
@@ -3359,6 +4973,39 @@
    "net_methods": []
   },
   {
+   "id": "lib/core/model/inventory_model.dart",
+   "label": "inventory_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 179,
+   "classes": [
+    "InventoryProductRow",
+    "InventoryCatalogue"
+   ],
+   "class_info": [
+    {
+     "name": "InventoryProductRow",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "InventoryCatalogue",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/core/model/language_model.dart",
    "label": "language_model.dart",
    "type": "file",
@@ -3389,6 +5036,48 @@
     },
     {
      "name": "Language",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/loyalty_programme_model.dart",
+   "label": "loyalty_programme_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 220,
+   "classes": [
+    "LoyaltyRules",
+    "LoyaltySummary",
+    "LoyaltyView"
+   ],
+   "class_info": [
+    {
+     "name": "LoyaltyRules",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "LoyaltySummary",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "LoyaltyView",
      "decl": "class",
      "extends": null,
      "implements": [],
@@ -3449,6 +5138,57 @@
     },
     {
      "name": "MembershipTierWriteResult",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/merchant_analytics_model.dart",
+   "label": "merchant_analytics_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 202,
+   "classes": [
+    "MerchantAnalyticsKpi",
+    "MerchantAnalyticsPeriod",
+    "MerchantAnalyticsView",
+    "MerchantAnalyticsTile"
+   ],
+   "class_info": [
+    {
+     "name": "MerchantAnalyticsKpi",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "MerchantAnalyticsPeriod",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "MerchantAnalyticsView",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "MerchantAnalyticsTile",
      "decl": "class",
      "extends": null,
      "implements": [],
@@ -3887,6 +5627,108 @@
    "net_methods": []
   },
   {
+   "id": "lib/core/model/order_exchange.dart",
+   "label": "order_exchange.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 348,
+   "classes": [
+    "ExchangeDirection",
+    "ExchangeSettlement",
+    "ExchangeRecord",
+    "ExchangePosition",
+    "ExchangeRecordRequest"
+   ],
+   "class_info": [
+    {
+     "name": "ExchangeDirection",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "ExchangeSettlement",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "ExchangeRecord",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "ExchangePosition",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "ExchangeRecordRequest",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/order_follow_up_model.dart",
+   "label": "order_follow_up_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 203,
+   "classes": [
+    "FollowUpReason",
+    "FollowUpOrder",
+    "FollowUpView"
+   ],
+   "class_info": [
+    {
+     "name": "FollowUpReason",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "FollowUpOrder",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "FollowUpView",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/core/model/order_model.dart",
    "label": "order_model.dart",
    "type": "file",
@@ -3968,6 +5810,84 @@
     },
     {
      "name": "PickListWave",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/order_returns.dart",
+   "label": "order_returns.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 368,
+   "classes": [
+    "ReturnState",
+    "ReturnLineCondition",
+    "ReturnVerdict",
+    "RecordedReturnVerdict",
+    "OrderReturnLine",
+    "OrderReturnRow",
+    "OrderReturnWorklist"
+   ],
+   "class_info": [
+    {
+     "name": "ReturnState",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "ReturnLineCondition",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "ReturnVerdict",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "RecordedReturnVerdict",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "OrderReturnLine",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "OrderReturnRow",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "OrderReturnWorklist",
      "decl": "class",
      "extends": null,
      "implements": [],
@@ -4100,6 +6020,48 @@
    "net_methods": []
   },
   {
+   "id": "lib/core/model/order_status_report.dart",
+   "label": "order_status_report.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 158,
+   "classes": [
+    "OrderStatusCount",
+    "OrderStatusPeriod",
+    "OrderStatusReport"
+   ],
+   "class_info": [
+    {
+     "name": "OrderStatusCount",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "OrderStatusPeriod",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "OrderStatusReport",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/core/model/order_status_transitions.dart",
    "label": "order_status_transitions.dart",
    "type": "file",
@@ -4136,6 +6098,90 @@
    "class_info": [
     {
      "name": "PaymentMethod",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/price_explanation_model.dart",
+   "label": "price_explanation_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 255,
+   "classes": [
+    "PriceComponent",
+    "PriceNote",
+    "PriceExplanation",
+    "PriceExplanationResult"
+   ],
+   "class_info": [
+    {
+     "name": "PriceComponent",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "PriceNote",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "PriceExplanation",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "PriceExplanationResult",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/price_list_model.dart",
+   "label": "price_list_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 183,
+   "classes": [
+    "PriceListRow",
+    "PriceListPage"
+   ],
+   "class_info": [
+    {
+     "name": "PriceListRow",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "PriceListPage",
      "decl": "class",
      "extends": null,
      "implements": [],
@@ -4292,6 +6338,90 @@
    "net_methods": []
   },
   {
+   "id": "lib/core/model/recovery_queue.dart",
+   "label": "recovery_queue.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 202,
+   "classes": [
+    "RecoveryCandidate",
+    "RecoverySending",
+    "RecoveryQueue"
+   ],
+   "class_info": [
+    {
+     "name": "RecoveryCandidate",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "RecoverySending",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "RecoveryQueue",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/referral_programme_model.dart",
+   "label": "referral_programme_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 188,
+   "classes": [
+    "ReferralRule",
+    "ReferralSummary",
+    "ReferralView"
+   ],
+   "class_info": [
+    {
+     "name": "ReferralRule",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "ReferralSummary",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "ReferralView",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/core/model/release_note_model.dart",
    "label": "release_note_model.dart",
    "type": "file",
@@ -4313,6 +6443,30 @@
     },
     {
      "name": "ReleaseNote",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/return_policy_model.dart",
+   "label": "return_policy_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 111,
+   "classes": [
+    "ReturnPolicyView"
+   ],
+   "class_info": [
+    {
+     "name": "ReturnPolicyView",
      "decl": "class",
      "extends": null,
      "implements": [],
@@ -4382,6 +6536,90 @@
    "net_methods": []
   },
   {
+   "id": "lib/core/model/sales_channel_model.dart",
+   "label": "sales_channel_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 226,
+   "classes": [
+    "ChannelSync",
+    "SalesChannel",
+    "ChannelImport",
+    "SalesChannelView"
+   ],
+   "class_info": [
+    {
+     "name": "ChannelSync",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "SalesChannel",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "ChannelImport",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "SalesChannelView",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/segment_member_model.dart",
+   "label": "segment_member_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 94,
+   "classes": [
+    "SegmentMember",
+    "SegmentMembersPage"
+   ],
+   "class_info": [
+    {
+     "name": "SegmentMember",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "SegmentMembersPage",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/core/model/shipping_model.dart",
    "label": "shipping_model.dart",
    "type": "file",
@@ -4424,6 +6662,39 @@
    "net_methods": []
   },
   {
+   "id": "lib/core/model/shipping_zone_model.dart",
+   "label": "shipping_zone_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 172,
+   "classes": [
+    "ShippingZoneRow",
+    "ShippingZonePage"
+   ],
+   "class_info": [
+    {
+     "name": "ShippingZoneRow",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "ShippingZonePage",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/core/model/shopper_shipment_view.dart",
    "label": "shopper_shipment_view.dart",
    "type": "file",
@@ -4454,6 +6725,39 @@
     },
     {
      "name": "ShopperShipmentLine",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/staff_member_model.dart",
+   "label": "staff_member_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 89,
+   "classes": [
+    "StaffMember",
+    "StaffRoster"
+   ],
+   "class_info": [
+    {
+     "name": "StaffMember",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "StaffRoster",
      "decl": "class",
      "extends": null,
      "implements": [],
@@ -4532,6 +6836,48 @@
     },
     {
      "name": "DeviceData",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/stock_history_model.dart",
+   "label": "stock_history_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 227,
+   "classes": [
+    "StockHistoryEntry",
+    "StockHistoryVariant",
+    "StockHistoryView"
+   ],
+   "class_info": [
+    {
+     "name": "StockHistoryEntry",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "StockHistoryVariant",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "StockHistoryView",
      "decl": "class",
      "extends": null,
      "implements": [],
@@ -4778,6 +7124,105 @@
    "net_methods": []
   },
   {
+   "id": "lib/core/model/store_market_model.dart",
+   "label": "store_market_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 144,
+   "classes": [
+    "StoreMarketRow",
+    "StoreMarketPage"
+   ],
+   "class_info": [
+    {
+     "name": "StoreMarketRow",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "StoreMarketPage",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/store_role_model.dart",
+   "label": "store_role_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 76,
+   "classes": [
+    "StoreRole",
+    "StoreRoleList"
+   ],
+   "class_info": [
+    {
+     "name": "StoreRole",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "StoreRoleList",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/subscription_invoice.dart",
+   "label": "subscription_invoice.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 159,
+   "classes": [
+    "SubscriptionInvoice",
+    "SubscriptionInvoiceList"
+   ],
+   "class_info": [
+    {
+     "name": "SubscriptionInvoice",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "SubscriptionInvoiceList",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/core/model/tax_model.dart",
    "label": "tax_model.dart",
    "type": "file",
@@ -4808,6 +7253,48 @@
     },
     {
      "name": "Tax",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/core/model/tax_rate_model.dart",
+   "label": "tax_rate_model.dart",
+   "type": "file",
+   "kind": "model",
+   "dir": "lib/core/model",
+   "loc": 177,
+   "classes": [
+    "TaxMethodView",
+    "TaxClassView",
+    "TaxRatesView"
+   ],
+   "class_info": [
+    {
+     "name": "TaxMethodView",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "TaxClassView",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "TaxRatesView",
      "decl": "class",
      "extends": null,
      "implements": [],
@@ -5020,7 +7507,7 @@
    "type": "file",
    "kind": "logic",
    "dir": "lib/core/permissions",
-   "loc": 188,
+   "loc": 262,
    "classes": [
     "MerchantPermissions",
     "Permissions"
@@ -5271,7 +7758,7 @@
    "type": "file",
    "kind": "i18n",
    "dir": "lib/translations",
-   "loc": 1404,
+   "loc": 1977,
    "classes": [],
    "class_info": [],
    "api_fields": [],
@@ -5284,7 +7771,7 @@
    "type": "file",
    "kind": "i18n",
    "dir": "lib/translations",
-   "loc": 1526,
+   "loc": 2099,
    "classes": [],
    "class_info": [],
    "api_fields": [],
@@ -5345,7 +7832,7 @@
    "type": "file",
    "kind": "network",
    "dir": "lib/utils",
-   "loc": 562,
+   "loc": 895,
    "classes": [
     "API"
    ],
@@ -6556,6 +9043,66 @@
    "net_methods": []
   },
   {
+   "id": "lib/view/screen/app_studio_screen/app_studio_screen.dart",
+   "label": "app_studio_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/app_studio_screen",
+   "loc": 982,
+   "classes": [
+    "AppStudioScreen",
+    "_AppStudioScreenState",
+    "_IntroCard",
+    "_ProjectCard",
+    "_ExportGatedNote"
+   ],
+   "class_info": [
+    {
+     "name": "AppStudioScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_AppStudioScreenState",
+     "decl": "class",
+     "extends": "State<AppStudioScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_IntroCard",
+     "decl": "class",
+     "extends": "StatelessWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_ProjectCard",
+     "decl": "class",
+     "extends": "StatelessWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_ExportGatedNote",
+     "decl": "class",
+     "extends": "StatelessWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/view/screen/auth/login_widget.dart",
    "label": "login_widget.dart",
    "type": "file",
@@ -7171,12 +9718,78 @@
    "net_methods": []
   },
   {
+   "id": "lib/view/screen/marketing_screen/campaign_screen.dart",
+   "label": "campaign_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/marketing_screen",
+   "loc": 233,
+   "classes": [
+    "CampaignScreen",
+    "_CampaignScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "CampaignScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_CampaignScreenState",
+     "decl": "class",
+     "extends": "State<CampaignScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/marketing_screen/loyalty_programme_screen.dart",
+   "label": "loyalty_programme_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/marketing_screen",
+   "loc": 260,
+   "classes": [
+    "LoyaltyProgrammeScreen",
+    "_LoyaltyProgrammeScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "LoyaltyProgrammeScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_LoyaltyProgrammeScreenState",
+     "decl": "class",
+     "extends": "State<LoyaltyProgrammeScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/view/screen/marketing_screen/membership_tier_screen.dart",
    "label": "membership_tier_screen.dart",
    "type": "file",
    "kind": "screen",
    "dir": "lib/view/screen/marketing_screen",
-   "loc": 423,
+   "loc": 550,
    "classes": [
     "MembershipTierScreen",
     "_MembershipTierScreenState"
@@ -7194,6 +9807,105 @@
      "name": "_MembershipTierScreenState",
      "decl": "class",
      "extends": "State<MembershipTierScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/marketing_screen/recovery_queue_screen.dart",
+   "label": "recovery_queue_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/marketing_screen",
+   "loc": 207,
+   "classes": [
+    "RecoveryQueueScreen",
+    "_RecoveryQueueScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "RecoveryQueueScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_RecoveryQueueScreenState",
+     "decl": "class",
+     "extends": "State<RecoveryQueueScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/marketing_screen/referral_programme_screen.dart",
+   "label": "referral_programme_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/marketing_screen",
+   "loc": 268,
+   "classes": [
+    "ReferralProgrammeScreen",
+    "_ReferralProgrammeScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "ReferralProgrammeScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_ReferralProgrammeScreenState",
+     "decl": "class",
+     "extends": "State<ReferralProgrammeScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/marketing_screen/segment_members_screen.dart",
+   "label": "segment_members_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/marketing_screen",
+   "loc": 205,
+   "classes": [
+    "SegmentMembersScreen",
+    "_SegmentMembersScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "SegmentMembersScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_SegmentMembersScreenState",
+     "decl": "class",
+     "extends": "State<SegmentMembersScreen>",
      "implements": [],
      "with": [],
      "on": null
@@ -7329,6 +10041,75 @@
    "net_methods": []
   },
   {
+   "id": "lib/view/screen/order_screen/custom_report_screen.dart",
+   "label": "custom_report_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/order_screen",
+   "loc": 730,
+   "classes": [
+    "CustomReportScreen",
+    "_CustomReportScreenState",
+    "_CustomReportBuildSheet",
+    "_CustomReportBuildSheetState",
+    "_CustomReportResultSheet",
+    "_CustomReportResultSheetState"
+   ],
+   "class_info": [
+    {
+     "name": "CustomReportScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_CustomReportScreenState",
+     "decl": "class",
+     "extends": "State<CustomReportScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_CustomReportBuildSheet",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_CustomReportBuildSheetState",
+     "decl": "class",
+     "extends": "State<_CustomReportBuildSheet>",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_CustomReportResultSheet",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_CustomReportResultSheetState",
+     "decl": "class",
+     "extends": "State<_CustomReportResultSheet>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/view/screen/order_screen/invoice.dart",
    "label": "invoice.dart",
    "type": "file",
@@ -7404,12 +10185,45 @@
    "net_methods": []
   },
   {
+   "id": "lib/view/screen/order_screen/merchant_analytics_screen.dart",
+   "label": "merchant_analytics_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/order_screen",
+   "loc": 208,
+   "classes": [
+    "MerchantAnalyticsScreen",
+    "_MerchantAnalyticsScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "MerchantAnalyticsScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_MerchantAnalyticsScreenState",
+     "decl": "class",
+     "extends": "State<MerchantAnalyticsScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/view/screen/order_screen/order_detail_screen.dart",
    "label": "order_detail_screen.dart",
    "type": "file",
    "kind": "screen",
    "dir": "lib/view/screen/order_screen",
-   "loc": 3840,
+   "loc": 4064,
    "classes": [
     "OrderDetailScreen",
     "_OrderDetailScreenState",
@@ -7436,6 +10250,72 @@
      "name": "_NoteCard",
      "decl": "class",
      "extends": "StatelessWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/order_screen/order_exchange_screen.dart",
+   "label": "order_exchange_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/order_screen",
+   "loc": 466,
+   "classes": [
+    "OrderExchangeScreen",
+    "_OrderExchangeScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "OrderExchangeScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_OrderExchangeScreenState",
+     "decl": "class",
+     "extends": "State<OrderExchangeScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/order_screen/order_follow_up_screen.dart",
+   "label": "order_follow_up_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/order_screen",
+   "loc": 271,
+   "classes": [
+    "OrderFollowUpScreen",
+    "_OrderFollowUpScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "OrderFollowUpScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_OrderFollowUpScreenState",
+     "decl": "class",
+     "extends": "State<OrderFollowUpScreen>",
      "implements": [],
      "with": [],
      "on": null
@@ -7479,12 +10359,45 @@
    "net_methods": []
   },
   {
+   "id": "lib/view/screen/order_screen/order_returns_screen.dart",
+   "label": "order_returns_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/order_screen",
+   "loc": 492,
+   "classes": [
+    "OrderReturnsScreen",
+    "_OrderReturnsScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "OrderReturnsScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_OrderReturnsScreenState",
+     "decl": "class",
+     "extends": "State<OrderReturnsScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/view/screen/order_screen/order_screen.dart",
    "label": "order_screen.dart",
    "type": "file",
    "kind": "screen",
    "dir": "lib/view/screen/order_screen",
-   "loc": 814,
+   "loc": 864,
    "classes": [
     "OrderScreen",
     "_OrderScreenState"
@@ -7506,6 +10419,174 @@
      "with": [
       "AutomaticKeepAliveClientMixin"
      ],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/order_screen/order_status_report_screen.dart",
+   "label": "order_status_report_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/order_screen",
+   "loc": 269,
+   "classes": [
+    "OrderStatusReportScreen",
+    "_OrderStatusReportScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "OrderStatusReportScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_OrderStatusReportScreenState",
+     "decl": "class",
+     "extends": "State<OrderStatusReportScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/order_screen/return_policy_screen.dart",
+   "label": "return_policy_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/order_screen",
+   "loc": 353,
+   "classes": [
+    "ReturnPolicyScreen",
+    "_ReturnPolicyScreenState",
+    "_EditWindowDialog",
+    "_EditWindowDialogState"
+   ],
+   "class_info": [
+    {
+     "name": "ReturnPolicyScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_ReturnPolicyScreenState",
+     "decl": "class",
+     "extends": "State<ReturnPolicyScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_EditWindowDialog",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_EditWindowDialogState",
+     "decl": "class",
+     "extends": "State<_EditWindowDialog>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/order_screen/sales_channel_screen.dart",
+   "label": "sales_channel_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/order_screen",
+   "loc": 291,
+   "classes": [
+    "SalesChannelScreen",
+    "_SalesChannelScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "SalesChannelScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_SalesChannelScreenState",
+     "decl": "class",
+     "extends": "State<SalesChannelScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/order_screen/tax_rate_screen.dart",
+   "label": "tax_rate_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/order_screen",
+   "loc": 900,
+   "classes": [
+    "TaxRateScreen",
+    "_TaxRateScreenState",
+    "_TaxMethodForm",
+    "_TaxMethodFormState"
+   ],
+   "class_info": [
+    {
+     "name": "TaxRateScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_TaxRateScreenState",
+     "decl": "class",
+     "extends": "State<TaxRateScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_TaxMethodForm",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_TaxMethodFormState",
+     "decl": "class",
+     "extends": "State<_TaxMethodForm>",
+     "implements": [],
+     "with": [],
      "on": null
     }
    ],
@@ -7537,6 +10618,39 @@
      "name": "_MyPlanScreenState",
      "decl": "class",
      "extends": "State<MyPlanScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/plans/subscription_invoices_screen.dart",
+   "label": "subscription_invoices_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/plans",
+   "loc": 321,
+   "classes": [
+    "SubscriptionInvoicesScreen",
+    "_SubscriptionInvoicesScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "SubscriptionInvoicesScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_SubscriptionInvoicesScreenState",
+     "decl": "class",
+     "extends": "State<SubscriptionInvoicesScreen>",
      "implements": [],
      "with": [],
      "on": null
@@ -7613,12 +10727,174 @@
    "net_methods": []
   },
   {
+   "id": "lib/view/screen/product_screen/backorder_policy_screen.dart",
+   "label": "backorder_policy_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/product_screen",
+   "loc": 450,
+   "classes": [
+    "BackorderPolicyScreen",
+    "_BackorderPolicyScreenState",
+    "_ChoiceDialog",
+    "_ChoiceDialogState",
+    "_PromiseResult",
+    "_PromiseDialog",
+    "_PromiseDialogState"
+   ],
+   "class_info": [
+    {
+     "name": "BackorderPolicyScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_BackorderPolicyScreenState",
+     "decl": "class",
+     "extends": "State<BackorderPolicyScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_ChoiceDialog",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_ChoiceDialogState",
+     "decl": "class",
+     "extends": "State<_ChoiceDialog>",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_PromiseResult",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_PromiseDialog",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_PromiseDialogState",
+     "decl": "class",
+     "extends": "State<_PromiseDialog>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/product_screen/price_explanation_screen.dart",
+   "label": "price_explanation_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/product_screen",
+   "loc": 346,
+   "classes": [
+    "PriceExplanationScreen",
+    "_PriceExplanationScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "PriceExplanationScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_PriceExplanationScreenState",
+     "decl": "class",
+     "extends": "State<PriceExplanationScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/product_screen/price_list_screen.dart",
+   "label": "price_list_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/product_screen",
+   "loc": 661,
+   "classes": [
+    "PriceListScreen",
+    "_PriceListScreenState",
+    "_PriceForm",
+    "_PriceFormState"
+   ],
+   "class_info": [
+    {
+     "name": "PriceListScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_PriceListScreenState",
+     "decl": "class",
+     "extends": "State<PriceListScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_PriceForm",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_PriceFormState",
+     "decl": "class",
+     "extends": "State<_PriceForm>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/view/screen/product_screen/product_detail_screen.dart",
    "label": "product_detail_screen.dart",
    "type": "file",
    "kind": "screen",
    "dir": "lib/view/screen/product_screen",
-   "loc": 1741,
+   "loc": 1777,
    "classes": [
     "ProductDetailScreen",
     "_ProductDetailScreenState"
@@ -7675,7 +10951,7 @@
    "type": "file",
    "kind": "screen",
    "dir": "lib/view/screen/product_screen",
-   "loc": 994,
+   "loc": 1003,
    "classes": [
     "ProductsScreen",
     "_ProductsScreenState"
@@ -7697,6 +10973,72 @@
      "with": [
       "AutomaticKeepAliveClientMixin"
      ],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/product_screen/shipping_zone_screen.dart",
+   "label": "shipping_zone_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/product_screen",
+   "loc": 238,
+   "classes": [
+    "ShippingZoneScreen",
+    "_ShippingZoneScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "ShippingZoneScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_ShippingZoneScreenState",
+     "decl": "class",
+     "extends": "State<ShippingZoneScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/product_screen/store_market_screen.dart",
+   "label": "store_market_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/product_screen",
+   "loc": 231,
+   "classes": [
+    "StoreMarketScreen",
+    "_StoreMarketScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "StoreMarketScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_StoreMarketScreenState",
+     "decl": "class",
+     "extends": "State<StoreMarketScreen>",
+     "implements": [],
+     "with": [],
      "on": null
     }
    ],
@@ -7941,7 +11283,7 @@
    "type": "file",
    "kind": "screen",
    "dir": "lib/view/screen/setting_screen",
-   "loc": 311,
+   "loc": 634,
    "classes": [
     "SettingScreen"
    ],
@@ -7993,6 +11335,39 @@
    "net_methods": []
   },
   {
+   "id": "lib/view/screen/setting_screen/store_roles_screen.dart",
+   "label": "store_roles_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/setting_screen",
+   "loc": 161,
+   "classes": [
+    "StoreRolesScreen",
+    "_StoreRolesScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "StoreRolesScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_StoreRolesScreenState",
+     "decl": "class",
+     "extends": "State<StoreRolesScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/view/screen/setting_screen/store_setting_screen.dart",
    "label": "store_setting_screen.dart",
    "type": "file",
@@ -8007,6 +11382,39 @@
      "name": "StoreSettingScreen",
      "decl": "class",
      "extends": "StatelessWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/setting_screen/store_staff_screen.dart",
+   "label": "store_staff_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/setting_screen",
+   "loc": 204,
+   "classes": [
+    "StoreStaffScreen",
+    "_StoreStaffScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "StoreStaffScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_StoreStaffScreenState",
+     "decl": "class",
+     "extends": "State<StoreStaffScreen>",
      "implements": [],
      "with": [],
      "on": null
@@ -8267,6 +11675,72 @@
    "net_methods": []
   },
   {
+   "id": "lib/view/screen/stock_screen/inventory_screen.dart",
+   "label": "inventory_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/stock_screen",
+   "loc": 314,
+   "classes": [
+    "InventoryScreen",
+    "_InventoryScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "InventoryScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_InventoryScreenState",
+     "decl": "class",
+     "extends": "State<InventoryScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/screen/stock_screen/stock_history_screen.dart",
+   "label": "stock_history_screen.dart",
+   "type": "file",
+   "kind": "screen",
+   "dir": "lib/view/screen/stock_screen",
+   "loc": 253,
+   "classes": [
+    "StockHistoryScreen",
+    "_StockHistoryScreenState"
+   ],
+   "class_info": [
+    {
+     "name": "StockHistoryScreen",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_StockHistoryScreenState",
+     "decl": "class",
+     "extends": "State<StockHistoryScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/view/screen/stock_screen/stock_hold_screen.dart",
    "label": "stock_hold_screen.dart",
    "type": "file",
@@ -8338,10 +11812,12 @@
    "type": "file",
    "kind": "screen",
    "dir": "lib/view/screen/stock_screen",
-   "loc": 743,
+   "loc": 1202,
    "classes": [
     "WarehouseScreen",
-    "_WarehouseScreenState"
+    "_WarehouseScreenState",
+    "_PlaceForm",
+    "_PlaceFormState"
    ],
    "class_info": [
     {
@@ -8356,6 +11832,22 @@
      "name": "_WarehouseScreenState",
      "decl": "class",
      "extends": "State<WarehouseScreen>",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_PlaceForm",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_PlaceFormState",
+     "decl": "class",
+     "extends": "State<_PlaceForm>",
      "implements": [],
      "with": [],
      "on": null
@@ -8476,12 +11968,54 @@
    "net_methods": []
   },
   {
+   "id": "lib/view/widget/app_studio_build_card.dart",
+   "label": "app_studio_build_card.dart",
+   "type": "file",
+   "kind": "widget",
+   "dir": "lib/view/widget",
+   "loc": 223,
+   "classes": [
+    "AppStudioTone",
+    "AppStudioBuildCard",
+    "_AppStudioBuildCardState"
+   ],
+   "class_info": [
+    {
+     "name": "AppStudioTone",
+     "decl": "class",
+     "extends": null,
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "AppStudioBuildCard",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_AppStudioBuildCardState",
+     "decl": "class",
+     "extends": "State<AppStudioBuildCard>",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "lib/view/widget/common_appbar_widget.dart",
    "label": "common_appbar_widget.dart",
    "type": "file",
    "kind": "widget",
    "dir": "lib/view/widget",
-   "loc": 221,
+   "loc": 241,
    "classes": [],
    "class_info": [],
    "api_fields": [],
@@ -8742,6 +12276,39 @@
      "name": "LoadingWidget",
      "decl": "class",
      "extends": "StatelessWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    }
+   ],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "lib/view/widget/membership_segment_create_sheet.dart",
+   "label": "membership_segment_create_sheet.dart",
+   "type": "file",
+   "kind": "widget",
+   "dir": "lib/view/widget",
+   "loc": 389,
+   "classes": [
+    "_MembershipSegmentCreate",
+    "_MembershipSegmentCreateState"
+   ],
+   "class_info": [
+    {
+     "name": "_MembershipSegmentCreate",
+     "decl": "class",
+     "extends": "StatefulWidget",
+     "implements": [],
+     "with": [],
+     "on": null
+    },
+    {
+     "name": "_MembershipSegmentCreateState",
+     "decl": "class",
+     "extends": "State<_MembershipSegmentCreate>",
      "implements": [],
      "with": [],
      "on": null
@@ -9106,6 +12673,19 @@
    "net_methods": []
   },
   {
+   "id": "api/admin/addtaxmethod",
+   "label": "api/admin/addtaxmethod",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "api/admin/adminlogin",
    "label": "api/admin/adminlogin",
    "type": "endpoint",
@@ -9132,6 +12712,32 @@
    "net_methods": []
   },
   {
+   "id": "api/admin/analytics-custom-report-run",
+   "label": "api/admin/analytics-custom-report-run",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/analytics-custom-reports",
+   "label": "api/admin/analytics-custom-reports",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "api/admin/announcements",
    "label": "api/admin/announcements",
    "type": "endpoint",
@@ -9145,8 +12751,151 @@
    "net_methods": []
   },
   {
+   "id": "api/admin/app-studio",
+   "label": "api/admin/app-studio",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/app-studio/assets",
+   "label": "api/admin/app-studio/assets",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/app-studio/capabilities",
+   "label": "api/admin/app-studio/capabilities",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/app-studio/draft",
+   "label": "api/admin/app-studio/draft",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/app-studio/exports",
+   "label": "api/admin/app-studio/exports",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/app-studio/generate",
+   "label": "api/admin/app-studio/generate",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/app-studio/project",
+   "label": "api/admin/app-studio/project",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/app-studio/validate",
+   "label": "api/admin/app-studio/validate",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "api/admin/assignOrders",
    "label": "api/admin/assignOrders",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/backorder-policy",
+   "label": "api/admin/backorder-policy",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/backorder-policy/default",
+   "label": "api/admin/backorder-policy/default",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/backorder-policy/products/{product}/promise",
+   "label": "api/admin/backorder-policy/products/{product}/promise",
    "type": "endpoint",
    "kind": "endpoint",
    "dir": "api/admin",
@@ -9186,6 +12935,19 @@
   {
    "id": "api/admin/changestore",
    "label": "api/admin/changestore",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/countries",
+   "label": "api/admin/countries",
    "type": "endpoint",
    "kind": "endpoint",
    "dir": "api/admin",
@@ -9238,6 +13000,45 @@
   {
    "id": "api/admin/customer-segments",
    "label": "api/admin/customer-segments",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/customer-segments/{segment}",
+   "label": "api/admin/customer-segments/{segment}",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/customer-segments/{segment}/members",
+   "label": "api/admin/customer-segments/{segment}/members",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/customer-segments/{segment}/members/{customer}",
+   "label": "api/admin/customer-segments/{segment}/members/{customer}",
    "type": "endpoint",
    "kind": "endpoint",
    "dir": "api/admin",
@@ -9405,6 +13206,19 @@
    "net_methods": []
   },
   {
+   "id": "api/admin/deletetaxmethod",
+   "label": "api/admin/deletetaxmethod",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "api/admin/deliveryboyStore",
    "label": "api/admin/deliveryboyStore",
    "type": "endpoint",
@@ -9561,6 +13375,19 @@
    "net_methods": []
   },
   {
+   "id": "api/admin/getCitiesByState",
+   "label": "api/admin/getCitiesByState",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "api/admin/getCurrenciesApi",
    "label": "api/admin/getCurrenciesApi",
    "type": "endpoint",
@@ -9665,8 +13492,73 @@
    "net_methods": []
   },
   {
+   "id": "api/admin/inventory",
+   "label": "api/admin/inventory",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/inventory-history",
+   "label": "api/admin/inventory-history",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "api/admin/loyalitysetting",
    "label": "api/admin/loyalitysetting",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/loyalty-programme",
+   "label": "api/admin/loyalty-programme",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/marketing-campaigns",
+   "label": "api/admin/marketing-campaigns",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/merchant-analytics",
+   "label": "api/admin/merchant-analytics",
    "type": "endpoint",
    "kind": "endpoint",
    "dir": "api/admin",
@@ -9743,6 +13635,84 @@
    "net_methods": []
   },
   {
+   "id": "api/admin/order-exchange",
+   "label": "api/admin/order-exchange",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/order-exchanges",
+   "label": "api/admin/order-exchanges",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/order-follow-up",
+   "label": "api/admin/order-follow-up",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/order-return-inspection",
+   "label": "api/admin/order-return-inspection",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/order-returns",
+   "label": "api/admin/order-returns",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/order-status-report",
+   "label": "api/admin/order-status-report",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "api/admin/orderlist",
    "label": "api/admin/orderlist",
    "type": "endpoint",
@@ -9808,6 +13778,19 @@
    "net_methods": []
   },
   {
+   "id": "api/admin/orders/notes/update",
+   "label": "api/admin/orders/notes/update",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "api/admin/orders/pick-list",
    "label": "api/admin/orders/pick-list",
    "type": "endpoint",
@@ -9860,6 +13843,45 @@
    "net_methods": []
   },
   {
+   "id": "api/admin/price-lists",
+   "label": "api/admin/price-lists",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/price-lists/{priceList}",
+   "label": "api/admin/price-lists/{priceList}",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/product-price-explanation",
+   "label": "api/admin/product-price-explanation",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "api/admin/productbrandlist",
    "label": "api/admin/productbrandlist",
    "type": "endpoint",
@@ -9899,6 +13921,45 @@
    "net_methods": []
   },
   {
+   "id": "api/admin/recovery-queue",
+   "label": "api/admin/recovery-queue",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/referral-programme",
+   "label": "api/admin/referral-programme",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/return-policy",
+   "label": "api/admin/return-policy",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "api/admin/reviewlist",
    "label": "api/admin/reviewlist",
    "type": "endpoint",
@@ -9914,6 +13975,19 @@
   {
    "id": "api/admin/reviewstatus",
    "label": "api/admin/reviewstatus",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/sales-channels",
+   "label": "api/admin/sales-channels",
    "type": "endpoint",
    "kind": "endpoint",
    "dir": "api/admin",
@@ -9966,6 +14040,19 @@
   {
    "id": "api/admin/searchproduct",
    "label": "api/admin/searchproduct",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/shipping-zones",
+   "label": "api/admin/shipping-zones",
    "type": "endpoint",
    "kind": "endpoint",
    "dir": "api/admin",
@@ -10068,8 +14155,86 @@
    "net_methods": []
   },
   {
+   "id": "api/admin/store-markets",
+   "label": "api/admin/store-markets",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/store-roles",
+   "label": "api/admin/store-roles",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/store-staff",
+   "label": "api/admin/store-staff",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "api/admin/store/fcm-token",
    "label": "api/admin/store/fcm-token",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/subscription-invoice",
+   "label": "api/admin/subscription-invoice",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/subscription-invoices",
+   "label": "api/admin/subscription-invoices",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
+   "id": "api/admin/tax-rates",
+   "label": "api/admin/tax-rates",
    "type": "endpoint",
    "kind": "endpoint",
    "dir": "api/admin",
@@ -10276,6 +14441,19 @@
    "net_methods": []
   },
   {
+   "id": "api/admin/updatetaxmethod",
+   "label": "api/admin/updatetaxmethod",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
+  },
+  {
    "id": "api/admin/view-used-coupon",
    "label": "api/admin/view-used-coupon",
    "type": "endpoint",
@@ -10404,6 +14582,19 @@
    "api_fields": [],
    "endpoints": [],
    "net_methods": []
+  },
+  {
+   "id": "api/admin/warehouses/{warehouse}",
+   "label": "api/admin/warehouses/{warehouse}",
+   "type": "endpoint",
+   "kind": "endpoint",
+   "dir": "api/admin",
+   "loc": 0,
+   "classes": [],
+   "class_info": [],
+   "api_fields": [],
+   "endpoints": [],
+   "net_methods": []
   }
  ],
  "edges": [
@@ -10458,6 +14649,56 @@
    "type": "import"
   },
   {
+   "source": "lib/config/repository/app_studio_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/app_studio_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/app_studio_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/backorder_policy_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/backorder_policy_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/backorder_policy_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/campaign_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/campaign_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/campaign_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/campaign_repository.dart",
+   "target": "lib/utils/prefer.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/config/repository/category_repository.dart",
    "target": "lib/network/network.dart",
    "type": "import"
@@ -10484,6 +14725,26 @@
   },
   {
    "source": "lib/config/repository/coupon_repository.dart",
+   "target": "lib/utils/prefer.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/custom_report_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/custom_report_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/custom_report_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/custom_report_repository.dart",
    "target": "lib/utils/prefer.dart",
    "type": "import"
   },
@@ -10548,6 +14809,51 @@
    "type": "import"
   },
   {
+   "source": "lib/config/repository/geo_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/geo_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/geo_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/inventory_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/inventory_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/inventory_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/loyalty_programme_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/loyalty_programme_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/loyalty_programme_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/config/repository/loyalty_repository.dart",
    "target": "lib/network/network.dart",
    "type": "import"
@@ -10588,6 +14894,21 @@
    "type": "import"
   },
   {
+   "source": "lib/config/repository/merchant_analytics_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/merchant_analytics_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/merchant_analytics_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/config/repository/notification_repository.dart",
    "target": "lib/core/model/notification_read_state.dart",
    "type": "import"
@@ -10610,6 +14931,21 @@
   {
    "source": "lib/config/repository/notification_repository.dart",
    "target": "lib/utils/prefer.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/order_follow_up_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/order_follow_up_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/order_follow_up_repository.dart",
+   "target": "lib/utils/base_api.dart",
    "type": "import"
   },
   {
@@ -10640,6 +14976,11 @@
   {
    "source": "lib/config/repository/order_repository.dart",
    "target": "lib/core/model/create_order_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/order_repository.dart",
+   "target": "lib/core/model/order_exchange.dart",
    "type": "import"
   },
   {
@@ -10703,6 +15044,36 @@
    "type": "import"
   },
   {
+   "source": "lib/config/repository/price_explanation_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/price_explanation_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/price_explanation_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/price_list_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/price_list_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/price_list_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/config/repository/product_repository.dart",
    "target": "lib/network/network.dart",
    "type": "import"
@@ -10720,6 +15091,36 @@
   {
    "source": "lib/config/repository/product_repository.dart",
    "target": "lib/utils/prefer.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/recovery_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/recovery_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/recovery_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/referral_programme_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/referral_programme_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/referral_programme_repository.dart",
+   "target": "lib/utils/base_api.dart",
    "type": "import"
   },
   {
@@ -10743,6 +15144,21 @@
    "type": "import"
   },
   {
+   "source": "lib/config/repository/return_policy_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/return_policy_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/return_policy_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/config/repository/review_repository.dart",
    "target": "lib/network/network.dart",
    "type": "import"
@@ -10763,6 +15179,21 @@
    "type": "import"
   },
   {
+   "source": "lib/config/repository/sales_channel_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/sales_channel_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/sales_channel_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/config/repository/search_repository.dart",
    "target": "lib/network/network.dart",
    "type": "import"
@@ -10774,6 +15205,26 @@
   },
   {
    "source": "lib/config/repository/search_repository.dart",
+   "target": "lib/utils/prefer.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/segment_member_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/segment_member_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/segment_member_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/segment_member_repository.dart",
    "target": "lib/utils/prefer.dart",
    "type": "import"
   },
@@ -10818,6 +15269,41 @@
    "type": "import"
   },
   {
+   "source": "lib/config/repository/shipping_zone_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/shipping_zone_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/shipping_zone_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/staff_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/staff_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/staff_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/staff_repository.dart",
+   "target": "lib/utils/prefer.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/config/repository/statistics_repository.dart",
    "target": "lib/network/network.dart",
    "type": "import"
@@ -10835,6 +15321,21 @@
   {
    "source": "lib/config/repository/statistics_repository.dart",
    "target": "lib/utils/prefer.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/stock_history_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/stock_history_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/stock_history_repository.dart",
+   "target": "lib/utils/base_api.dart",
    "type": "import"
   },
   {
@@ -10883,6 +15384,41 @@
    "type": "import"
   },
   {
+   "source": "lib/config/repository/store_market_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/store_market_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/store_market_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/store_role_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/store_role_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/store_role_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/store_role_repository.dart",
+   "target": "lib/utils/prefer.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/config/repository/store_settings_repository.dart",
    "target": "lib/core/model/store_info_model.dart",
    "type": "import"
@@ -10908,6 +15444,21 @@
    "type": "import"
   },
   {
+   "source": "lib/config/repository/subscription_invoice_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/subscription_invoice_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/subscription_invoice_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/config/repository/support_repository.dart",
    "target": "lib/network/network.dart",
    "type": "import"
@@ -10925,6 +15476,26 @@
   {
    "source": "lib/config/repository/support_repository.dart",
    "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/tax_rate_repository.dart",
+   "target": "lib/network/network.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/tax_rate_repository.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/tax_rate_repository.dart",
+   "target": "lib/utils/base_api.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/config/repository/tax_rate_repository.dart",
+   "target": "lib/utils/prefer.dart",
    "type": "import"
   },
   {
@@ -10990,6 +15561,26 @@
   {
    "source": "lib/config/theme_light/light_theme.dart",
    "target": "lib/utils/colors.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/app_studio_controller/app_studio_controller.dart",
+   "target": "lib/config/repository/app_studio_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/app_studio_controller/app_studio_controller.dart",
+   "target": "lib/core/model/app_studio_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/app_studio_controller/app_studio_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/app_studio_controller/app_studio_controller.dart",
+   "target": "lib/utils/app_log.dart",
    "type": "import"
   },
   {
@@ -11393,6 +15984,46 @@
    "type": "import"
   },
   {
+   "source": "lib/core/controller/marketing_controller/campaign_controller.dart",
+   "target": "lib/config/repository/campaign_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/campaign_controller.dart",
+   "target": "lib/core/model/campaign_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/campaign_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/campaign_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/loyalty_programme_controller.dart",
+   "target": "lib/config/repository/loyalty_programme_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/loyalty_programme_controller.dart",
+   "target": "lib/core/model/loyalty_programme_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/loyalty_programme_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/loyalty_programme_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/core/controller/marketing_controller/membership_tier_controller.dart",
    "target": "lib/config/repository/membership_tier_repository.dart",
    "type": "import"
@@ -11409,6 +16040,66 @@
   },
   {
    "source": "lib/core/controller/marketing_controller/membership_tier_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/recovery_queue_controller.dart",
+   "target": "lib/config/repository/recovery_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/recovery_queue_controller.dart",
+   "target": "lib/core/model/recovery_queue.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/recovery_queue_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/recovery_queue_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/referral_programme_controller.dart",
+   "target": "lib/config/repository/referral_programme_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/referral_programme_controller.dart",
+   "target": "lib/core/model/referral_programme_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/referral_programme_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/referral_programme_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/segment_members_controller.dart",
+   "target": "lib/config/repository/segment_member_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/segment_members_controller.dart",
+   "target": "lib/core/model/segment_member_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/segment_members_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/marketing_controller/segment_members_controller.dart",
    "target": "lib/utils/app_log.dart",
    "type": "import"
   },
@@ -11483,6 +16174,46 @@
    "type": "import"
   },
   {
+   "source": "lib/core/controller/order_controller/custom_report_controller.dart",
+   "target": "lib/config/repository/custom_report_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/custom_report_controller.dart",
+   "target": "lib/core/model/custom_report_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/custom_report_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/custom_report_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/merchant_analytics_controller.dart",
+   "target": "lib/config/repository/merchant_analytics_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/merchant_analytics_controller.dart",
+   "target": "lib/core/model/merchant_analytics_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/merchant_analytics_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/merchant_analytics_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/core/controller/order_controller/order_controller.dart",
    "target": "lib/config/repository/order_repository.dart",
    "type": "import"
@@ -11524,12 +16255,27 @@
   },
   {
    "source": "lib/core/controller/order_controller/order_controller.dart",
+   "target": "lib/core/model/order_exchange.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/order_controller.dart",
    "target": "lib/core/model/order_model.dart",
    "type": "import"
   },
   {
    "source": "lib/core/controller/order_controller/order_controller.dart",
+   "target": "lib/core/model/order_returns.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/order_controller.dart",
    "target": "lib/core/model/order_shipment.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/order_controller.dart",
+   "target": "lib/core/model/order_status_report.dart",
    "type": "import"
   },
   {
@@ -11563,6 +16309,26 @@
    "type": "import"
   },
   {
+   "source": "lib/core/controller/order_controller/order_follow_up_controller.dart",
+   "target": "lib/config/repository/order_follow_up_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/order_follow_up_controller.dart",
+   "target": "lib/core/model/order_follow_up_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/order_follow_up_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/order_follow_up_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/core/controller/order_controller/order_pick_list_controller.dart",
    "target": "lib/config/repository/order_pick_list_repository.dart",
    "type": "import"
@@ -11580,6 +16346,111 @@
   {
    "source": "lib/core/controller/order_controller/order_pick_list_controller.dart",
    "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/return_policy_controller.dart",
+   "target": "lib/config/repository/return_policy_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/return_policy_controller.dart",
+   "target": "lib/core/model/return_policy_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/return_policy_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/return_policy_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/sales_channel_controller.dart",
+   "target": "lib/config/repository/sales_channel_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/sales_channel_controller.dart",
+   "target": "lib/core/model/sales_channel_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/sales_channel_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/sales_channel_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/staff_controller.dart",
+   "target": "lib/config/repository/staff_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/staff_controller.dart",
+   "target": "lib/core/model/staff_member_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/staff_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/staff_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/store_role_controller.dart",
+   "target": "lib/config/repository/store_role_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/store_role_controller.dart",
+   "target": "lib/core/model/store_role_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/store_role_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/store_role_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/tax_rate_controller.dart",
+   "target": "lib/config/repository/tax_rate_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/tax_rate_controller.dart",
+   "target": "lib/core/model/tax_rate_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/tax_rate_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/tax_rate_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/order_controller/tax_rate_controller.dart",
+   "target": "lib/view/widget/common_snak_bar_widget.dart",
    "type": "import"
   },
   {
@@ -11688,6 +16559,66 @@
    "type": "import"
   },
   {
+   "source": "lib/core/controller/product_controller/backorder_policy_controller.dart",
+   "target": "lib/config/repository/backorder_policy_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/backorder_policy_controller.dart",
+   "target": "lib/core/model/backorder_policy_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/backorder_policy_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/backorder_policy_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/price_explanation_controller.dart",
+   "target": "lib/config/repository/price_explanation_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/price_explanation_controller.dart",
+   "target": "lib/core/model/price_explanation_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/price_explanation_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/price_explanation_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/price_list_controller.dart",
+   "target": "lib/config/repository/price_list_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/price_list_controller.dart",
+   "target": "lib/core/model/price_list_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/price_list_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/price_list_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/core/controller/product_controller/product_controller.dart",
    "target": "lib/config/repository/product_repository.dart",
    "type": "import"
@@ -11743,6 +16674,46 @@
    "type": "import"
   },
   {
+   "source": "lib/core/controller/product_controller/shipping_zone_controller.dart",
+   "target": "lib/config/repository/shipping_zone_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/shipping_zone_controller.dart",
+   "target": "lib/core/model/shipping_zone_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/shipping_zone_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/shipping_zone_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/store_market_controller.dart",
+   "target": "lib/config/repository/store_market_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/store_market_controller.dart",
+   "target": "lib/core/model/store_market_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/store_market_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/product_controller/store_market_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/core/controller/profile_controller/profile_controller.dart",
    "target": "lib/network/network.dart",
    "type": "import"
@@ -11775,6 +16746,26 @@
   {
    "source": "lib/core/controller/profile_controller/profile_controller.dart",
    "target": "lib/view/widget/common_snak_bar_widget.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/saas_controller/subscription_invoice_controller.dart",
+   "target": "lib/config/repository/subscription_invoice_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/saas_controller/subscription_invoice_controller.dart",
+   "target": "lib/core/model/subscription_invoice.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/saas_controller/subscription_invoice_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/saas_controller/subscription_invoice_controller.dart",
+   "target": "lib/utils/app_log.dart",
    "type": "import"
   },
   {
@@ -11928,6 +16919,46 @@
    "type": "import"
   },
   {
+   "source": "lib/core/controller/stock_controller/inventory_controller.dart",
+   "target": "lib/config/repository/inventory_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/stock_controller/inventory_controller.dart",
+   "target": "lib/core/model/inventory_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/stock_controller/inventory_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/stock_controller/inventory_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/stock_controller/stock_history_controller.dart",
+   "target": "lib/config/repository/stock_history_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/stock_controller/stock_history_controller.dart",
+   "target": "lib/core/model/stock_history_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/stock_controller/stock_history_controller.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/controller/stock_controller/stock_history_controller.dart",
+   "target": "lib/utils/app_log.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/core/controller/stock_controller/stock_hold_controller.dart",
    "target": "lib/config/repository/stock_hold_repository.dart",
    "type": "import"
@@ -12078,6 +17109,11 @@
    "type": "import"
   },
   {
+   "source": "lib/core/model/backorder_policy_model.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/core/model/currency_model.dart",
    "target": "lib/network/result.dart",
    "type": "import"
@@ -12138,7 +17174,22 @@
    "type": "import"
   },
   {
+   "source": "lib/core/model/inventory_model.dart",
+   "target": "lib/core/model/stock_hold_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/model/inventory_model.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/core/model/language_model.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/model/merchant_analytics_model.dart",
    "target": "lib/network/result.dart",
    "type": "import"
   },
@@ -12208,6 +17259,11 @@
    "type": "import"
   },
   {
+   "source": "lib/core/model/order_follow_up_model.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/core/model/order_model.dart",
    "target": "lib/network/result.dart",
    "type": "import"
@@ -12215,6 +17271,21 @@
   {
    "source": "lib/core/model/order_model.dart",
    "target": "lib/utils/helper.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/model/order_status_report.dart",
+   "target": "lib/view/new_widgets/order_status_badge.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/model/price_explanation_model.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/model/price_list_model.dart",
+   "target": "lib/network/result.dart",
    "type": "import"
   },
   {
@@ -12238,12 +17309,27 @@
    "type": "import"
   },
   {
+   "source": "lib/core/model/return_policy_model.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/model/sales_channel_model.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/core/model/shipping_model.dart",
    "target": "lib/core/model/coupon_model.dart",
    "type": "import"
   },
   {
    "source": "lib/core/model/shipping_model.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/model/shipping_zone_model.dart",
    "target": "lib/network/result.dart",
    "type": "import"
   },
@@ -12258,7 +17344,17 @@
    "type": "import"
   },
   {
+   "source": "lib/core/model/stock_history_model.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/core/model/store_info_model.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/model/store_market_model.dart",
    "target": "lib/network/result.dart",
    "type": "import"
   },
@@ -12269,6 +17365,11 @@
   },
   {
    "source": "lib/core/model/tax_model.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/core/model/tax_rate_model.dart",
    "target": "lib/network/result.dart",
    "type": "import"
   },
@@ -13154,6 +18255,31 @@
   },
   {
    "source": "lib/view/screen/announcement_screen/announcement_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/app_studio_screen/app_studio_screen.dart",
+   "target": "lib/core/controller/app_studio_controller/app_studio_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/app_studio_screen/app_studio_screen.dart",
+   "target": "lib/core/model/app_studio_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/app_studio_screen/app_studio_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/app_studio_screen/app_studio_screen.dart",
+   "target": "lib/view/widget/app_studio_build_card.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/app_studio_screen/app_studio_screen.dart",
    "target": "lib/view/widget/error_empty_state.dart",
    "type": "import"
   },
@@ -14068,6 +19194,56 @@
    "type": "import"
   },
   {
+   "source": "lib/view/screen/marketing_screen/campaign_screen.dart",
+   "target": "lib/core/controller/marketing_controller/campaign_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/campaign_screen.dart",
+   "target": "lib/core/model/campaign_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/campaign_screen.dart",
+   "target": "lib/utils/colors.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/campaign_screen.dart",
+   "target": "lib/utils/text_style.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/campaign_screen.dart",
+   "target": "lib/view/new_widgets/shimmer.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/campaign_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/loyalty_programme_screen.dart",
+   "target": "lib/core/controller/marketing_controller/loyalty_programme_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/loyalty_programme_screen.dart",
+   "target": "lib/core/model/loyalty_programme_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/loyalty_programme_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/loyalty_programme_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/view/screen/marketing_screen/membership_tier_screen.dart",
    "target": "lib/core/controller/marketing_controller/membership_tier_controller.dart",
    "type": "import"
@@ -14094,12 +19270,102 @@
   },
   {
    "source": "lib/view/screen/marketing_screen/membership_tier_screen.dart",
+   "target": "lib/view/screen/marketing_screen/segment_members_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/membership_tier_screen.dart",
    "target": "lib/view/widget/error_empty_state.dart",
    "type": "import"
   },
   {
    "source": "lib/view/screen/marketing_screen/membership_tier_screen.dart",
+   "target": "lib/view/widget/membership_segment_create_sheet.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/membership_tier_screen.dart",
    "target": "lib/view/widget/membership_tier_sheet.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/recovery_queue_screen.dart",
+   "target": "lib/core/controller/marketing_controller/recovery_queue_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/recovery_queue_screen.dart",
+   "target": "lib/core/model/recovery_queue.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/recovery_queue_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/recovery_queue_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/referral_programme_screen.dart",
+   "target": "lib/core/controller/marketing_controller/referral_programme_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/referral_programme_screen.dart",
+   "target": "lib/core/model/referral_programme_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/referral_programme_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/referral_programme_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/segment_members_screen.dart",
+   "target": "lib/core/controller/marketing_controller/segment_members_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/segment_members_screen.dart",
+   "target": "lib/core/model/customer_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/segment_members_screen.dart",
+   "target": "lib/core/model/segment_member_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/segment_members_screen.dart",
+   "target": "lib/utils/colors.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/segment_members_screen.dart",
+   "target": "lib/utils/text_style.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/segment_members_screen.dart",
+   "target": "lib/view/new_widgets/customer_picker_bottom_sheet.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/segment_members_screen.dart",
+   "target": "lib/view/new_widgets/shimmer.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/marketing_screen/segment_members_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
    "type": "import"
   },
   {
@@ -14258,6 +19524,36 @@
    "type": "import"
   },
   {
+   "source": "lib/view/screen/order_screen/custom_report_screen.dart",
+   "target": "lib/core/controller/order_controller/custom_report_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/custom_report_screen.dart",
+   "target": "lib/core/model/custom_report_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/custom_report_screen.dart",
+   "target": "lib/utils/colors.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/custom_report_screen.dart",
+   "target": "lib/utils/text_style.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/custom_report_screen.dart",
+   "target": "lib/view/new_widgets/shimmer.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/custom_report_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/view/screen/order_screen/invoice.dart",
    "target": "lib/core/model/order_detail_model.dart",
    "type": "import"
@@ -14300,6 +19596,26 @@
   {
    "source": "lib/view/screen/order_screen/invoice_pdf_view.dart",
    "target": "lib/view/widget/common_snak_bar_widget.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/merchant_analytics_screen.dart",
+   "target": "lib/core/controller/order_controller/merchant_analytics_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/merchant_analytics_screen.dart",
+   "target": "lib/core/model/merchant_analytics_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/merchant_analytics_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/merchant_analytics_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
    "type": "import"
   },
   {
@@ -14424,6 +19740,11 @@
   },
   {
    "source": "lib/view/screen/order_screen/order_detail_screen.dart",
+   "target": "lib/view/screen/order_screen/order_exchange_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_detail_screen.dart",
    "target": "lib/view/widget/app_dialog.dart",
    "type": "import"
   },
@@ -14444,6 +19765,66 @@
   },
   {
    "source": "lib/view/screen/order_screen/order_detail_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_exchange_screen.dart",
+   "target": "lib/core/controller/order_controller/order_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_exchange_screen.dart",
+   "target": "lib/core/model/order_detail_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_exchange_screen.dart",
+   "target": "lib/core/model/order_exchange.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_exchange_screen.dart",
+   "target": "lib/utils/colors.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_exchange_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_exchange_screen.dart",
+   "target": "lib/view/new_widgets/app_txt_field.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_exchange_screen.dart",
+   "target": "lib/view/widget/common_button.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_exchange_screen.dart",
+   "target": "lib/view/widget/common_snak_bar_widget.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_follow_up_screen.dart",
+   "target": "lib/core/controller/order_controller/order_follow_up_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_follow_up_screen.dart",
+   "target": "lib/core/model/order_follow_up_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_follow_up_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_follow_up_screen.dart",
    "target": "lib/view/widget/error_empty_state.dart",
    "type": "import"
   },
@@ -14474,6 +19855,36 @@
   },
   {
    "source": "lib/view/screen/order_screen/order_pick_list_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_returns_screen.dart",
+   "target": "lib/core/controller/order_controller/order_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_returns_screen.dart",
+   "target": "lib/core/model/order_returns.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_returns_screen.dart",
+   "target": "lib/core/permissions/merchant_permissions.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_returns_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_returns_screen.dart",
+   "target": "lib/view/screen/order_screen/return_policy_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_returns_screen.dart",
    "target": "lib/view/widget/error_empty_state.dart",
    "type": "import"
   },
@@ -14559,7 +19970,22 @@
   },
   {
    "source": "lib/view/screen/order_screen/order_screen.dart",
+   "target": "lib/view/screen/order_screen/order_follow_up_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_screen.dart",
    "target": "lib/view/screen/order_screen/order_pick_list_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_screen.dart",
+   "target": "lib/view/screen/order_screen/order_returns_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_screen.dart",
+   "target": "lib/view/screen/order_screen/order_status_report_screen.dart",
    "type": "import"
   },
   {
@@ -14579,6 +20005,111 @@
   },
   {
    "source": "lib/view/screen/order_screen/order_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_status_report_screen.dart",
+   "target": "lib/core/controller/order_controller/order_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_status_report_screen.dart",
+   "target": "lib/core/model/order_status_report.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_status_report_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_status_report_screen.dart",
+   "target": "lib/view/new_widgets/order_status_badge.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/order_status_report_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/return_policy_screen.dart",
+   "target": "lib/core/controller/order_controller/return_policy_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/return_policy_screen.dart",
+   "target": "lib/core/model/return_policy_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/return_policy_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/return_policy_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/sales_channel_screen.dart",
+   "target": "lib/core/controller/order_controller/sales_channel_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/sales_channel_screen.dart",
+   "target": "lib/core/model/sales_channel_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/sales_channel_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/sales_channel_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/tax_rate_screen.dart",
+   "target": "lib/config/repository/geo_repository.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/tax_rate_screen.dart",
+   "target": "lib/core/controller/order_controller/tax_rate_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/tax_rate_screen.dart",
+   "target": "lib/core/model/geo_region_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/tax_rate_screen.dart",
+   "target": "lib/core/model/tax_rate_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/tax_rate_screen.dart",
+   "target": "lib/network/result.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/tax_rate_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/tax_rate_screen.dart",
+   "target": "lib/view/widget/common_drop_down_widget.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/order_screen/tax_rate_screen.dart",
    "target": "lib/view/widget/error_empty_state.dart",
    "type": "import"
   },
@@ -14614,6 +20145,26 @@
   },
   {
    "source": "lib/view/screen/plans/my_plan_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/plans/subscription_invoices_screen.dart",
+   "target": "lib/core/controller/saas_controller/subscription_invoice_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/plans/subscription_invoices_screen.dart",
+   "target": "lib/core/model/subscription_invoice.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/plans/subscription_invoices_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/plans/subscription_invoices_screen.dart",
    "target": "lib/view/widget/error_empty_state.dart",
    "type": "import"
   },
@@ -14748,6 +20299,86 @@
    "type": "import"
   },
   {
+   "source": "lib/view/screen/product_screen/backorder_policy_screen.dart",
+   "target": "lib/core/controller/product_controller/backorder_policy_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/backorder_policy_screen.dart",
+   "target": "lib/core/model/backorder_policy_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/backorder_policy_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/backorder_policy_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/price_explanation_screen.dart",
+   "target": "lib/core/controller/product_controller/price_explanation_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/price_explanation_screen.dart",
+   "target": "lib/core/model/price_explanation_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/price_explanation_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/price_explanation_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/price_list_screen.dart",
+   "target": "lib/core/controller/product_controller/price_list_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/price_list_screen.dart",
+   "target": "lib/core/controller/product_controller/store_market_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/price_list_screen.dart",
+   "target": "lib/core/model/price_list_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/price_list_screen.dart",
+   "target": "lib/core/model/product_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/price_list_screen.dart",
+   "target": "lib/core/model/store_market_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/price_list_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/price_list_screen.dart",
+   "target": "lib/view/new_widgets/product_picker_bottom_sheet.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/price_list_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/view/screen/product_screen/product_detail_screen.dart",
    "target": "lib/core/controller/product_controller/add_review_controller.dart",
    "type": "import"
@@ -14820,6 +20451,11 @@
   {
    "source": "lib/view/screen/product_screen/product_detail_screen.dart",
    "target": "lib/view/screen/product_screen/add_rating_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/product_detail_screen.dart",
+   "target": "lib/view/screen/product_screen/price_explanation_screen.dart",
    "type": "import"
   },
   {
@@ -14989,6 +20625,46 @@
   },
   {
    "source": "lib/view/screen/product_screen/products_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/shipping_zone_screen.dart",
+   "target": "lib/core/controller/product_controller/shipping_zone_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/shipping_zone_screen.dart",
+   "target": "lib/core/model/shipping_zone_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/shipping_zone_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/shipping_zone_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/store_market_screen.dart",
+   "target": "lib/core/controller/product_controller/store_market_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/store_market_screen.dart",
+   "target": "lib/core/model/store_market_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/store_market_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/product_screen/store_market_screen.dart",
    "target": "lib/view/widget/error_empty_state.dart",
    "type": "import"
   },
@@ -15364,12 +21040,97 @@
   },
   {
    "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/app_studio_screen/app_studio_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/marketing_screen/campaign_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/marketing_screen/loyalty_programme_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
    "target": "lib/view/screen/marketing_screen/membership_tier_screen.dart",
    "type": "import"
   },
   {
    "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/marketing_screen/recovery_queue_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/marketing_screen/referral_programme_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/order_screen/custom_report_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/order_screen/merchant_analytics_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/order_screen/sales_channel_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/order_screen/tax_rate_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/plans/subscription_invoices_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/product_screen/backorder_policy_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/product_screen/price_list_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/product_screen/shipping_zone_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/product_screen/store_market_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/setting_screen/store_roles_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
    "target": "lib/view/screen/setting_screen/store_setting_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/setting_screen/store_staff_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/setting_screen.dart",
+   "target": "lib/view/screen/stock_screen/inventory_screen.dart",
    "type": "import"
   },
   {
@@ -15438,6 +21199,36 @@
    "type": "import"
   },
   {
+   "source": "lib/view/screen/setting_screen/store_roles_screen.dart",
+   "target": "lib/core/controller/order_controller/store_role_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/store_roles_screen.dart",
+   "target": "lib/core/model/store_role_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/store_roles_screen.dart",
+   "target": "lib/utils/colors.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/store_roles_screen.dart",
+   "target": "lib/utils/text_style.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/store_roles_screen.dart",
+   "target": "lib/view/new_widgets/shimmer.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/store_roles_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/view/screen/setting_screen/store_setting_screen.dart",
    "target": "lib/core/controller/setting_controller/store_setting_controller.dart",
    "type": "import"
@@ -15500,6 +21291,36 @@
   {
    "source": "lib/view/screen/setting_screen/store_setting_screen.dart",
    "target": "lib/view/widget/common_space_divider_widget.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/store_staff_screen.dart",
+   "target": "lib/core/controller/order_controller/staff_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/store_staff_screen.dart",
+   "target": "lib/core/model/staff_member_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/store_staff_screen.dart",
+   "target": "lib/utils/colors.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/store_staff_screen.dart",
+   "target": "lib/utils/text_style.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/store_staff_screen.dart",
+   "target": "lib/view/new_widgets/shimmer.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/setting_screen/store_staff_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
    "type": "import"
   },
   {
@@ -15570,6 +21391,56 @@
   {
    "source": "lib/view/screen/statistics_screen/statistics_screen_widget.dart",
    "target": "lib/view/widget/common_space_divider_widget.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/stock_screen/inventory_screen.dart",
+   "target": "lib/core/controller/stock_controller/inventory_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/stock_screen/inventory_screen.dart",
+   "target": "lib/core/model/inventory_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/stock_screen/inventory_screen.dart",
+   "target": "lib/core/model/stock_hold_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/stock_screen/inventory_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/stock_screen/inventory_screen.dart",
+   "target": "lib/view/screen/stock_screen/stock_history_screen.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/stock_screen/inventory_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/stock_screen/stock_history_screen.dart",
+   "target": "lib/core/controller/stock_controller/stock_history_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/stock_screen/stock_history_screen.dart",
+   "target": "lib/core/model/stock_history_model.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/stock_screen/stock_history_screen.dart",
+   "target": "lib/utils/store_syria_brand.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/screen/stock_screen/stock_history_screen.dart",
+   "target": "lib/view/widget/error_empty_state.dart",
    "type": "import"
   },
   {
@@ -15793,6 +21664,16 @@
    "type": "import"
   },
   {
+   "source": "lib/view/widget/app_studio_build_card.dart",
+   "target": "lib/core/controller/app_studio_controller/app_studio_controller.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/widget/app_studio_build_card.dart",
+   "target": "lib/core/model/app_studio_model.dart",
+   "type": "import"
+  },
+  {
    "source": "lib/view/widget/common_appbar_widget.dart",
    "target": "lib/utils/colors.dart",
    "type": "import"
@@ -15885,6 +21766,16 @@
   {
    "source": "lib/view/widget/loading_widget.dart",
    "target": "lib/utils/colors.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/widget/membership_segment_create_sheet.dart",
+   "target": "lib/utils/colors.dart",
+   "type": "import"
+  },
+  {
+   "source": "lib/view/widget/membership_segment_create_sheet.dart",
+   "target": "lib/utils/text_style.dart",
    "type": "import"
   },
   {
@@ -15988,6 +21879,66 @@
    "type": "import"
   },
   {
+   "source": "lib/config/repository/app_studio_repository.dart",
+   "target": "api/admin/app-studio",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/app_studio_repository.dart",
+   "target": "api/admin/app-studio/assets",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/app_studio_repository.dart",
+   "target": "api/admin/app-studio/capabilities",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/app_studio_repository.dart",
+   "target": "api/admin/app-studio/draft",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/app_studio_repository.dart",
+   "target": "api/admin/app-studio/exports",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/app_studio_repository.dart",
+   "target": "api/admin/app-studio/generate",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/app_studio_repository.dart",
+   "target": "api/admin/app-studio/project",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/app_studio_repository.dart",
+   "target": "api/admin/app-studio/validate",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/backorder_policy_repository.dart",
+   "target": "api/admin/backorder-policy",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/backorder_policy_repository.dart",
+   "target": "api/admin/backorder-policy/default",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/backorder_policy_repository.dart",
+   "target": "api/admin/backorder-policy/products/{product}/promise",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/campaign_repository.dart",
+   "target": "api/admin/marketing-campaigns",
+   "type": "calls"
+  },
+  {
    "source": "lib/config/repository/category_repository.dart",
    "target": "api/admin/categorylist",
    "type": "calls"
@@ -16025,6 +21976,16 @@
   {
    "source": "lib/config/repository/coupon_repository.dart",
    "target": "api/admin/view-used-coupon",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/custom_report_repository.dart",
+   "target": "api/admin/analytics-custom-report-run",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/custom_report_repository.dart",
+   "target": "api/admin/analytics-custom-reports",
    "type": "calls"
   },
   {
@@ -16108,6 +22069,31 @@
    "type": "calls"
   },
   {
+   "source": "lib/config/repository/geo_repository.dart",
+   "target": "api/admin/countries",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/geo_repository.dart",
+   "target": "api/admin/getCitiesByState",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/geo_repository.dart",
+   "target": "api/admin/getStatesByCountry",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/inventory_repository.dart",
+   "target": "api/admin/inventory",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/loyalty_programme_repository.dart",
+   "target": "api/admin/loyalty-programme",
+   "type": "calls"
+  },
+  {
    "source": "lib/config/repository/loyalty_repository.dart",
    "target": "api/admin/getloyalitysetting",
    "type": "calls"
@@ -16124,7 +22110,17 @@
   },
   {
    "source": "lib/config/repository/membership_tier_repository.dart",
+   "target": "api/admin/customer-segments/{segment}",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/membership_tier_repository.dart",
    "target": "api/admin/customer-segments/{segment}/tier",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/merchant_analytics_repository.dart",
+   "target": "api/admin/merchant-analytics",
    "type": "calls"
   },
   {
@@ -16135,6 +22131,11 @@
   {
    "source": "lib/config/repository/notification_repository.dart",
    "target": "api/admin/notification/mark-as-read",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/order_follow_up_repository.dart",
+   "target": "api/admin/order-follow-up",
    "type": "calls"
   },
   {
@@ -16164,6 +22165,31 @@
   },
   {
    "source": "lib/config/repository/order_repository.dart",
+   "target": "api/admin/order-exchange",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/order_repository.dart",
+   "target": "api/admin/order-exchanges",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/order_repository.dart",
+   "target": "api/admin/order-return-inspection",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/order_repository.dart",
+   "target": "api/admin/order-returns",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/order_repository.dart",
+   "target": "api/admin/order-status-report",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/order_repository.dart",
    "target": "api/admin/orderlist",
    "type": "calls"
   },
@@ -16185,6 +22211,11 @@
   {
    "source": "lib/config/repository/order_repository.dart",
    "target": "api/admin/orders/notes/delete",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/order_repository.dart",
+   "target": "api/admin/orders/notes/update",
    "type": "calls"
   },
   {
@@ -16215,6 +22246,21 @@
   {
    "source": "lib/config/repository/plan_repository.dart",
    "target": "api/admin/indexAllPlan",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/price_explanation_repository.dart",
+   "target": "api/admin/product-price-explanation",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/price_list_repository.dart",
+   "target": "api/admin/price-lists",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/price_list_repository.dart",
+   "target": "api/admin/price-lists/{priceList}",
    "type": "calls"
   },
   {
@@ -16278,8 +22324,23 @@
    "type": "calls"
   },
   {
+   "source": "lib/config/repository/recovery_repository.dart",
+   "target": "api/admin/recovery-queue",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/referral_programme_repository.dart",
+   "target": "api/admin/referral-programme",
+   "type": "calls"
+  },
+  {
    "source": "lib/config/repository/release_notes_repository.dart",
    "target": "api/admin/merchant-release-notes",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/return_policy_repository.dart",
+   "target": "api/admin/return-policy",
    "type": "calls"
   },
   {
@@ -16308,8 +22369,23 @@
    "type": "calls"
   },
   {
+   "source": "lib/config/repository/sales_channel_repository.dart",
+   "target": "api/admin/sales-channels",
+   "type": "calls"
+  },
+  {
    "source": "lib/config/repository/search_repository.dart",
    "target": "api/admin/searchdata",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/segment_member_repository.dart",
+   "target": "api/admin/customer-segments/{segment}/members",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/segment_member_repository.dart",
+   "target": "api/admin/customer-segments/{segment}/members/{customer}",
    "type": "calls"
   },
   {
@@ -16348,8 +22424,23 @@
    "type": "calls"
   },
   {
+   "source": "lib/config/repository/shipping_zone_repository.dart",
+   "target": "api/admin/shipping-zones",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/staff_repository.dart",
+   "target": "api/admin/store-staff",
+   "type": "calls"
+  },
+  {
    "source": "lib/config/repository/statistics_repository.dart",
    "target": "api/admin/staticsdata",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/stock_history_repository.dart",
+   "target": "api/admin/inventory-history",
    "type": "calls"
   },
   {
@@ -16375,6 +22466,16 @@
   {
    "source": "lib/config/repository/stocktake_repository.dart",
    "target": "api/admin/stocktake/count",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/store_market_repository.dart",
+   "target": "api/admin/store-markets",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/store_role_repository.dart",
+   "target": "api/admin/store-roles",
    "type": "calls"
   },
   {
@@ -16433,6 +22534,16 @@
    "type": "calls"
   },
   {
+   "source": "lib/config/repository/subscription_invoice_repository.dart",
+   "target": "api/admin/subscription-invoice",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/subscription_invoice_repository.dart",
+   "target": "api/admin/subscription-invoices",
+   "type": "calls"
+  },
+  {
    "source": "lib/config/repository/support_repository.dart",
    "target": "api/admin/announcements",
    "type": "calls"
@@ -16440,6 +22551,26 @@
   {
    "source": "lib/config/repository/support_repository.dart",
    "target": "api/admin/help-topics",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/tax_rate_repository.dart",
+   "target": "api/admin/addtaxmethod",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/tax_rate_repository.dart",
+   "target": "api/admin/deletetaxmethod",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/tax_rate_repository.dart",
+   "target": "api/admin/tax-rates",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/tax_rate_repository.dart",
+   "target": "api/admin/updatetaxmethod",
    "type": "calls"
   },
   {
@@ -16495,6 +22626,11 @@
   {
    "source": "lib/config/repository/warehouse_repository.dart",
    "target": "api/admin/warehouses/transfer/{product}",
+   "type": "calls"
+  },
+  {
+   "source": "lib/config/repository/warehouse_repository.dart",
+   "target": "api/admin/warehouses/{warehouse}",
    "type": "calls"
   },
   {

@@ -231,6 +231,13 @@ const List<String> coveredUiFiles = <String>[
     'lib/view/screen/order_screen/sales_channel_screen.dart',
     'lib/view/screen/order_screen/merchant_analytics_screen.dart',
     'lib/view/screen/order_screen/tax_rate_screen.dart',
+    // AB-04 (Phase 07 App Builder). The App Studio workspace. COVERED: it draws its own Material
+    // AppBar (not `simpleAppBar`) and marks its title with `Semantics(header: true)`, so the
+    // screen's name is reachable by the next-heading gesture.
+    'lib/view/screen/app_studio_screen/app_studio_screen.dart',
+    // AB-04 v6. Its build card. COVERED: the card title is a heading, and each build's state is a
+    // sentence in text -- the coloured icon beside it repeats that sentence and adds nothing.
+    'lib/view/widget/app_studio_build_card.dart',
     // `G4`, 2026-12-06. The shared wrapper that answered this census's own open question
     // about `add_rating_screen.dart` -- see the residue header below.
     'lib/view/new_widgets/accessible_rating_bar.dart',

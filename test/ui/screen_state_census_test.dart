@@ -299,6 +299,14 @@ const Map<String, ScreenKind> kScreenKinds = {
   // be empty of, which is correct for a form. Read only; the rule lives in the vendored
   // affiliate_settings and the two money figures (payout threshold, total granted) travel as strings.
   'marketing_screen/referral_programme_screen.dart': ScreenKind.form,
+  // AB-04 (Phase 07 App Builder). The merchant App Studio workspace: a single record, not a list --
+  // the store's one app project, rendered either as a pre-creation intro with a create action or as
+  // the created project with a configuration editor. It owns a loading state and an
+  // error-with-retry on an unreadable/refused read; it has no empty state and nothing to be empty of
+  // (a store has exactly zero or one project, and "zero" is the intro, not an empty list), which is
+  // correct for a form. Read + create + save-draft; NO money, and -- deliberately -- NO export or
+  // download (that surface is owner-gated and absent), so the screen states that in words.
+  'app_studio_screen/app_studio_screen.dart': ScreenKind.form,
   // MKT-004. The static-segment members screen: a COLLECTION -- loading, a readable empty state ("no
   // customers in this segment yet"), and an error-with-retry on an unreadable/refused read. Reached
   // from the membership-tier screen's per-card menu for a static segment; it lists members (id+name),
@@ -680,12 +688,17 @@ void main() {
         // admin-API read door `store-staff` is the web `users` roster's twin; reached from the
         // Settings hub on the `Manage User` name, it sends no store id, writes nothing, and carries
         // NO contact PII (name, role names, type and two status flags — never email or phone).
+        // 66 -> 67 on 2026-12-21: `AB-04`'s App Studio workspace (a form -- the store's one app
+        // project, shown as a pre-creation intro or a created project with a configuration editor;
+        // loading and an error-with-retry on an unreadable/refused read, no empty state). Its
+        // admin-API doors (`app-studio` GET, `app-studio/project` + `app-studio/draft` POST) carry NO
+        // money and NO app source/export (that surface is owner-gated and absent).
         // 65 -> 66 on 2026-12-19: `ROLE-001`'s roles & permissions screen (a collection: loading, a
         // readable "no roles yet" empty state, and an error-with-retry). Its admin-API read door
         // `store-roles` is the web `roles` roster's twin and the companion to the team screen;
         // reached from the Settings hub on the `Manage Role` name, it sends no store id, writes
         // nothing, and carries NO PII (role and permission names only).
-        66,
+        67,
         reason: 'the number of navigable surfaces changed. That is the population the three '
             'rules below apply to, and the acceptance quotes it',
       );
